@@ -1,14 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, GitPullRequest, Share2, Users } from 'lucide-react';
+import { ExternalLink, GitPullRequest, RefreshCw, Share2, Users } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import {
-  GITHUB_API_REPO_URL,
-  GITHUB_REPO_URL,
-  buildGithubBlobUrl,
-} from '../config/siteConfig';
+import { GITHUB_API_REPO_URL, GITHUB_REPO_URL, buildGithubBlobUrl } from '../config/siteConfig';
 
 const CACHE_KEY = 'gh_contributors_cache';
 const API_URL = `${GITHUB_API_REPO_URL}/contributors`;
@@ -19,10 +15,24 @@ const CONTRIBUTOR_LADDER_URL = buildGithubBlobUrl('docs/community/contributor-la
  * Fetches contributors from GitHub API with sessionStorage caching
  * to avoid hitting rate limits on page re-visits.
  */
-async function fetchContributors() {
-  const cached = sessionStorage.getItem(CACHE_KEY);
-  if (cached) {
-    return JSON.parse(cached);
+async function fetchContributors({ forceRefresh = false } = {}) {
+  if (!forceRefresh) {
+    try {
+      const cached = sessionStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) {
+          return parsed;
+        }
+        sessionStorage.removeItem(CACHE_KEY);
+      }
+    } catch {
+      try {
+        sessionStorage.removeItem(CACHE_KEY);
+      } catch {
+        // Ignore storage cleanup errors
+      }
+    }
   }
 
   const res = await fetch(`${API_URL}?per_page=100`);
@@ -30,7 +40,14 @@ async function fetchContributors() {
     throw new Error(`GitHub API error: ${res.status}`);
   }
   const data = await res.json();
-  sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
+  if (!Array.isArray(data)) {
+    throw new Error('Unexpected GitHub API response format');
+  }
+  try {
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
   return data;
 }
 
@@ -45,11 +62,18 @@ const ContributorsPage = () => {
   const [contributors, setContributors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
+
+  const handleRetry = useCallback(() => {
+    setError(null);
+    setLoading(true);
+    setReloadCount((count) => count + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    fetchContributors()
+    fetchContributors({ forceRefresh: reloadCount > 0 })
       .then((data) => {
         if (!cancelled) {
           setContributors(data);
@@ -66,7 +90,7 @@ const ContributorsPage = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadCount]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
@@ -78,7 +102,7 @@ const ContributorsPage = () => {
         lang={lang}
       />
 
-      <PageHeader backTo={`/${lang}`} backLabel={t('support.backHome')} />
+      <PageHeader backTo={`/${lang}`} backLabel={t('nav.backToHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-4xl">
         {/* Page heading */}
@@ -144,8 +168,16 @@ const ContributorsPage = () => {
 
         {/* Error state */}
         {error && !loading && (
-          <div className="text-center py-16 text-red-400 bg-white/40 dark:bg-slate-900/40 border border-dashed border-red-700/50 rounded-xl">
-            {t('contributors.error')}
+          <div className="text-center py-16 px-4 text-red-500 dark:text-red-400 bg-white/40 dark:bg-slate-900/40 border border-dashed border-red-300 dark:border-red-700/50 rounded-xl">
+            <p className="mb-4">{t('contributors.error')}</p>
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              {t('contributors.retry')}
+            </button>
           </div>
         )}
 

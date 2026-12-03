@@ -11,6 +11,7 @@ export {
   PLATFORM_LAUNCH_DATE,
   getAllBadges,
   getBadgeById,
+  getLocalizedBadge,
   getTotalBadgeCount,
   resolveEarnedBadges,
   shouldUnlockBadge,

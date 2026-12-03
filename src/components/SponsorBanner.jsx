@@ -16,7 +16,7 @@ const SponsorBanner = () => {
   return (
     <div
       className="mb-4 flex flex-wrap items-center gap-3 px-4 py-2
-        bg-slate-800/60 border border-slate-700/40 rounded-lg text-xs text-slate-400"
+        bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/40 rounded-lg text-xs text-slate-600 dark:text-slate-400"
       aria-label="Sponsors"
     >
       <span className="shrink-0">{t('sponsor.poweredBy')}</span>
@@ -26,7 +26,7 @@ const SponsorBanner = () => {
           href={sponsor.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1.5 text-slate-200 hover:text-cyan-400 transition-colors font-medium"
+          className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors font-medium"
         >
           {sponsor.logo && (
             <img src={sponsor.logo} alt={sponsor.name} className="h-4 object-contain" />

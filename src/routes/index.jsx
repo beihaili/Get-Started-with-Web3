@@ -12,13 +12,10 @@ import RouteAnalytics from '../components/RouteAnalytics';
 import {
   APP_BASE_PATH,
   detectBrowserLanguage,
+  getPreferredLanguage,
   isSupportedLanguage,
 } from '../config/siteConfig';
-import {
-  DYNAMIC_ROUTES,
-  LEGACY_REDIRECT_ROUTES,
-  STATIC_ROUTES,
-} from '../config/routeManifest';
+import { DYNAMIC_ROUTES, LEGACY_REDIRECT_ROUTES, STATIC_ROUTES } from '../config/routeManifest';
 
 // Lazy load pages for code splitting
 const PAGE_COMPONENTS = {
@@ -63,12 +60,43 @@ const RouteNamespaceLoader = ({ children }) => {
   return sectionsReady ? children : <PageLoader />;
 };
 
-/** Syncs theme store to the <html> element's class list */
+/** Syncs theme store to the <html> element's class list and tracks OS theme changes until overridden */
 const ThemeApplier = ({ children }) => {
   const theme = useThemeStore((s) => s.theme);
+  const hasUserPreference = useThemeStore((s) => s.hasUserPreference);
+  const setSystemTheme = useThemeStore((s) => s.setSystemTheme);
+
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
+
+  useEffect(() => {
+    if (
+      hasUserPreference ||
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return undefined;
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (event) => {
+      setSystemTheme(event.matches ? 'dark' : 'light');
+    };
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleChange);
+      return () => mediaQuery.removeEventListener('change', handleChange);
+    }
+
+    if (typeof mediaQuery.addListener === 'function') {
+      mediaQuery.addListener(handleChange);
+      return () => mediaQuery.removeListener(handleChange);
+    }
+
+    return undefined;
+  }, [hasUserPreference, setSystemTheme]);
+
   return children;
 };
 
@@ -76,7 +104,8 @@ const ThemeApplier = ({ children }) => {
 const ValidLanguageGate = ({ children }) => {
   const { lang } = useParams();
   if (!isSupportedLanguage(lang)) {
-    return <Navigate to={`/${detectBrowserLanguage()}`} replace />;
+    const targetLang = getPreferredLanguage() || detectBrowserLanguage();
+    return <Navigate to={`/${targetLang}`} replace />;
   }
   return children;
 };
@@ -104,7 +133,10 @@ const RootLayout = () => {
   );
 };
 
-const RootRedirect = () => <Navigate to={`/${detectBrowserLanguage()}`} replace />;
+const RootRedirect = () => {
+  const targetLang = getPreferredLanguage() || detectBrowserLanguage();
+  return <Navigate to={`/${targetLang}`} replace />;
+};
 
 const LegacyRedirect = ({ to }) => {
   const params = useParams();

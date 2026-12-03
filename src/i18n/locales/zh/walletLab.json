@@ -24,6 +24,7 @@
   "connectedAccount": "账户",
   "connectedNetwork": "网络",
   "switchNetworkTitle": "批准的切链目标",
+  "activeNetworkBadge": "当前",
   "signTitle": "教学消息签名",
   "signMessage": "签名学习消息",
   "signedResultTitle": "本地返回的签名",

@@ -8,9 +8,12 @@ import { trackAnalyticsEvent } from '../utils/analytics';
  * 捐赠区块（首页展示）
  * 显示捐赠渠道和加密货币钱包地址
  */
-const DonationSection = () => {
-  const { t } = useTranslation();
+const DonationSection = ({ lang } = {}) => {
+  const { t, i18n } = useTranslation();
   const { copied, copy } = useClipboard();
+  const isZh = String(lang || i18n?.language || 'zh')
+    .toLowerCase()
+    .startsWith('zh');
 
   const trackSupportLinkClick = (link, supportType) => {
     trackAnalyticsEvent('support_link_click', {
@@ -95,10 +98,10 @@ const DonationSection = () => {
               </div>
               <div>
                 <div className="text-slate-900 dark:text-white font-semibold group-hover:text-amber-500 dark:group-hover:text-yellow-400 transition-colors">
-                  {link.nameZh} {link.name}
+                  {isZh ? `${link.nameZh} ${link.name}` : link.name}
                 </div>
                 <div className="text-slate-500 dark:text-slate-400 text-xs">
-                  {link.descriptionZh}
+                  {isZh ? link.descriptionZh : link.description}
                 </div>
               </div>
             </a>
@@ -128,7 +131,9 @@ const DonationSection = () => {
               {wallet.chain}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">{wallet.network}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+                {wallet.network}
+              </div>
               <div className="font-mono text-xs text-slate-700 dark:text-slate-200 break-all">
                 {wallet.address}
               </div>

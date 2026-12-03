@@ -2,7 +2,7 @@
  * Gemini API 纯客户端封装（无本地存储隐式耦合）
  */
 
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash-preview-09-2025';
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 
 function resolveApiKey(explicitApiKey) {
   const candidate =
@@ -24,7 +24,9 @@ export async function callGemini(prompt, systemInstruction = '', jsonMode = fals
   const apiKey = resolveApiKey(options.apiKey);
 
   if (!apiKey) {
-    throw new Error('请先配置您的 Gemini API Key');
+    const missingKeyError = new Error('Missing Gemini API key');
+    missingKeyError.code = 'MISSING_API_KEY';
+    throw missingKeyError;
   }
 
   try {

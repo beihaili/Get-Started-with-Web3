@@ -2,6 +2,8 @@
   "title": "Web3 Glossary",
   "subtitle": "{{count}} key terms to help you navigate Web3",
   "searchPlaceholder": "Search terms...",
+  "clearSearch": "Clear search",
   "all": "All",
-  "noResults": "No matching terms"
+  "noResults": "No matching terms",
+  "resetFilters": "Reset filters"
 }

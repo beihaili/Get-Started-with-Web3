@@ -1,18 +1,35 @@
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Heart } from 'lucide-react';
 import { SPONSORS } from '../config/sponsorData';
-import { GITHUB_SPONSORS_URL } from '../config/siteConfig';
 
 /**
  * 赞助商展示区块（首页）
  * 按等级（金/银/铜）分层显示赞助商 Logo；
- * 若暂无赞助商则展示 "成为赞助商" CTA。
+ * 若暂无赞助商则渲染低干扰的单行赞助引导链接，避免与捐赠区形成重复大卡片。
  */
 const SponsorSection = () => {
-  const { t } = useTranslation();
+  const { lang: routeLang } = useParams();
+  const { t, i18n } = useTranslation();
+  const lang = routeLang || (i18n?.language?.startsWith('en') ? 'en' : 'zh');
 
   const hasAny =
     SPONSORS.gold.length > 0 || SPONSORS.silver.length > 0 || SPONSORS.bronze.length > 0;
+
+  if (!hasAny) {
+    return (
+      <div className="max-w-3xl mx-auto mb-12 text-center">
+        <Link
+          to={`/${lang}/support`}
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:text-pink-500 dark:hover:text-pink-400 bg-white/60 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 hover:border-pink-500/40 rounded-full transition-colors"
+        >
+          <Heart className="w-3.5 h-3.5 text-pink-500 dark:text-pink-400 shrink-0" />
+          <span>{t('sponsor.emptyInlineCta')}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto mb-16">
@@ -20,50 +37,32 @@ const SponsorSection = () => {
         {t('sponsor.title')}
       </h2>
 
-      {hasAny ? (
-        <div className="space-y-8 mt-8">
-          {/* Gold tier */}
-          {SPONSORS.gold.length > 0 && (
-            <TierRow sponsors={SPONSORS.gold} size="large" ring="ring-yellow-400/40" label="Gold" />
-          )}
+      <div className="space-y-8 mt-8">
+        {/* Gold tier */}
+        {SPONSORS.gold.length > 0 && (
+          <TierRow sponsors={SPONSORS.gold} size="large" ring="ring-yellow-400/40" label="Gold" />
+        )}
 
-          {/* Silver tier */}
-          {SPONSORS.silver.length > 0 && (
-            <TierRow
-              sponsors={SPONSORS.silver}
-              size="medium"
-              ring="ring-slate-400/40"
-              label="Silver"
-            />
-          )}
+        {/* Silver tier */}
+        {SPONSORS.silver.length > 0 && (
+          <TierRow
+            sponsors={SPONSORS.silver}
+            size="medium"
+            ring="ring-slate-400/40"
+            label="Silver"
+          />
+        )}
 
-          {/* Bronze tier */}
-          {SPONSORS.bronze.length > 0 && (
-            <TierRow
-              sponsors={SPONSORS.bronze}
-              size="small"
-              ring="ring-orange-700/40"
-              label="Bronze"
-            />
-          )}
-        </div>
-      ) : (
-        /* No sponsors yet — show CTA */
-        <div className="mt-6 flex flex-col items-center gap-4 p-8 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-slate-200 dark:border-slate-700/50 rounded-xl text-center">
-          <p className="text-slate-500 dark:text-slate-400 text-sm">{t('sponsor.noSponsors')}</p>
-          <a
-            href={GITHUB_SPONSORS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-pink-600 to-orange-500
-              hover:from-pink-500 hover:to-orange-400 text-white font-bold rounded-full
-              transition-all hover:scale-105 shadow-lg shadow-pink-500/20"
-          >
-            <Heart className="w-4 h-4" />
-            {t('sponsor.becomeSponsor')}
-          </a>
-        </div>
-      )}
+        {/* Bronze tier */}
+        {SPONSORS.bronze.length > 0 && (
+          <TierRow
+            sponsors={SPONSORS.bronze}
+            size="small"
+            ring="ring-orange-700/40"
+            label="Bronze"
+          />
+        )}
+      </div>
     </div>
   );
 };

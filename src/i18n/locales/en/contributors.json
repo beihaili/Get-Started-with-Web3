@@ -10,5 +10,6 @@
   "spotlightShareNote": "Recognition is tied to public work and learner impact. The project does not promise token rewards, paid placement, or financial endorsements for contributions.",
   "contributions": "contributions",
   "loading": "Loading contributors...",
-  "error": "Failed to load contributors"
+  "error": "Failed to load contributors",
+  "retry": "Retry"
 }

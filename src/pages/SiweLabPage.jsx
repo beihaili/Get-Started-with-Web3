@@ -1,9 +1,11 @@
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   FileSignature,
   KeyRound,
   RefreshCcw,
@@ -15,6 +17,7 @@ import {
 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
+import { useClipboard } from '../hooks/useClipboard';
 import {
   ConnectedWalletSummary,
   WalletProviderList,
@@ -44,9 +47,15 @@ function getStatusLabelKey(status) {
 
 export default function SiweLabPage() {
   const { lang } = useParams();
+  const location = useLocation();
   const { t } = useTranslation();
-  const siweLab = useSiweLab();
+  const siweLab = useSiweLab(lang);
+  const { copied, copy } = useClipboard();
   const isBusy = ['discovering', 'connecting', 'signing'].includes(siweLab.status);
+  const fromPath =
+    typeof location.state?.from === 'string' && location.state.from.startsWith('/')
+      ? location.state.from
+      : null;
 
   const conceptItems = [
     { key: 'conceptNonce', icon: RefreshCcw },
@@ -65,7 +74,10 @@ export default function SiweLabPage() {
         lang={lang}
       />
 
-      <PageHeader backTo={`/${lang}`} backLabel={t('siweLab.backHome')} />
+      <PageHeader
+        backTo={fromPath || `/${lang}/dashboard`}
+        backLabel={fromPath ? t('nav.backToLesson') : t('nav.backToDashboard')}
+      />
 
       <main className="container mx-auto px-4 py-12 max-w-6xl">
         <section className="mb-10">
@@ -225,9 +237,27 @@ export default function SiweLabPage() {
 
                   {siweLab.messagePreview && (
                     <div>
-                      <h3 className="text-sm font-bold text-slate-950 dark:text-white mb-3">
-                        {t('siweLab.messagePreviewTitle')}
-                      </h3>
+                      <div className="flex items-center justify-between gap-3 mb-3">
+                        <h3 className="text-sm font-bold text-slate-950 dark:text-white">
+                          {t('siweLab.messagePreviewTitle')}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => copy(siweLab.messagePreview)}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors"
+                        >
+                          {copied === siweLab.messagePreview ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-500" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {copied === siweLab.messagePreview
+                              ? t('common.copied')
+                              : t('common.copy')}
+                          </span>
+                        </button>
+                      </div>
                       <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 text-xs leading-5 text-slate-700 dark:text-slate-300">
                         {siweLab.messagePreview}
                       </pre>
@@ -236,9 +266,25 @@ export default function SiweLabPage() {
 
                   {siweLab.signature && siweLab.inspection && (
                     <div className="rounded-md border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-4">
-                      <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
-                        {t('siweLab.signedResultTitle')}
-                      </p>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+                          {t('siweLab.signedResultTitle')}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => copy(siweLab.signature)}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 dark:border-emerald-800 bg-white/70 dark:bg-slate-900/60 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+                        >
+                          {copied === siweLab.signature ? (
+                            <Check className="w-3.5 h-3.5" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {copied === siweLab.signature ? t('common.copied') : t('common.copy')}
+                          </span>
+                        </button>
+                      </div>
                       <p className="mt-2 font-mono text-sm text-emerald-900 dark:text-emerald-100 break-all">
                         {siweLab.signaturePreview}
                       </p>

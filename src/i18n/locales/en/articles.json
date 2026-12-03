@@ -4,5 +4,6 @@
   "heading": "All Course Articles",
   "subheading": "Browse all lessons by module and click to read the content",
   "lessonCount": "{{count}} lessons total",
-  "moduleCount": "{{count}} lessons"
+  "moduleCount": "{{count}} lessons",
+  "completed": "Completed"
 }

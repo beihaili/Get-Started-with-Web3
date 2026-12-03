@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AccountAbstractionLabPage from '../AccountAbstractionLabPage';
 import LanguageProvider from '../../i18n/LanguageProvider';
@@ -76,5 +76,26 @@ describe('AccountAbstractionLabPage', () => {
 
     expect(screen.getByText('Draft needs fixes')).toBeInTheDocument();
     expect(screen.getByText('Sender must be a 20-byte EVM address.')).toBeInTheDocument();
+  });
+
+  it('copies the UserOperation JSON draft and defaults back link to dashboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    renderAccountAbstractionLabPage();
+
+    expect(screen.getByRole('link', { name: 'Back to Dashboard' })).toHaveAttribute(
+      'href',
+      '/en/dashboard'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('"userOperation"'))
+    );
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
 });

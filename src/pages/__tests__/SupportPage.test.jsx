@@ -105,4 +105,13 @@ describe('SupportPage disclosures', () => {
     expect(walletPayload).not.toHaveProperty('wallet_address');
     expect(walletPayload).not.toHaveProperty('address');
   });
+
+  it('uses unified back-to-home label and makes empty sponsors box clickable', () => {
+    renderSupportPage();
+
+    expect(screen.getByRole('link', { name: /Back to Home/i })).toHaveAttribute('href', '/en');
+    const emptySponsorLink = screen.getByRole('link', { name: /No sponsors yet/i });
+    expect(emptySponsorLink).toHaveAttribute('href', 'https://github.com/sponsors/beihaili');
+    expect(emptySponsorLink).toHaveAttribute('target', '_blank');
+  });
 });

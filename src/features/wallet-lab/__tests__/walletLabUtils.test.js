@@ -18,6 +18,9 @@ describe('walletLabUtils', () => {
     expect(formatChainLabel('0x1')).toBe('Ethereum Mainnet (1)');
     expect(formatChainLabel('0xaa36a7')).toBe('Sepolia Testnet (11155111)');
     expect(formatChainLabel('0x2105')).toBe('Unknown chain (0x2105)');
+    expect(formatChainLabel('')).toBe('Not connected');
+    expect(formatChainLabel('0x2105', 'zh')).toBe('未知网络 (0x2105)');
+    expect(formatChainLabel('', 'zh')).toBe('未连接');
   });
 
   it('shortens wallet addresses and signatures for local display', () => {

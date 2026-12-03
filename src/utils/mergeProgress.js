@@ -25,6 +25,35 @@ export function getUserTitleForExperience(totalExperience = 0) {
   return matched ? matched.title : DEFAULT_USER_TITLE;
 }
 
+const LOCALIZED_USER_TITLES = {
+  zh: {
+    master: 'Web3 大师',
+    expert: 'Web3 专家',
+    advanced: 'Web3 进阶者',
+    apprentice: 'Web3 学徒',
+    explorer: '新手探索者',
+  },
+  en: {
+    master: 'Web3 Master',
+    expert: 'Web3 Expert',
+    advanced: 'Web3 Advanced Learner',
+    apprentice: 'Web3 Apprentice',
+    explorer: 'Explorer',
+  },
+};
+
+/**
+ * 头衔由经验值决定，展示时按界面语言本地化（存储里的 userTitle 保持中文以兼容旧快照）。
+ */
+export function getLocalizedUserTitle(totalExperience = 0, lang = 'zh') {
+  const titles = LOCALIZED_USER_TITLES[lang === 'en' ? 'en' : 'zh'];
+  if (totalExperience >= 10000) return titles.master;
+  if (totalExperience >= 5000) return titles.expert;
+  if (totalExperience >= 2000) return titles.advanced;
+  if (totalExperience >= 500) return titles.apprentice;
+  return titles.explorer;
+}
+
 export class ProgressImportError extends Error {
   constructor(code, message = code) {
     super(message);

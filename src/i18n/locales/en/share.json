@@ -7,6 +7,7 @@
   "learningProgress": "Learning Progress",
   "download": "Save Image",
   "generating": "Generating...",
+  "downloadError": "Failed to generate the image. Please try again or take a screenshot.",
   "shareTwitter": "Share on Twitter",
   "twitterText": "I earned {{count}} badge{{plural}} and {{xp}} XP on Get Started with Web3! 🚀\n\nJoin me and learn blockchain from scratch:"
 }

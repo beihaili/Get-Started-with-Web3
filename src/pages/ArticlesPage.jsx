@@ -1,7 +1,13 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, ExternalLink } from 'lucide-react';
-import { COURSE_DATA, getCourseTitle, getTotalLessonCount } from '../config/courseData';
+import {
+  COURSE_DATA,
+  getCourseTitle,
+  getLessonKey,
+  getTotalLessonCount,
+} from '../config/courseData';
+import { useUserStore } from '../store/useUserStore';
 import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
 
@@ -13,6 +19,8 @@ import SeoHead from '../components/SeoHead';
 const ArticlesPage = () => {
   const { lang } = useParams();
   const { t } = useTranslation();
+  const progress = useUserStore((s) => s.progress);
+  const getLessonProgress = useUserStore((s) => s.getLessonProgress);
 
   const totalLessons = getTotalLessonCount();
 
@@ -74,11 +82,18 @@ const ArticlesPage = () => {
                   {module.lessons.map((lesson) => {
                     // Derive lessonId: use numeric part relative to module (e.g., lesson.id = '2-3' → lessonId = '2-3')
                     const lessonPath = `/${lang}/learn/${module.id}/${lesson.id}`;
+                    const lessonKey = getLessonKey(module.id, lesson.id);
+                    const isCompleted =
+                      Boolean(progress[lessonKey]) || getLessonProgress(lessonKey);
                     return (
                       <Link
                         key={lesson.id}
                         to={lessonPath}
-                        className="group flex items-start gap-3 p-4 bg-white/60 dark:bg-slate-900/60 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 border border-slate-200/50 dark:border-slate-700/50 hover:border-slate-300 dark:hover:border-slate-600 rounded-xl transition-all duration-200"
+                        className={`group flex items-start gap-3 p-4 bg-white/60 dark:bg-slate-900/60 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 border rounded-xl transition-all duration-200 ${
+                          isCompleted
+                            ? 'border-emerald-500/30 hover:border-emerald-500/50'
+                            : 'border-slate-200/50 dark:border-slate-700/50 hover:border-slate-300 dark:hover:border-slate-600'
+                        }`}
                       >
                         {/* Lesson number badge */}
                         <span
@@ -91,6 +106,12 @@ const ArticlesPage = () => {
                             {getCourseTitle(lesson, lang)}
                           </span>
                         </div>
+                        {isCompleted && (
+                          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex-shrink-0 mt-0.5">
+                            <span aria-hidden="true">✓</span>
+                            <span className="sr-only">{t('articles.completed')}</span>
+                          </span>
+                        )}
                         <ExternalLink className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-400 flex-shrink-0 mt-1 transition-colors" />
                       </Link>
                     );

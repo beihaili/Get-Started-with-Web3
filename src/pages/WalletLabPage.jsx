@@ -1,8 +1,10 @@
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  Copy,
   ExternalLink,
   KeyRound,
   Network,
@@ -14,6 +16,7 @@ import {
 import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
 import { buildGithubBlobUrl } from '../config/siteConfig';
+import { useClipboard } from '../hooks/useClipboard';
 import {
   ConnectedWalletSummary,
   WalletProviderList,
@@ -41,9 +44,15 @@ function getStatusLabelKey(status) {
 
 export default function WalletLabPage() {
   const { lang } = useParams();
+  const location = useLocation();
   const { t } = useTranslation();
-  const walletLab = useWalletLab();
+  const walletLab = useWalletLab(lang);
+  const { copied, copy } = useClipboard();
   const isBusy = ['discovering', 'connecting', 'switching', 'signing'].includes(walletLab.status);
+  const fromPath =
+    typeof location.state?.from === 'string' && location.state.from.startsWith('/')
+      ? location.state.from
+      : null;
 
   const scopeItems = [
     { key: 'scopeConnect', icon: Wallet },
@@ -62,7 +71,10 @@ export default function WalletLabPage() {
         lang={lang}
       />
 
-      <PageHeader backTo={`/${lang}`} backLabel={t('walletLab.backHome')} />
+      <PageHeader
+        backTo={fromPath || `/${lang}/dashboard`}
+        backLabel={fromPath ? t('nav.backToLesson') : t('nav.backToDashboard')}
+      />
 
       <main className="container mx-auto px-4 py-12 max-w-6xl">
         <section className="mb-10">
@@ -153,18 +165,35 @@ export default function WalletLabPage() {
                       {t('walletLab.switchNetworkTitle')}
                     </h3>
                     <div className="flex flex-wrap gap-3">
-                      {walletLab.allowedChains.map((chain) => (
-                        <button
-                          type="button"
-                          key={chain.chainId}
-                          onClick={() => walletLab.switchChain(chain.chainId)}
-                          disabled={isBusy || walletLab.chainId === chain.chainId}
-                          className="inline-flex items-center gap-2 rounded-md border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-300 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                        >
-                          <Network className="w-4 h-4" />
-                          {chain.name}
-                        </button>
-                      ))}
+                      {walletLab.allowedChains.map((chain) => {
+                        const isActiveChain = walletLab.chainId === chain.chainId;
+                        return (
+                          <button
+                            type="button"
+                            key={chain.chainId}
+                            onClick={() => walletLab.switchChain(chain.chainId)}
+                            disabled={isBusy || isActiveChain}
+                            aria-pressed={isActiveChain}
+                            className={`inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-semibold transition-colors ${
+                              isActiveChain
+                                ? 'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 cursor-default'
+                                : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-300 disabled:opacity-60 disabled:cursor-not-allowed'
+                            }`}
+                          >
+                            <Network className="w-4 h-4" />
+                            <span>{chain.name}</span>
+                            {isActiveChain && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                <span
+                                  className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                                  aria-hidden="true"
+                                />
+                                {t('walletLab.activeNetworkBadge')}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -184,9 +213,27 @@ export default function WalletLabPage() {
 
                     {walletLab.signature && (
                       <div className="mt-4 rounded-md border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-4">
-                        <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
-                          {t('walletLab.signedResultTitle')}
-                        </p>
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+                            {t('walletLab.signedResultTitle')}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => copy(walletLab.signature)}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 dark:border-emerald-800 bg-white/70 dark:bg-slate-900/60 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+                          >
+                            {copied === walletLab.signature ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {copied === walletLab.signature
+                                ? t('common.copied')
+                                : t('common.copy')}
+                            </span>
+                          </button>
+                        </div>
                         <p className="mt-2 font-mono text-sm text-emerald-900 dark:text-emerald-100 break-all">
                           {walletLab.signaturePreview}
                         </p>

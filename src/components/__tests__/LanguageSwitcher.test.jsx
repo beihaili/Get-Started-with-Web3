@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import LanguageSwitcher from '../LanguageSwitcher';
+import { PREFERRED_LANGUAGE_STORAGE_KEY } from '../../config/siteConfig';
 
 const routerState = vi.hoisted(() => ({
   lang: 'en',
@@ -23,6 +24,10 @@ const renderLanguageSwitcher = ({ lang = 'en', pathname = '/en' } = {}) => {
 };
 
 describe('LanguageSwitcher', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it('renders both language options and marks the current language active', () => {
     renderLanguageSwitcher({ lang: 'en', pathname: '/en/dashboard' });
 
@@ -31,12 +36,13 @@ describe('LanguageSwitcher', () => {
     expect(screen.getByRole('button', { name: '中文' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('navigates from English routes to the matching Chinese route', () => {
+  it('navigates from English routes to the matching Chinese route and saves preferred language', () => {
     renderLanguageSwitcher({ lang: 'en', pathname: '/en/learn/module-1/1-2' });
 
     fireEvent.click(screen.getByRole('button', { name: '中文' }));
 
     expect(routerState.navigate).toHaveBeenCalledWith('/zh/learn/module-1/1-2');
+    expect(localStorage.getItem(PREFERRED_LANGUAGE_STORAGE_KEY)).toBe('zh');
   });
 
   it('navigates from Chinese routes to the matching English route', () => {

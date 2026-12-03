@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ContributorsPage from '../ContributorsPage';
 import LanguageProvider from '../../i18n/LanguageProvider';
@@ -8,7 +8,7 @@ import { loadI18nSections } from '../../i18n/namespaceLoaders';
 
 async function prepareContributorsTranslations() {
   await i18n.changeLanguage('en');
-  await loadI18nSections(i18n, ['contributors', 'support'], 'en');
+  await loadI18nSections(i18n, ['contributors'], 'en');
 }
 
 function renderContributorsPage(initialEntry = '/en/contributors') {
@@ -69,5 +69,38 @@ describe('ContributorsPage', () => {
 
     expect(await screen.findByText('alice')).toBeInTheDocument();
     expect(screen.getByText('3 contributions')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Home' })).toHaveAttribute('href', '/en');
+  });
+
+  it('guards against non-array GitHub responses and supports retry', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ message: 'API rate limit exceeded' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          {
+            id: 2,
+            login: 'bob',
+            avatar_url: 'https://example.com/bob.png',
+            html_url: 'https://github.com/bob',
+            contributions: 7,
+          },
+        ],
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderContributorsPage();
+
+    expect(await screen.findByText('Failed to load contributors')).toBeInTheDocument();
+    expect(sessionStorage.getItem('gh_contributors_cache')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('bob')).toBeInTheDocument();
+    expect(screen.getByText('7 contributions')).toBeInTheDocument();
   });
 });

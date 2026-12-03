@@ -73,4 +73,24 @@ describe('L2RiskLabPage', () => {
     expect(screen.getAllByText('Native ZK rollup bridge').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Liquidity network / fast bridge').length).toBeGreaterThan(0);
   });
+
+  it('resets the risk scenario to defaults and links back to lesson when location state provides from', () => {
+    renderL2RiskLabPage({
+      pathname: '/en/labs/l2-risk',
+      state: { from: '/en/learn/module-9/9-6' },
+    });
+
+    expect(screen.getByRole('link', { name: 'Back to Lesson' })).toHaveAttribute(
+      'href',
+      '/en/learn/module-9/9-6'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /External validator bridge/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Large or business-critical amount/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Embedded bridge flow inside the app/ }));
+    expect(screen.getAllByText('Critical risk score 9').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getAllByText('Medium risk score 4').length).toBeGreaterThan(0);
+  });
 });

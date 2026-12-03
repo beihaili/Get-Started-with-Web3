@@ -34,8 +34,8 @@ describe('DonationSection', () => {
     }
   });
 
-  it('renders affiliate links when configured', () => {
-    render(<DonationSection />);
+  it('renders localized affiliate links for zh and en', () => {
+    const { rerender } = render(<DonationSection lang="zh" />);
 
     for (const link of AFFILIATE_LINKS) {
       expect(screen.getByRole('link', { name: new RegExp(link.name, 'i') })).toHaveAttribute(
@@ -47,6 +47,14 @@ describe('DonationSection', () => {
         expect.stringContaining('sponsored')
       );
       expect(screen.getByText(link.descriptionZh)).toBeInTheDocument();
+    }
+
+    rerender(<DonationSection lang="en" />);
+
+    for (const link of AFFILIATE_LINKS) {
+      expect(screen.getByText(link.name)).toBeInTheDocument();
+      expect(screen.getByText(link.description)).toBeInTheDocument();
+      expect(screen.queryByText(link.descriptionZh)).not.toBeInTheDocument();
     }
   });
 

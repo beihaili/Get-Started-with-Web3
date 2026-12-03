@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import SearchButton from './SearchButton';
 import ThemeToggle from './ThemeToggle';
 import LanguageSwitcher from './LanguageSwitcher';
 
 /**
  * 统一子页面粘性顶部导航栏
- * 封装返回入口、自定义右侧状态插槽、主题切换与语言切换，消除 9 个子页面的手写顶栏重复。
+ * 封装返回入口、自定义右侧状态插槽、全局搜索、主题切换与语言切换，消除子页面的手写顶栏重复。
  */
 export default function PageHeader({ backTo, backLabel, rightSlot = null }) {
   return (
@@ -19,8 +20,9 @@ export default function PageHeader({ backTo, backLabel, rightSlot = null }) {
           <span>{backLabel}</span>
         </Link>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {rightSlot}
+          <SearchButton compact />
           <ThemeToggle />
           <LanguageSwitcher />
         </div>

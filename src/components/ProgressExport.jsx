@@ -2,11 +2,17 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useUserStore } from '../store/useUserStore';
+import { isProgressDataEmpty, normalizeProgressData } from '../utils/mergeProgress';
 import { downloadProgressExport } from '../utils/progressExport';
 
 const ProgressExport = () => {
   const { t } = useTranslation();
   const [exportStarted, setExportStarted] = useState(false);
+  const userState = useUserStore();
+
+  if (isProgressDataEmpty(normalizeProgressData(userState))) {
+    return null;
+  }
 
   const handleExport = () => {
     downloadProgressExport(useUserStore.getState());

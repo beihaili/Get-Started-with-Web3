@@ -105,4 +105,31 @@ describe('GasFeeCalculator', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('$3000.00')).toBeInTheDocument();
   });
+
+  it('toggles accessible field tooltips on tap, applies gas presets, and resets to defaults', () => {
+    render(<GasFeeCalculator lang="en" />);
+
+    const gasHelpButton = screen.getByRole('button', { name: 'Gas limit help' });
+    expect(gasHelpButton).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByText('Maximum gas units the transaction is allowed to consume.')
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(gasHelpButton);
+    expect(gasHelpButton).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByText('Maximum gas units the transaction is allowed to consume.')
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'DEX Swap (150,000)' }));
+    expect(screen.getByLabelText('Gas limit')).toHaveValue(150000);
+    expect(screen.getByText('0.00322500 ETH')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Max fee'), { target: { value: '18' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+    expect(screen.getByLabelText('Gas limit')).toHaveValue(21000);
+    expect(screen.getByLabelText('Max fee')).toHaveValue(40);
+    expect(screen.getByText('0.00045150 ETH')).toBeInTheDocument();
+  });
 });

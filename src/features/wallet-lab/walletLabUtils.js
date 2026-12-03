@@ -40,7 +40,7 @@ export function getAllowedChain(chainId) {
   return ALLOWED_WALLET_LAB_CHAINS.find((chain) => chain.chainId === normalizedChainId) || null;
 }
 
-export function formatChainLabel(chainId) {
+export function formatChainLabel(chainId, lang = 'en') {
   const chain = getAllowedChain(chainId);
 
   if (chain) {
@@ -48,6 +48,9 @@ export function formatChainLabel(chainId) {
   }
 
   const normalizedChainId = normalizeChainId(chainId);
+  if (lang === 'zh') {
+    return normalizedChainId ? `未知网络 (${normalizedChainId})` : '未连接';
+  }
   return normalizedChainId ? `Unknown chain (${normalizedChainId})` : 'Not connected';
 }
 

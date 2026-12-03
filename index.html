@@ -3,11 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <script>
-      // Sync theme from localStorage before first paint to prevent FOUC
+      // Sync theme from localStorage or OS preference before first paint to prevent FOUC
       try {
         const stored = JSON.parse(localStorage.getItem('web3-theme-store'));
-        if (!stored || stored.state.theme === 'dark') {
+        const hasUserPreference =
+          stored &&
+          stored.state &&
+          (stored.state.hasUserPreference === true ||
+            (stored.state.hasUserPreference === undefined &&
+              (stored.state.theme === 'dark' || stored.state.theme === 'light')));
+        const prefersLight =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: light)').matches;
+        const theme = hasUserPreference ? stored.state.theme : prefersLight ? 'light' : 'dark';
+        if (theme === 'dark') {
           document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
         }
       } catch (e) {
         document.documentElement.classList.add('dark');

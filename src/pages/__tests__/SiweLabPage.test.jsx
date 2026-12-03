@@ -156,4 +156,37 @@ describe('SiweLabPage', () => {
     expect(await screen.findByText('The wallet request was rejected.')).toBeInTheDocument();
     expect(screen.queryByText('Local SIWE inspection')).not.toBeInTheDocument();
   });
+
+  it('copies SIWE message preview and signature and routes back via location state or dashboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const { signature } = installMockInjectedWallet();
+
+    renderSiweLabPage({
+      pathname: '/en/labs/siwe',
+      state: { from: '/en/learn/module-7/7-6' },
+    });
+
+    expect(screen.getByRole('link', { name: 'Back to Lesson' })).toHaveAttribute(
+      'href',
+      '/en/learn/module-7/7-6'
+    );
+
+    expect(await screen.findByText('Browser injected wallet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect wallet' }));
+    expect(await screen.findByText('Message preview')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Nonce:')));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign SIWE message' }));
+    expect(await screen.findByText('Local SIWE inspection')).toBeInTheDocument();
+
+    const copyButtons = screen.getAllByRole('button', { name: /Copy|Copied/ });
+    fireEvent.click(copyButtons[copyButtons.length - 1]);
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(signature));
+  });
 });

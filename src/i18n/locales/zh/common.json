@@ -2,5 +2,7 @@
   "loading": "加载中...",
   "error": "出现错误",
   "xp": "XP",
-  "github": "GitHub"
+  "github": "GitHub",
+  "copy": "复制",
+  "copied": "已复制"
 }

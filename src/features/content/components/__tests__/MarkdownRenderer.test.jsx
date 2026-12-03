@@ -1,8 +1,15 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import MarkdownRenderer from '../MarkdownRenderer';
+import i18n from '../../../../i18n';
+import { loadI18nSections } from '../../../../i18n/namespaceLoaders';
 
 describe('MarkdownRenderer images', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
   it('renders lesson images with lazy loading, async decoding, dimensions, and preserved attributes', () => {
     render(
       <MarkdownRenderer
@@ -55,7 +62,71 @@ describe('MarkdownRenderer images', () => {
   });
 });
 
+describe('MarkdownRenderer light mode & code copy UX', () => {
+  afterEach(async () => {
+    cleanup();
+    vi.restoreAllMocks();
+    await i18n.changeLanguage('zh');
+  });
+
+  it('applies light-mode readable text classes alongside dark-mode pairs', () => {
+    const markdown = [
+      '# Main Heading',
+      '',
+      'Regular **bold** paragraph with `inlineCode` and [link](https://bhbtc.xyz).',
+      '',
+      '> Quoted insight',
+      '',
+      '| Col A | Col B |',
+      '| --- | --- |',
+      '| Cell 1 | Cell 2 |',
+    ].join('\n');
+
+    render(<MarkdownRenderer lang="en" content={markdown} />);
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Main Heading' });
+    expect(heading).toHaveClass('text-slate-900', 'dark:text-white');
+
+    const bold = screen.getByText('bold');
+    expect(bold).toHaveClass('text-slate-900', 'dark:text-white');
+
+    const inlineCode = screen.getByText('inlineCode');
+    expect(inlineCode).toHaveClass('bg-slate-100', 'dark:bg-slate-800');
+
+    const cell = screen.getByText('Cell 1');
+    expect(cell).toHaveClass('text-slate-700', 'dark:text-slate-300');
+  });
+
+  it('renders a single mobile-visible copy button per code block and shows Copied feedback', async () => {
+    await i18n.changeLanguage('en');
+    await loadI18nSections(i18n, ['markdown'], 'en');
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<MarkdownRenderer lang="en" content={'```js\nconst blockHeight = 840000;\n```'} />);
+
+    const copyButtons = screen.getAllByRole('button', { name: 'Copy code' });
+    expect(copyButtons).toHaveLength(1);
+    expect(copyButtons[0]).toHaveClass('opacity-100', 'sm:opacity-0', 'focus-visible:opacity-100');
+
+    fireEvent.click(copyButtons[0]);
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith('const blockHeight = 840000;');
+      expect(screen.getByText('Copied')).toBeInTheDocument();
+    });
+  });
+});
+
 describe('MarkdownRenderer interactive components', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   it('renders the Merkle tree builder custom element', async () => {
     render(<MarkdownRenderer lang="en" content="<merkle-tree-builder></merkle-tree-builder>" />);
 

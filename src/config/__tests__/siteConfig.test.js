@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   GITHUB_REPO_URL,
+  PREFERRED_LANGUAGE_STORAGE_KEY,
   SITE_DISPLAY_HOST,
   buildGithubBlobUrl,
   buildGithubRawUrl,
@@ -11,10 +12,12 @@ import {
   getAlternateLanguage,
   getHtmlLang,
   getOgLocale,
+  getPreferredLanguage,
   joinBasePath,
   normalizeBasePath,
   normalizeLanguage,
   normalizeSiteBaseUrl,
+  savePreferredLanguage,
   stripBasePath,
 } from '../siteConfig';
 
@@ -74,5 +77,30 @@ describe('siteConfig', () => {
     expect(buildGithubRawUrl('zh/README.md')).toBe(
       'https://raw.githubusercontent.com/beihaili/Get-Started-with-Web3/main/zh/README.md'
     );
+  });
+
+  it('reads and writes preferred language safely across storage environments', () => {
+    const map = new Map();
+    const memoryStorage = {
+      getItem: (key) => (map.has(key) ? map.get(key) : null),
+      setItem: (key, value) => map.set(key, value),
+    };
+
+    expect(PREFERRED_LANGUAGE_STORAGE_KEY).toBe('web3-preferred-lang');
+    expect(getPreferredLanguage(memoryStorage)).toBeNull();
+    expect(savePreferredLanguage('fr', memoryStorage)).toBe(false);
+    expect(savePreferredLanguage('zh', memoryStorage)).toBe(true);
+    expect(getPreferredLanguage(memoryStorage)).toBe('zh');
+
+    const throwingStorage = {
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+      setItem: () => {
+        throw new Error('SecurityError');
+      },
+    };
+    expect(getPreferredLanguage(throwingStorage)).toBeNull();
+    expect(savePreferredLanguage('en', throwingStorage)).toBe(false);
   });
 });

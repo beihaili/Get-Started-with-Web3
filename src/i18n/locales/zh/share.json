@@ -1,12 +1,13 @@
 {
   "closeLabel": "关闭",
-  "achievementCard": "Learning Achievement Card",
+  "achievementCard": "Web3 学习成就卡",
   "studyStreak": "{{count}} 天连续学习",
   "startJourney": "开始学习之旅",
   "badgeCollection": "徽章收集",
   "learningProgress": "学习进度",
   "download": "保存图片",
   "generating": "生成中...",
+  "downloadError": "图片生成失败，请重试或直接截屏保存。",
   "shareTwitter": "分享到 Twitter",
-  "twitterText": "I earned {{count}} badge{{plural}} and {{xp}} XP on Get Started with Web3! 🚀\n\nJoin me and learn blockchain from scratch:"
+  "twitterText": "我在 Get Started with Web3 获得了 {{count}} 枚徽章和 {{xp}} XP！🚀\n\n一起来从零系统学习区块链与 Web3："
 }
