@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PUBLIC_AI_ENTRYPOINTS } from './ai-content-core.mjs';
+import { LOCAL_MCP_TOOL_NAMES, PUBLIC_AI_ENTRYPOINTS } from './ai-content-core.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,14 +11,7 @@ const defaultProjectRoot = path.resolve(__dirname, '..');
 
 const SOURCE_ARTIFACTS = ['ai/manifest.json', 'ai/content-index.json', 'ai/llms.txt'];
 const PUBLIC_ARTIFACTS = ['public/llms.txt', 'public/ai/manifest.json', 'public/ai/content-index.json'];
-const REQUIRED_LOCAL_MCP_TOOLS = [
-  'search_web3_content',
-  'read_web3_lesson',
-  'get_learning_path',
-  'lookup_web3_glossary',
-  'compose_web3_context',
-  'list_monetizable_tools',
-];
+const REQUIRED_LOCAL_MCP_TOOLS = LOCAL_MCP_TOOL_NAMES;
 
 export async function verifyAiEntrypoints(options = {}) {
   const projectRoot = options.projectRoot || defaultProjectRoot;

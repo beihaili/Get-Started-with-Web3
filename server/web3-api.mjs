@@ -3,6 +3,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import {
+  AI_QUERY_LIMITS,
+  LANGUAGES,
+  LEARNER_ROLES,
+  REST_API_METADATA,
   createManifest,
   getLearningPath,
   lookupGlossary,
@@ -12,22 +16,12 @@ import { OPENAPI_DOCUMENT } from './openapi.mjs';
 
 const API_PREFIX = '/api/v1';
 const CACHE_CONTROL = 'public, max-age=300, stale-while-revalidate=86400';
-const LANGUAGES = ['zh', 'en'];
-const ROLES = ['beginner', 'builder', 'researcher', 'investor'];
-const REST_API = {
-  version: 'v1',
-  authentication: 'none',
-  readOnly: true,
-  baseUrl: 'https://get-started-with-web3.vercel.app/api/v1',
-  openapiUrl: 'https://get-started-with-web3.vercel.app/api/v1/openapi.json',
-  documentationUrl: 'https://github.com/beihaili/Get-Started-with-Web3/blob/main/docs/api.md',
-};
 const contentIndexPath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../ai/content-index.json'
 );
 const languageSchema = z.enum(LANGUAGES);
-const roleSchema = z.enum(ROLES);
+const roleSchema = z.enum(LEARNER_ROLES);
 let contentIndexPromise;
 
 class ApiInputError extends Error {}
@@ -77,6 +71,45 @@ export async function handleWeb3ApiRequest(request, response) {
   }
 }
 
+export async function fetchWeb3Api(input, init = {}) {
+  const rawUrl = input instanceof URL ? `${input.pathname}${input.search}` : String(input || '/');
+  const requestUrl = /^https?:\/\//i.test(rawUrl)
+    ? (() => {
+        const parsed = new URL(rawUrl);
+        return `${parsed.pathname}${parsed.search}`;
+      })()
+    : rawUrl;
+  const headers = new Headers();
+  let statusCode = 200;
+  let payload = '';
+
+  await handleWeb3ApiRequest(
+    {
+      method: init.method || 'GET',
+      url: requestUrl,
+    },
+    {
+      get statusCode() {
+        return statusCode;
+      },
+      set statusCode(value) {
+        statusCode = value;
+      },
+      setHeader(name, value) {
+        headers.set(name, String(value));
+      },
+      end(chunk = '') {
+        payload = String(chunk);
+      },
+    }
+  );
+
+  return new Response(statusCode === 204 ? null : payload, {
+    status: statusCode,
+    headers,
+  });
+}
+
 function dispatchRoute(route, searchParams, index) {
   if (route === '') {
     return { status: 200, body: createApiDescription() };
@@ -87,16 +120,19 @@ function dispatchRoute(route, searchParams, index) {
   }
 
   if (route === 'manifest') {
-    return { status: 200, body: { data: { ...createManifest(index), restApi: REST_API } } };
+    return {
+      status: 200,
+      body: { data: { ...createManifest(index), restApi: REST_API_METADATA } },
+    };
   }
 
   if (route === 'search') {
     const query = parseText(searchParams.get('q'), 'q', true);
     const lang = parseLanguage(searchParams.get('lang'));
     const limit = parseInteger(searchParams.get('limit'), 'limit', {
-      fallback: 5,
-      minimum: 1,
-      maximum: 20,
+      fallback: AI_QUERY_LIMITS.search.default,
+      minimum: AI_QUERY_LIMITS.search.min,
+      maximum: AI_QUERY_LIMITS.search.max,
     });
     const result = searchContent(index, { query, lang, limit });
     return { status: 200, body: { data: result.results, meta: { query, lang, limit } } };
@@ -113,9 +149,9 @@ function dispatchRoute(route, searchParams, index) {
   if (route === 'glossary') {
     const query = parseText(searchParams.get('q'), 'q');
     const limit = parseInteger(searchParams.get('limit'), 'limit', {
-      fallback: 5,
-      minimum: 1,
-      maximum: 20,
+      fallback: AI_QUERY_LIMITS.glossary.default,
+      minimum: AI_QUERY_LIMITS.glossary.min,
+      maximum: AI_QUERY_LIMITS.glossary.max,
     });
     const result = lookupGlossary(index, { query, limit });
     return { status: 200, body: { data: result.results, meta: { query, limit } } };
@@ -134,9 +170,9 @@ function listLessons(index, searchParams) {
   const lang = parseLanguage(searchParams.get('lang'));
   const moduleId = parseText(searchParams.get('moduleId'), 'moduleId');
   const limit = parseInteger(searchParams.get('limit'), 'limit', {
-    fallback: 20,
-    minimum: 1,
-    maximum: 100,
+    fallback: AI_QUERY_LIMITS.lessons.default,
+    minimum: AI_QUERY_LIMITS.lessons.min,
+    maximum: AI_QUERY_LIMITS.lessons.max,
   });
   const offset = parseInteger(searchParams.get('offset'), 'offset', {
     fallback: 0,
@@ -190,7 +226,7 @@ function parseLanguage(value) {
 function parseRole(value) {
   const result = roleSchema.safeParse(value || 'beginner');
   if (!result.success) {
-    throw new ApiInputError(`role must be one of: ${ROLES.join(', ')}`);
+    throw new ApiInputError(`role must be one of: ${LEARNER_ROLES.join(', ')}`);
   }
   return result.data;
 }
@@ -211,8 +247,8 @@ function parseText(value, name, required = false) {
   if (required && !normalized) {
     throw new ApiInputError(`${name} is required`);
   }
-  if (normalized.length > 120) {
-    throw new ApiInputError(`${name} must be at most 120 characters`);
+  if (normalized.length > AI_QUERY_LIMITS.maxQueryLength) {
+    throw new ApiInputError(`${name} must be at most ${AI_QUERY_LIMITS.maxQueryLength} characters`);
   }
   return normalized;
 }

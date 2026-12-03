@@ -8,7 +8,14 @@ import {
   GITHUB_REPO,
   GITHUB_USERNAME,
 } from '../src/config/courseData.js';
-import { buildSiteUrl, normalizeSiteBaseUrl } from '../src/config/siteConfig.js';
+import {
+  PUBLIC_REST_API_BASE_URL,
+  PUBLIC_REST_API_ORIGIN,
+  SUPPORTED_LANGUAGES,
+  buildGithubBlobUrl,
+  buildSiteUrl,
+  normalizeSiteBaseUrl,
+} from '../src/config/siteConfig.js';
 
 export const AI_SCHEMA_VERSION = '2026-05-09';
 export const AI_ARTIFACT_CONTRACT = {
@@ -43,11 +50,28 @@ export const AI_ARTIFACT_CONTRACT = {
     preferredFirstPath: 'manual sponsorship or GitHub Sponsors-supported access before x402 or Stripe',
   },
 };
-export const LANGUAGES = ['zh', 'en'];
+export const LANGUAGES = SUPPORTED_LANGUAGES;
+export const LEARNER_ROLES = ['beginner', 'builder', 'researcher', 'investor'];
+export const AI_QUERY_LIMITS = {
+  maxQueryLength: 120,
+  search: { default: 5, min: 1, max: 20 },
+  glossary: { default: 5, min: 1, max: 20 },
+  lessons: { default: 20, min: 1, max: 100 },
+  compose: { defaultLimit: 4, minLimit: 1, maxLimit: 8, defaultMaxChars: 4000, minChars: 500, maxChars: 12000 },
+};
 export const SITE_BASE_URL = normalizeSiteBaseUrl(
   process.env.SITE_BASE_URL || process.env.VITE_SITE_BASE_URL
 );
 export const GITHUB_BASE_URL = `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/blob/${GITHUB_BRANCH}`;
+export const REST_API_ORIGIN = PUBLIC_REST_API_ORIGIN;
+export const REST_API_METADATA = {
+  version: 'v1',
+  authentication: 'none',
+  readOnly: true,
+  baseUrl: PUBLIC_REST_API_BASE_URL,
+  openapiUrl: `${PUBLIC_REST_API_BASE_URL}/openapi.json`,
+  documentationUrl: buildGithubBlobUrl('docs/api.md'),
+};
 export const PUBLIC_AI_ENTRYPOINTS = {
   llmsTxt: buildSiteUrl('/llms.txt', SITE_BASE_URL),
   manifest: buildSiteUrl('/ai/manifest.json', SITE_BASE_URL),
@@ -146,6 +170,10 @@ const TOOL_CATALOG = [
     },
   },
 ];
+
+export const LOCAL_MCP_TOOL_NAMES = TOOL_CATALOG.filter((tool) => tool.localMcp?.exposed).map(
+  (tool) => tool.name
+);
 
 const ROLE_PATHS = {
   beginner: ['module-1:1-1', 'module-1:1-2', 'module-1:1-3', 'module-1:1-6', 'module-2:2-1'],

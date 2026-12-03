@@ -41,8 +41,14 @@ jobs:
       - name: Install Playwright Chromium 🎭
         run: npx playwright install chromium
 
+      - name: Run Lint & Architecture Boundary Checks 🔍
+        run: npm run lint
+
       - name: Run Tests 🧪
         run: npm test
+
+      - name: Verify AI-Native Entrypoints 🤖
+        run: npm run ai:verify
 
       - name: Check translation coverage
         run: node scripts/check-translation-coverage.mjs
