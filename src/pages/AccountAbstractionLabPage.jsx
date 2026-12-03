@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   BadgeCheck,
+  Check,
   CheckCircle2,
   Code2,
+  Copy,
   Gauge,
   KeyRound,
   Layers3,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
+import { useClipboard } from '../hooks/useClipboard';
 import {
   AA_ACTION_BATCH,
   AA_ACTION_SESSION_KEY,
@@ -117,8 +120,14 @@ function AddressField({ id, label, value, onChange }) {
 
 export default function AccountAbstractionLabPage() {
   const { lang } = useParams();
+  const location = useLocation();
   const { t } = useTranslation();
+  const { copied, copy } = useClipboard();
   const [form, setForm] = useState(AA_DEFAULT_FORM);
+  const fromPath =
+    typeof location.state?.from === 'string' && location.state.from.startsWith('/')
+      ? location.state.from
+      : null;
   const simulation = useMemo(() => buildUserOperationSimulation(form), [form]);
   const serializedOperation = useMemo(
     () =>
@@ -157,7 +166,10 @@ export default function AccountAbstractionLabPage() {
         lang={lang}
       />
 
-      <PageHeader backTo={`/${lang}`} backLabel={t('accountAbstractionLab.backHome')} />
+      <PageHeader
+        backTo={fromPath || `/${lang}/dashboard`}
+        backLabel={fromPath ? t('nav.backToLesson') : t('nav.backToDashboard')}
+      />
 
       <main className="container mx-auto px-4 py-12 max-w-7xl">
         <section className="mb-10">
@@ -495,10 +507,26 @@ export default function AccountAbstractionLabPage() {
             </div>
 
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
-              <h2 className="flex items-center gap-2 text-xl font-bold text-slate-950 dark:text-white mb-3">
-                <Code2 className="w-5 h-5 text-sky-500" />
-                {t('accountAbstractionLab.jsonTitle')}
-              </h2>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <h2 className="flex items-center gap-2 text-xl font-bold text-slate-950 dark:text-white">
+                  <Code2 className="w-5 h-5 text-sky-500" />
+                  {t('accountAbstractionLab.jsonTitle')}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => copy(serializedOperation)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 dark:hover:text-sky-300 transition-colors"
+                >
+                  {copied === serializedOperation ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {copied === serializedOperation ? t('common.copied') : t('common.copy')}
+                  </span>
+                </button>
+              </div>
               <p className="mb-4 text-sm leading-6 text-slate-500 dark:text-slate-400">
                 {t('accountAbstractionLab.jsonDesc')}
               </p>

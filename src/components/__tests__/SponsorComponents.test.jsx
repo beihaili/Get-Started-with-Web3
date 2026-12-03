@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key) => key,
+    i18n: { language: 'en' },
   }),
 }));
 
@@ -18,26 +20,34 @@ const loadSponsorComponents = async (sponsors) => {
   return { SponsorSection, SponsorBanner };
 };
 
+const renderWithLangRoute = (ui, initialEntry = '/en') =>
+  render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <Routes>
+        <Route path="/:lang" element={ui} />
+      </Routes>
+    </MemoryRouter>
+  );
+
 describe('Sponsor components', () => {
   afterEach(() => {
     cleanup();
     vi.doUnmock('../../config/sponsorData');
   });
 
-  it('renders SponsorSection empty state', async () => {
+  it('renders a compact inline support link when there are no sponsors', async () => {
     const { SponsorSection } = await loadSponsorComponents({
       gold: [],
       silver: [],
       bronze: [],
     });
 
-    render(<SponsorSection />);
+    renderWithLangRoute(<SponsorSection />, '/en');
 
-    expect(screen.getByText('sponsor.title')).toBeInTheDocument();
-    expect(screen.getByText('sponsor.noSponsors')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /sponsor.becomeSponsor/i })).toHaveAttribute(
+    expect(screen.queryByText('sponsor.title')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /sponsor.emptyInlineCta/i })).toHaveAttribute(
       'href',
-      'https://github.com/sponsors/beihaili'
+      '/en/support'
     );
   });
 
@@ -48,8 +58,9 @@ describe('Sponsor components', () => {
       bronze: [{ name: 'Bronze Guild', url: 'https://bronze.example' }],
     });
 
-    render(<SponsorSection />);
+    renderWithLangRoute(<SponsorSection />, '/en');
 
+    expect(screen.getByText('sponsor.title')).toBeInTheDocument();
     expect(screen.getByAltText('Gold Labs')).toHaveAttribute('src', '/gold.svg');
     expect(screen.getByRole('link', { name: 'Silver sponsor: Silver DAO' })).toHaveAttribute(
       'href',

@@ -1,11 +1,20 @@
 {
   "back": "返回",
   "backToHome": "返回首页",
-  "backToDashboard": "返回主页",
+  "backToDashboard": "返回课程面板",
   "backToCourses": "返回课程",
+  "backToLesson": "返回课程阅读",
   "dashboard": "仪表盘",
   "badges": "我的徽章",
   "searchCourses": "搜索课程",
   "searchPlaceholder": "⌘K",
-  "glossary": "术语表"
+  "glossary": "术语表",
+  "labs": "交互实验室",
+  "articles": "全部课程",
+  "contributors": "贡献者",
+  "openMenu": "打开菜单",
+  "closeMenu": "关闭菜单",
+  "scrollToTop": "回到顶部",
+  "switchToLight": "切换到浅色模式",
+  "switchToDark": "切换到深色模式"
 }

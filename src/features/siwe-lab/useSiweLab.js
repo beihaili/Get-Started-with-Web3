@@ -37,7 +37,7 @@ function createFreshMessageFields() {
   };
 }
 
-export function useSiweLab() {
+export function useSiweLab(lang = 'en') {
   const [statement, setStatement] = useState(DEFAULT_SIWE_STATEMENT);
   const [messageFields, setMessageFields] = useState(() => createFreshMessageFields());
   const [signature, setSignature] = useState('');
@@ -51,20 +51,14 @@ export function useSiweLab() {
   }, []);
 
   const wallet = useInjectedWallet({
+    lang,
     preserveStatuses: [WALLET_STATUS_CONNECTED, STATUS_SIGNED],
     onReset: clearSiweSignature,
     onChainChanged: clearSiweSignature,
     onConnected: () => setMessageFields(createFreshMessageFields()),
   });
 
-  const {
-    account,
-    chainId,
-    connected,
-    selectedProvider,
-    setErrorKey,
-    setStatus,
-  } = wallet;
+  const { account, chainId, connected, selectedProvider, setErrorKey, setStatus } = wallet;
 
   const context = useMemo(() => getCurrentContext(), []);
 
@@ -144,7 +138,17 @@ export function useSiweLab() {
       setErrorKey(getWalletErrorKey(error));
       setStatus(WALLET_STATUS_CONNECTED);
     }
-  }, [account, chainId, connected, context, messageFields, selectedProvider, setErrorKey, setStatus, statement]);
+  }, [
+    account,
+    chainId,
+    connected,
+    context,
+    messageFields,
+    selectedProvider,
+    setErrorKey,
+    setStatus,
+    statement,
+  ]);
 
   return {
     account: wallet.account,

@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Heart, Wallet, Coffee, Star, ArrowUpRight, Copy, Check } from 'lucide-react';
 import { DONATION_LINKS, CRYPTO_WALLETS, SPONSORS, AFFILIATE_LINKS } from '../config/sponsorData';
+import { GITHUB_SPONSORS_URL } from '../config/siteConfig';
 import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
 import { useClipboard } from '../hooks/useClipboard';
@@ -49,7 +50,7 @@ const SupportPage = () => {
         lang={lang}
       />
 
-      <PageHeader backTo={`/${lang}`} backLabel={t('support.backHome')} />
+      <PageHeader backTo={`/${lang}`} backLabel={t('nav.backToHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-3xl">
         {/* Page heading */}
@@ -262,9 +263,21 @@ const SupportPage = () => {
               )}
             </div>
           ) : (
-            <div className="text-center py-10 text-slate-500 bg-white/40 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
-              {t('support.noSponsors')}
-            </div>
+            <a
+              href={GITHUB_SPONSORS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackSupportLinkClick(
+                  { name: 'GitHub Sponsors', url: GITHUB_SPONSORS_URL },
+                  'sponsor'
+                )
+              }
+              className="flex items-center justify-center gap-2 py-10 px-6 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-white/50 dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700 hover:border-yellow-500/60 rounded-xl transition-colors group"
+            >
+              <span>{t('support.noSponsors')}</span>
+              <ArrowUpRight className="w-4 h-4 text-yellow-500 dark:text-yellow-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
           )}
         </section>
       </main>

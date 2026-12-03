@@ -24,6 +24,7 @@
   "connectedAccount": "Account",
   "connectedNetwork": "Network",
   "switchNetworkTitle": "Approved network switch targets",
+  "activeNetworkBadge": "Active",
   "signTitle": "Educational message signing",
   "signMessage": "Sign learning message",
   "signedResultTitle": "Signature returned locally",

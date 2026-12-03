@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import SearchDialog from '../SearchDialog';
@@ -51,7 +51,9 @@ describe('SearchDialog analytics', () => {
 
     const input = await screen.findByRole('textbox', { name: 'Search courses' });
     fireEvent.change(input, { target: { value: '交易' } });
-    fireEvent.click(await screen.findByRole('option', { name: 'Send Your First Web3 Transaction' }));
+    fireEvent.click(
+      await screen.findByRole('option', { name: 'Send Your First Web3 Transaction' })
+    );
 
     await waitFor(() =>
       expect(gtag).toHaveBeenCalledWith(
@@ -82,5 +84,72 @@ describe('SearchDialog analytics', () => {
     expect(
       await screen.findByRole('option', { name: 'Account Abstraction & Smart Wallets' })
     ).toBeInTheDocument();
+  });
+
+  it('shows recent searches and starter quick jumps when query is empty, and clears history', async () => {
+    useSearchStore.setState({
+      isSearchOpen: true,
+      searchQuery: '',
+      searchHistory: ['Bitcoin', 'Wallet'],
+    });
+
+    renderSearchDialog();
+
+    expect(await screen.findByText('Recent searches')).toBeInTheDocument();
+    expect(screen.getByText('Quick jumps')).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: /Create Your First Web3 Identity/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: /Lesson 01: Cryptography Fundamentals/ })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Lesson 15: Bitcoin Wallets/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bitcoin' }));
+    expect(useSearchStore.getState().searchQuery).toBe('Bitcoin');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search input' }));
+    expect(useSearchStore.getState().searchQuery).toBe('');
+    expect(useSearchStore.getState().isSearchOpen).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(useSearchStore.getState().searchHistory).toEqual([]);
+  });
+
+  it('ignores Enter during IME composition and restores focus on close', async () => {
+    const triggerButton = document.createElement('button');
+    triggerButton.textContent = 'Open trigger';
+    document.body.appendChild(triggerButton);
+    triggerButton.focus();
+
+    useSearchStore.setState({
+      isSearchOpen: false,
+      searchQuery: '',
+      searchHistory: [],
+    });
+
+    renderSearchDialog();
+    act(() => {
+      useSearchStore.getState().openSearch();
+    });
+
+    const input = await screen.findByRole('textbox', { name: 'Search courses' });
+    fireEvent.change(input, { target: { value: '交易' } });
+
+    const composingEvent = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(composingEvent, 'isComposing', { value: true });
+    input.dispatchEvent(composingEvent);
+
+    expect(useSearchStore.getState().isSearchOpen).toBe(true);
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    await waitFor(() => expect(useSearchStore.getState().isSearchOpen).toBe(false));
+    expect(triggerButton).toHaveFocus();
+
+    document.body.removeChild(triggerButton);
   });
 });

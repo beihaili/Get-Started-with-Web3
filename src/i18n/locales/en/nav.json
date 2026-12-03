@@ -3,9 +3,18 @@
   "backToHome": "Back to Home",
   "backToDashboard": "Back to Dashboard",
   "backToCourses": "Back to Courses",
+  "backToLesson": "Back to Lesson",
   "dashboard": "Dashboard",
   "badges": "My Badges",
   "searchCourses": "Search courses",
   "searchPlaceholder": "⌘K",
-  "glossary": "Glossary"
+  "glossary": "Glossary",
+  "labs": "Labs",
+  "articles": "All Lessons",
+  "contributors": "Contributors",
+  "openMenu": "Open menu",
+  "closeMenu": "Close menu",
+  "scrollToTop": "Scroll to top",
+  "switchToLight": "Switch to light mode",
+  "switchToDark": "Switch to dark mode"
 }

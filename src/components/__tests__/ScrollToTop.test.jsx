@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ScrollToTop from '../ScrollToTop';
+import i18n from '../../i18n';
 
 const originalScrollYDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
 const originalInnerHeightDescriptor = Object.getOwnPropertyDescriptor(window, 'innerHeight');
@@ -20,7 +21,8 @@ const setViewportScroll = ({ scrollY, innerHeight = 800 }) => {
 describe('ScrollToTop', () => {
   let rafCallback;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
     rafCallback = null;
     setViewportScroll({ scrollY: 0 });
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
@@ -88,5 +90,17 @@ describe('ScrollToTop', () => {
     fireEvent.click(screen.getByRole('button', { name: /scroll to top/i }));
 
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+  });
+
+  it('supports raised positioning and localized Chinese label', async () => {
+    await i18n.changeLanguage('zh');
+    setViewportScroll({ scrollY: 900, innerHeight: 800 });
+
+    render(<ScrollToTop raised />);
+
+    const button = screen.getByRole('button', { name: '回到顶部' });
+    expect(button).toHaveAttribute('title', '回到顶部');
+    expect(button.className).toContain('bottom-24');
+    expect(button.className).not.toContain('bottom-6');
   });
 });

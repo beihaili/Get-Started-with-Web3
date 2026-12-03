@@ -1,23 +1,50 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Download, X, Share2 } from 'lucide-react';
 import { useUserStore } from '../store/useUserStore';
 import { getTotalBadgeCount, resolveEarnedBadges } from '../features/badges';
 import { SITE_DISPLAY_HOST, buildSiteUrl } from '../config/siteConfig';
+import { getLocalizedUserTitle } from '../utils/mergeProgress';
 
 const ShareCard = ({ onClose }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { lang: routeLang } = useParams();
+  const lang =
+    routeLang === 'zh' || routeLang === 'en'
+      ? routeLang
+      : i18n.language?.startsWith('zh')
+        ? 'zh'
+        : 'en';
+
   const cardRef = useRef(null);
   const [generating, setGenerating] = useState(false);
-  const { earnedBadges, totalExperience, userTitle, studyStreak } = useUserStore();
+  const [downloadError, setDownloadError] = useState(null);
+  const { earnedBadges, totalExperience, studyStreak } = useUserStore();
 
-  const earnedBadgeList = resolveEarnedBadges(earnedBadges);
+  const localizedUserTitle = getLocalizedUserTitle(totalExperience, lang);
+  const earnedBadgeList = resolveEarnedBadges(earnedBadges, lang);
   const totalBadges = getTotalBadgeCount();
   const earnedCount = Object.keys(earnedBadges).length;
+  const progressPercent = totalBadges > 0 ? (earnedCount / totalBadges) * 100 : 0;
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose?.();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
 
   const handleDownload = useCallback(async () => {
     if (!cardRef.current) return;
     setGenerating(true);
+    setDownloadError(null);
     try {
       const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(cardRef.current, {
@@ -32,10 +59,11 @@ const ShareCard = ({ onClose }) => {
       link.click();
     } catch (err) {
       console.error('Failed to generate image:', err);
+      setDownloadError(t('share.downloadError'));
     } finally {
       setGenerating(false);
     }
-  }, []);
+  }, [t]);
 
   const handleShareTwitter = useCallback(() => {
     const text = t('share.twitterText', {
@@ -51,10 +79,17 @@ const ShareCard = ({ onClose }) => {
   }, [earnedCount, totalExperience, t]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="relative w-full max-w-lg">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('share.achievementCard')}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+    >
+      <div className="relative w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
         {/* Close button */}
         <button
+          type="button"
           onClick={onClose}
           className="absolute -top-3 -right-3 z-10 w-8 h-8 flex items-center justify-center bg-slate-700 hover:bg-slate-600 rounded-full text-slate-300 transition-colors"
           aria-label={t('share.closeLabel')}
@@ -85,7 +120,7 @@ const ShareCard = ({ onClose }) => {
           <div className="px-6 py-5">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <div className="text-lg font-bold text-white">{userTitle}</div>
+                <div className="text-lg font-bold text-white">{localizedUserTitle}</div>
                 <div className="text-sm text-slate-400">
                   {studyStreak > 0
                     ? t('share.studyStreak', { count: studyStreak })
@@ -125,12 +160,12 @@ const ShareCard = ({ onClose }) => {
             <div className="mb-4">
               <div className="flex justify-between text-xs text-slate-400 mb-1">
                 <span>{t('share.learningProgress')}</span>
-                <span>{((earnedCount / totalBadges) * 100).toFixed(0)}%</span>
+                <span>{progressPercent.toFixed(0)}%</span>
               </div>
               <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-gradient-to-r from-cyan-500 to-purple-500 rounded-full"
-                  style={{ width: `${(earnedCount / totalBadges) * 100}%` }}
+                  style={{ width: `${progressPercent}%` }}
                 />
               </div>
             </div>
@@ -139,15 +174,26 @@ const ShareCard = ({ onClose }) => {
             <div className="flex items-center justify-between pt-4 border-t border-slate-800">
               <span className="text-xs text-slate-500">{SITE_DISPLAY_HOST}</span>
               <span className="text-xs text-slate-500">
-                {new Date().toLocaleDateString('zh-CN')}
+                {new Date().toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US')}
               </span>
             </div>
           </div>
         </div>
 
+        {/* Inline download error */}
+        {downloadError && (
+          <div
+            role="alert"
+            className="mt-3 rounded-lg border border-red-500/30 bg-red-950/90 px-4 py-2.5 text-sm text-red-200"
+          >
+            {downloadError}
+          </div>
+        )}
+
         {/* Action buttons (outside card capture area) */}
         <div className="flex gap-3 mt-4">
           <button
+            type="button"
             onClick={handleDownload}
             disabled={generating}
             className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-cyan-600 hover:bg-cyan-700 disabled:bg-cyan-800 text-white rounded-lg transition-colors font-medium"
@@ -156,6 +202,7 @@ const ShareCard = ({ onClose }) => {
             {generating ? t('share.generating') : t('share.download')}
           </button>
           <button
+            type="button"
             onClick={handleShareTwitter}
             className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors font-medium"
           >

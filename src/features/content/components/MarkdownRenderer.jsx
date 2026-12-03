@@ -15,20 +15,42 @@ import { useClipboard } from '../../../hooks/useClipboard';
 const CopyButton = ({ text }) => {
   const { t } = useTranslation();
   const { copied, copy } = useClipboard();
+  const isCopied = copied === text;
 
   return (
     <button
+      type="button"
       onClick={() => copy(text)}
-      aria-label={t('markdown.copyCode')}
-      className="absolute top-3 right-3 p-1.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-white transition-colors opacity-0 group-hover:opacity-100"
-      title={t('markdown.copyCodeTitle')}
+      aria-label={isCopied ? t('markdown.copied') : t('markdown.copyCode')}
+      className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-1.5 rounded border text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+        isCopied
+          ? 'opacity-100 bg-slate-800 border-green-500/40 text-green-400'
+          : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 bg-slate-800/90 hover:bg-slate-700 border-slate-600/80 text-slate-200 hover:text-white'
+      }`}
+      title={isCopied ? t('markdown.copied') : t('markdown.copyCodeTitle')}
     >
-      {copied === text ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+      {isCopied ? (
+        <>
+          <Check className="w-3.5 h-3.5 text-green-400" />
+          <span>{t('markdown.copied')}</span>
+        </>
+      ) : (
+        <Copy className="w-3.5 h-3.5" />
+      )}
     </button>
   );
 };
 
 const mergeClassNames = (...classNames) => classNames.filter(Boolean).join(' ');
+
+const extractNodeText = (node) => {
+  if (!node) return '';
+  if (typeof node.value === 'string') return node.value;
+  if (Array.isArray(node.children)) {
+    return node.children.map(extractNodeText).join('');
+  }
+  return '';
+};
 
 const normalizeImageMetadataKey = (src, imageMetadataBase) => {
   if (!src || src.startsWith('http') || src.startsWith('/')) {
@@ -58,29 +80,35 @@ const MarkdownRendererInner = ({
     return {
       // 标题
       h1: ({ children }) => (
-        <h1 className="text-3xl md:text-4xl font-black text-white mt-12 mb-8 border-b border-slate-800 pb-4">
+        <h1 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white mt-12 mb-8 border-b border-slate-200 dark:border-slate-800 pb-4">
           {children}
         </h1>
       ),
       h2: ({ children }) => (
-        <h2 className="text-2xl md:text-3xl font-bold text-white mt-10 mb-6">{children}</h2>
+        <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mt-10 mb-6">
+          {children}
+        </h2>
       ),
       h3: ({ children }) => (
-        <h3 className="text-xl md:text-2xl font-bold text-cyan-400 mt-8 mb-4 flex items-center gap-2">
+        <h3 className="text-xl md:text-2xl font-bold text-cyan-700 dark:text-cyan-400 mt-8 mb-4 flex items-center gap-2">
           <ChevronRight className="w-5 h-5 shrink-0" />
           {children}
         </h3>
       ),
       h4: ({ children }) => (
-        <h4 className="text-lg md:text-xl font-bold text-cyan-200 mt-6 mb-3 pl-4 border-l-2 border-cyan-500/30">
+        <h4 className="text-lg md:text-xl font-bold text-cyan-800 dark:text-cyan-200 mt-6 mb-3 pl-4 border-l-2 border-cyan-500/50 dark:border-cyan-500/30">
           {children}
         </h4>
       ),
       h5: ({ children }) => (
-        <h5 className="text-base md:text-lg font-bold text-slate-200 mt-4 mb-2">{children}</h5>
+        <h5 className="text-base md:text-lg font-bold text-slate-800 dark:text-slate-200 mt-4 mb-2">
+          {children}
+        </h5>
       ),
       h6: ({ children }) => (
-        <h6 className="text-sm font-bold text-slate-300 mt-3 mb-1">{children}</h6>
+        <h6 className="text-sm font-bold text-slate-700 dark:text-slate-300 mt-3 mb-1">
+          {children}
+        </h6>
       ),
 
       // 段落
@@ -106,7 +134,7 @@ const MarkdownRendererInner = ({
         if (hasOnlyImages) {
           return <div className="flex flex-wrap justify-center gap-2 my-6">{children}</div>;
         }
-        return <p className="mb-4 text-slate-300 leading-7">{children}</p>;
+        return <p className="mb-4 text-slate-700 dark:text-slate-300 leading-7">{children}</p>;
       },
 
       // 链接
@@ -115,7 +143,7 @@ const MarkdownRendererInner = ({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-cyan-400 hover:text-cyan-300 underline underline-offset-4 decoration-cyan-500/30 transition-colors inline-flex items-center gap-1"
+          className="text-cyan-700 dark:text-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-300 underline underline-offset-4 decoration-cyan-600/40 dark:decoration-cyan-500/30 transition-colors inline-flex items-center gap-1"
         >
           {children} <ExternalLink className="w-3 h-3" />
         </a>
@@ -158,32 +186,17 @@ const MarkdownRendererInner = ({
       },
 
       // 粗体
-      strong: ({ children }) => <strong className="text-white font-bold">{children}</strong>,
+      strong: ({ children }) => (
+        <strong className="text-slate-900 dark:text-white font-bold">{children}</strong>
+      ),
 
-      // 行内代码
-      code: ({ children, className, node, ...props }) => {
-        // 多行代码块 (由 pre > code 结构包裹时 className 会包含语言)
-        const isCodeBlock = className || (node?.position && props.inline === undefined);
-        if (isCodeBlock && className) {
-          const lang = className?.replace('language-', '') || '';
-          const codeText = String(children).replace(/\n$/, '');
-          return (
-            <div className="relative my-6 group">
-              {lang && (
-                <div className="absolute top-0 left-0 px-3 py-1 bg-slate-700 text-slate-400 text-xs font-mono rounded-tl-lg rounded-br-lg z-10">
-                  {lang}
-                </div>
-              )}
-              <CopyButton text={codeText} />
-              <pre className="bg-slate-950 p-4 pt-8 rounded-lg font-mono text-sm border border-slate-800 text-green-400 overflow-x-auto shadow-inner">
-                <code>{codeText}</code>
-              </pre>
-            </div>
-          );
+      // 代码（块级代码由 pre 统一包裹，行内代码使用明暗高对比样式）
+      code: ({ children, className }) => {
+        if (className && className.includes('language-')) {
+          return <code className={className}>{children}</code>;
         }
-        // 行内代码
         return (
-          <code className="bg-slate-800 text-cyan-300 px-1.5 py-0.5 rounded text-sm font-mono border border-slate-700">
+          <code className="bg-slate-100 dark:bg-slate-800 text-cyan-800 dark:text-cyan-300 px-1.5 py-0.5 rounded text-sm font-mono border border-slate-200 dark:border-slate-700">
             {children}
           </code>
         );
@@ -191,20 +204,23 @@ const MarkdownRendererInner = ({
 
       // pre 标签（包裹代码块）
       pre: ({ children, node }) => {
-        // 获取代码内容用于复制
         const codeNode = node?.children?.[0];
-        const codeText = codeNode?.children?.[0]?.value || '';
-        const lang = codeNode?.properties?.className?.[0]?.replace('language-', '') || '';
+        const codeText = extractNodeText(codeNode || node).replace(/\n$/, '');
+        const classNames = codeNode?.properties?.className;
+        const langClass = Array.isArray(classNames)
+          ? classNames.find((cls) => String(cls).startsWith('language-'))
+          : '';
+        const codeLang = langClass ? String(langClass).replace('language-', '') : '';
 
         return (
           <div className="relative my-6 group">
-            {lang && (
-              <div className="absolute top-0 left-0 px-3 py-1 bg-slate-700 text-slate-400 text-xs font-mono rounded-tl-lg rounded-br-lg z-10">
-                {lang}
+            {codeLang && (
+              <div className="absolute top-0 left-0 px-3 py-1 bg-slate-800 text-slate-300 text-xs font-mono rounded-tl-lg rounded-br-lg z-10">
+                {codeLang}
               </div>
             )}
             <CopyButton text={codeText} />
-            <pre className="bg-slate-950 p-4 pt-8 rounded-lg font-mono text-sm border border-slate-800 text-green-400 overflow-x-auto shadow-inner">
+            <pre className="bg-slate-900 dark:bg-slate-950 p-4 pt-10 rounded-lg font-mono text-sm border border-slate-300 dark:border-slate-800 text-emerald-300 dark:text-green-400 overflow-x-auto shadow-inner [&_code]:bg-transparent [&_code]:p-0 [&_code]:border-0 [&_code]:text-inherit">
               {children}
             </pre>
           </div>
@@ -212,13 +228,19 @@ const MarkdownRendererInner = ({
       },
 
       // 列表
-      ul: ({ children }) => <ul className="ml-2 mb-4 space-y-1">{children}</ul>,
-      ol: ({ children }) => <ol className="ml-2 mb-4 space-y-1 counter-reset-list">{children}</ol>,
+      ul: ({ children }) => (
+        <ul className="ml-2 mb-4 space-y-1 text-slate-700 dark:text-slate-300">{children}</ul>
+      ),
+      ol: ({ children }) => (
+        <ol className="ml-2 mb-4 space-y-1 counter-reset-list text-slate-700 dark:text-slate-300">
+          {children}
+        </ol>
+      ),
       li: ({ children, ordered, index }) => {
         if (ordered) {
           return (
-            <li className="ml-4 flex gap-3 mb-1">
-              <span className="font-bold text-cyan-500 shrink-0 font-mono">
+            <li className="ml-4 flex gap-3 mb-1 text-slate-700 dark:text-slate-300">
+              <span className="font-bold text-cyan-600 dark:text-cyan-500 shrink-0 font-mono">
                 {(index ?? 0) + 1}.
               </span>
               <div className="flex-1">{children}</div>
@@ -226,8 +248,8 @@ const MarkdownRendererInner = ({
           );
         }
         return (
-          <li className="ml-4 flex items-start gap-3 mb-1">
-            <div className="w-1.5 h-1.5 rounded-full bg-cyan-500 mt-2.5 shrink-0"></div>
+          <li className="ml-4 flex items-start gap-3 mb-1 text-slate-700 dark:text-slate-300">
+            <div className="w-1.5 h-1.5 rounded-full bg-cyan-600 dark:bg-cyan-500 mt-2.5 shrink-0"></div>
             <div className="flex-1">{children}</div>
           </li>
         );
@@ -235,35 +257,39 @@ const MarkdownRendererInner = ({
 
       // 引用
       blockquote: ({ children }) => (
-        <blockquote className="border-l-4 border-cyan-500/30 bg-slate-900/50 p-4 text-slate-400 rounded-r-lg my-4 text-base italic">
+        <blockquote className="border-l-4 border-cyan-500/60 dark:border-cyan-500/30 bg-slate-100/80 dark:bg-slate-900/50 p-4 text-slate-700 dark:text-slate-400 rounded-r-lg my-4 text-base italic">
           {children}
         </blockquote>
       ),
 
       // 表格
       table: ({ children }) => (
-        <div className="my-6 overflow-x-auto rounded-lg border border-slate-700">
+        <div className="my-6 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
           <table className="w-full text-sm">{children}</table>
         </div>
       ),
-      thead: ({ children }) => <thead>{children}</thead>,
-      tbody: ({ children }) => <tbody>{children}</tbody>,
-      tr: ({ children, isHeader }) => (
-        <tr className={isHeader ? 'bg-slate-800/80' : 'even:bg-slate-900/40 odd:bg-slate-900/20'}>
-          {children}
-        </tr>
+      thead: ({ children }) => (
+        <thead className="bg-slate-100 dark:bg-slate-800/80">{children}</thead>
       ),
+      tbody: ({ children }) => (
+        <tbody className="divide-y divide-slate-200 dark:divide-slate-800 [&_tr:nth-child(even)]:bg-slate-50 [&_tr:nth-child(odd)]:bg-white dark:[&_tr:nth-child(even)]:bg-slate-900/40 dark:[&_tr:nth-child(odd)]:bg-slate-900/20">
+          {children}
+        </tbody>
+      ),
+      tr: ({ children }) => <tr>{children}</tr>,
       th: ({ children }) => (
-        <th className="px-4 py-3 text-left text-slate-200 font-bold border-b border-slate-700">
+        <th className="px-4 py-3 text-left text-slate-900 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700">
           {children}
         </th>
       ),
       td: ({ children }) => (
-        <td className="px-4 py-3 text-slate-300 border-b border-slate-800">{children}</td>
+        <td className="px-4 py-3 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+          {children}
+        </td>
       ),
 
       // 水平线
-      hr: () => <hr className="my-8 border-slate-800" />,
+      hr: () => <hr className="my-8 border-slate-200 dark:border-slate-800" />,
 
       // 分隔
       br: () => <br />,
@@ -274,7 +300,7 @@ const MarkdownRendererInner = ({
   }, [basePath, imageMetadata, imageMetadataBase, lang]);
 
   return (
-    <div className="font-sans text-base markdown-content">
+    <div className="font-sans text-base text-slate-700 dark:text-slate-300 markdown-content">
       <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]} components={components}>
         {content}
       </Markdown>

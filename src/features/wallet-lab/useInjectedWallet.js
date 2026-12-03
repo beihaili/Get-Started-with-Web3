@@ -21,6 +21,7 @@ function getProviderDisplayName(providerRecord) {
  * 供 WalletLab 与 SiweLab 统一复用，不持久化地址或创建登录会话。
  */
 export function useInjectedWallet({
+  lang = 'en',
   preserveStatuses = [WALLET_STATUS_CONNECTED],
   onReset,
   onConnected,
@@ -168,7 +169,7 @@ export function useInjectedWallet({
   return {
     account,
     accountPreview: shortenAddress(account),
-    activeChainLabel: formatChainLabel(chainId),
+    activeChainLabel: formatChainLabel(chainId, lang),
     activeProviderName: getProviderDisplayName(selectedProvider),
     chainId,
     setChainId,

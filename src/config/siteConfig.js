@@ -4,6 +4,7 @@ export const DEFAULT_BASE_PATH = '/';
 export const SUPPORTED_LANGUAGES = ['zh', 'en'];
 export const DEFAULT_LANGUAGE = 'en';
 export const LEGACY_REDIRECT_LANGUAGE = 'zh';
+export const PREFERRED_LANGUAGE_STORAGE_KEY = 'web3-preferred-lang';
 
 export const GITHUB_USERNAME =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GITHUB_USERNAME) || 'beihaili';
@@ -90,6 +91,29 @@ export function getOgLocale(language) {
 export function detectBrowserLanguage(navigatorLike = globalThis.navigator) {
   const rawLang = navigatorLike?.language || DEFAULT_LANGUAGE;
   return normalizeLanguage(rawLang, DEFAULT_LANGUAGE);
+}
+
+export function getPreferredLanguage(storageLike) {
+  try {
+    const storage =
+      storageLike ?? (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+    const stored = storage?.getItem?.(PREFERRED_LANGUAGE_STORAGE_KEY);
+    return isSupportedLanguage(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePreferredLanguage(language, storageLike) {
+  if (!isSupportedLanguage(language)) return false;
+  try {
+    const storage =
+      storageLike ?? (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
+    storage?.setItem?.(PREFERRED_LANGUAGE_STORAGE_KEY, language);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function buildLocalizedPath(language, routePath = '') {

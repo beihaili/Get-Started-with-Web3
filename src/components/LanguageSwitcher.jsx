@@ -1,9 +1,11 @@
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { Globe } from 'lucide-react';
+import { savePreferredLanguage } from '../config/siteConfig';
 
 /**
  * Compact language selector.
- * Switches between zh and en by replacing the :lang segment in the URL.
+ * Switches between zh and en by replacing the :lang segment in the URL
+ * and remembers the user's manual choice for future root visits.
  */
 export default function LanguageSwitcher() {
   const { lang } = useParams();
@@ -12,9 +14,11 @@ export default function LanguageSwitcher() {
 
   const switchLang = (newLang) => {
     if (newLang === lang) return;
+    savePreferredLanguage(newLang);
     // Use regex to handle both /en/... and /en (no trailing path)
     const newPath = location.pathname.replace(new RegExp(`^/${lang}(?=/|$)`), `/${newLang}`);
-    navigate(newPath);
+    const suffix = `${location.search || ''}${location.hash || ''}`;
+    navigate(`${newPath}${suffix}`);
   };
 
   const languageOptions = [

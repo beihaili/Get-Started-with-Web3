@@ -7,6 +7,7 @@
   "subheading": "Compare how different L2 and bridge routes depend on finality, validators, sequencers, liquidity, app configuration, and exit paths. This lab never asks you to bridge real assets.",
   "demoOnlyLabel": "Simulator only, no bridge transaction",
   "scenarioTitle": "Build a risk scenario",
+  "reset": "Reset",
   "bridgeTypeTitle": "Bridge or messaging route",
   "directionTitle": "Direction",
   "amountTitle": "Amount band",

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
@@ -99,13 +99,20 @@ function KeyList({ title, icon: Icon, items, t }) {
 
 export default function L2RiskLabPage() {
   const { lang } = useParams();
+  const location = useLocation();
   const { t } = useTranslation();
   const [form, setForm] = useState(DEFAULT_L2_RISK_FORM);
   const simulation = useMemo(() => buildL2RiskSimulation(form), [form]);
+  const fromPath =
+    typeof location.state?.from === 'string' && location.state.from.startsWith('/')
+      ? location.state.from
+      : null;
 
   const updateForm = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
+
+  const resetForm = () => setForm(DEFAULT_L2_RISK_FORM);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
@@ -117,7 +124,10 @@ export default function L2RiskLabPage() {
         lang={lang}
       />
 
-      <PageHeader backTo={`/${lang}`} backLabel={t('l2RiskLab.backHome')} />
+      <PageHeader
+        backTo={fromPath || `/${lang}/dashboard`}
+        backLabel={fromPath ? t('nav.backToLesson') : t('nav.backToDashboard')}
+      />
 
       <main className="container mx-auto px-4 py-12 max-w-7xl">
         <section className="mb-10">
@@ -136,13 +146,24 @@ export default function L2RiskLabPage() {
         <section className="grid xl:grid-cols-[0.95fr_1.05fr] gap-6 mb-8">
           <div className="space-y-6">
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 mb-3">
-                <ShieldAlert className="w-4 h-4" />
-                {t('l2RiskLab.demoOnlyLabel')}
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+                <div>
+                  <div className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 mb-3">
+                    <ShieldAlert className="w-4 h-4" />
+                    {t('l2RiskLab.demoOnlyLabel')}
+                  </div>
+                  <h2 className="text-2xl font-bold text-slate-950 dark:text-white">
+                    {t('l2RiskLab.scenarioTitle')}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-fuchsia-500 hover:text-fuchsia-600 dark:hover:text-fuchsia-300 transition-colors"
+                >
+                  {t('l2RiskLab.reset')}
+                </button>
               </div>
-              <h2 className="text-2xl font-bold text-slate-950 dark:text-white mb-6">
-                {t('l2RiskLab.scenarioTitle')}
-              </h2>
 
               <div className="space-y-6">
                 <div>

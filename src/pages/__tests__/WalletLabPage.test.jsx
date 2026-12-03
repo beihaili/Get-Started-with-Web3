@@ -146,4 +146,33 @@ describe('WalletLabPage', () => {
       })
     );
   });
+
+  it('shows Active badge on current chain, supports copying signature, and routes back to lesson or dashboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const { signature } = installMockInjectedWallet();
+
+    renderWalletLabPage({
+      pathname: '/en/labs/wallet',
+      state: { from: '/en/learn/module-7/7-5' },
+    });
+
+    const backLink = screen.getByRole('link', { name: 'Back to Lesson' });
+    expect(backLink).toHaveAttribute('href', '/en/learn/module-7/7-5');
+
+    expect(await screen.findByText('Browser injected wallet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect wallet' }));
+
+    expect(await screen.findByText('Active')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign learning message' }));
+    expect(await screen.findByText('Signature returned locally')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(signature));
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+  });
 });

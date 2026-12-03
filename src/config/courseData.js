@@ -12,11 +12,7 @@ import {
   WalletCards,
 } from 'lucide-react';
 
-import {
-  GITHUB_BRANCH,
-  GITHUB_REPO,
-  GITHUB_USERNAME,
-} from './siteConfig.js';
+import { GITHUB_BRANCH, GITHUB_REPO, GITHUB_USERNAME } from './siteConfig.js';
 
 export { GITHUB_BRANCH, GITHUB_REPO, GITHUB_USERNAME };
 
@@ -613,6 +609,74 @@ export function getAdjacentLessons(moduleId, lessonId, courseData = COURSE_DATA)
     nextLesson: lessonIndex < lessons.length - 1 ? lessons[lessonIndex + 1] : null,
     lessonIndex,
   };
+}
+
+/**
+ * 全课程线性顺序（跨模块）。
+ * @returns {{ module: object, lesson: object }[]}
+ */
+export function getLinearLessonSequence(courseData = COURSE_DATA) {
+  return courseData.flatMap((module) =>
+    (module.lessons || []).map((lesson) => ({ module, lesson }))
+  );
+}
+
+/**
+ * 跨模块查找上一讲 / 下一讲：模块最后一讲的「下一讲」自动衔接下一模块第一讲。
+ * @returns {{ prev: {module, lesson}|null, next: {module, lesson}|null }}
+ */
+export function getSequentialLessons(moduleId, lessonId, courseData = COURSE_DATA) {
+  const sequence = getLinearLessonSequence(courseData);
+  const index = sequence.findIndex(
+    (entry) => entry.module.id === moduleId && entry.lesson.id === lessonId
+  );
+
+  if (index === -1) {
+    return { prev: null, next: null };
+  }
+
+  return {
+    prev: index > 0 ? sequence[index - 1] : null,
+    next: index < sequence.length - 1 ? sequence[index + 1] : null,
+  };
+}
+
+/**
+ * 系统替用户判断「接下来该学哪一讲」：
+ * 1. 最近访问且未完成的课程优先；
+ * 2. 否则从最近访问课程之后（或从头）找第一讲未完成的课程；
+ * 3. 全部完成返回 null。
+ * @param {Record<string, boolean>} progress
+ * @param {{ moduleId: string, lessonId: string }|null} lastVisitedLesson
+ * @returns {{ module: object, lesson: object, isResume: boolean }|null}
+ */
+export function getResumeLesson(progress = {}, lastVisitedLesson = null, courseData = COURSE_DATA) {
+  const sequence = getLinearLessonSequence(courseData);
+  const isDone = (entry) => Boolean(progress[getLessonKey(entry.module.id, entry.lesson.id)]);
+
+  const lastIndex = lastVisitedLesson
+    ? sequence.findIndex(
+        (entry) =>
+          entry.module.id === lastVisitedLesson.moduleId &&
+          entry.lesson.id === lastVisitedLesson.lessonId
+      )
+    : -1;
+
+  if (lastIndex !== -1 && !isDone(sequence[lastIndex])) {
+    return { ...sequence[lastIndex], isResume: true };
+  }
+
+  const ordered =
+    lastIndex === -1
+      ? sequence
+      : [...sequence.slice(lastIndex + 1), ...sequence.slice(0, lastIndex)];
+  const nextEntry = ordered.find((entry) => !isDone(entry));
+  if (!nextEntry) {
+    return null;
+  }
+
+  const hasAnyProgress = lastIndex !== -1 || Object.values(progress).some(Boolean);
+  return { ...nextEntry, isResume: hasAnyProgress };
 }
 
 export function resolveLessonLabLink(lesson, lang) {

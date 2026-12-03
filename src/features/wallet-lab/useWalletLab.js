@@ -20,7 +20,7 @@ function getCurrentDomain() {
   return window.location.host || SITE_DISPLAY_HOST;
 }
 
-export function useWalletLab() {
+export function useWalletLab(lang = 'en') {
   const [signature, setSignature] = useState('');
   const [signedMessage, setSignedMessage] = useState('');
 
@@ -30,18 +30,12 @@ export function useWalletLab() {
   }, []);
 
   const wallet = useInjectedWallet({
+    lang,
     preserveStatuses: [WALLET_STATUS_CONNECTED],
     onReset: clearSignedArtifact,
   });
 
-  const {
-    account,
-    connected,
-    selectedProvider,
-    setChainId,
-    setErrorKey,
-    setStatus,
-  } = wallet;
+  const { account, connected, selectedProvider, setChainId, setErrorKey, setStatus } = wallet;
 
   const switchChain = useCallback(
     async (nextChainId) => {

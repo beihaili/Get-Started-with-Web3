@@ -7,6 +7,7 @@
   "subheading": "比较不同 L2 和跨链路径如何依赖 finality、验证者、排序器、流动性、应用配置和退出路径。本实验不会要求你桥接真实资产。",
   "demoOnlyLabel": "仅模拟，不发起跨链交易",
   "scenarioTitle": "构建风险场景",
+  "reset": "重置",
   "bridgeTypeTitle": "桥或消息路径",
   "directionTitle": "方向",
   "amountTitle": "金额区间",

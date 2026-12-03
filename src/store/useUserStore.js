@@ -40,6 +40,32 @@ export const useUserStore = create(
 
       getLessonProgress: (lessonId) => Boolean(get().progress[lessonId]),
 
+      /**
+       * 撤销「已完成」：移除完成标记并收回该课 XP。已获得的徽章保留，避免成就被意外剥夺。
+       */
+      unmarkLessonComplete: (lessonId) => {
+        const { progress, totalExperience } = get();
+        if (!progress[lessonId]) return;
+
+        const nextProgress = { ...progress };
+        delete nextProgress[lessonId];
+        const nextExperience = Math.max(0, totalExperience - LESSON_XP_REWARD);
+        set({
+          progress: nextProgress,
+          totalExperience: nextExperience,
+          userTitle: getUserTitleForExperience(nextExperience),
+        });
+      },
+
+      /** 最近阅读位置（仅本地续读用，不进入进度导出 schema）。 */
+      lastVisitedLesson: null,
+
+      recordLastVisitedLesson: (moduleId, lessonId) => {
+        const current = get().lastVisitedLesson;
+        if (current?.moduleId === moduleId && current?.lessonId === lessonId) return;
+        set({ lastVisitedLesson: { moduleId, lessonId } });
+      },
+
       getModuleProgress: (lessonIds) => {
         const { progress } = get();
         const completed = lessonIds.filter((id) => progress[id]).length;
@@ -167,10 +193,13 @@ export const useUserStore = create(
     {
       name: 'web3-user-store',
       partialize: (state) =>
-        PROGRESS_FIELD_NAMES.reduce((snapshot, field) => {
-          snapshot[field] = state[field];
-          return snapshot;
-        }, {}),
+        PROGRESS_FIELD_NAMES.reduce(
+          (snapshot, field) => {
+            snapshot[field] = state[field];
+            return snapshot;
+          },
+          { lastVisitedLesson: state.lastVisitedLesson }
+        ),
     }
   )
 );
