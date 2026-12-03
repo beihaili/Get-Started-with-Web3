@@ -82,9 +82,6 @@ CLAUDE.md
 
 # 部署脚本（保留但不在构建中处理）
 deploy*.sh
-DEPLOY_GUIDE.md
-MULTILINGUAL_GUIDE.md
-src/App-original.jsx
 
 # Worktrees
 .worktrees/
