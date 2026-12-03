@@ -5,6 +5,7 @@
 06_GetStartedWithNFT
 
 # Dependencies
+node_modules
 node_modules/
 **/node_modules/
 npm-debug.log*

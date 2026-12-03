@@ -73,18 +73,26 @@ npm run mcp:web3        # 启动本地 stdio MCP server
 
 修改课程结构、术语表或 Agent 工具元数据后，运行 `npm run ai:index && npm run ai:publish && npm run ai:verify`，并提交更新后的 `ai/` 与 `public/` artifacts。
 
-## 官网 URL、域名与统计
+## 官网 URL、路由注册表、域名与统计
 
-- `src/config/siteConfig.js`: 统一管理默认官网 URL、base path、canonical/share URL 拼接；默认生产官网为 `https://bhbtc.xyz`，默认 base path 为 `/`。
+- `src/config/siteConfig.js`: 统一管理默认官网 URL、base path、支持语言（`zh` / `en`）、语言归一化、GitHub 仓库/Blob/Raw/API/Sponsors URL 以及 canonical/alternate SEO URL 拼接；默认生产官网为 `https://bhbtc.xyz`，默认 base path 为 `/`。
+- `src/config/routeManifest.js`: 纯 JS 权威路由注册表（零 React/DOM 依赖），统一驱动 `src/routes/index.jsx`、`src/i18n/namespaceLoaders.js`、`scripts/generate-sitemap.mjs` 和 `scripts/prerender.mjs`，严禁在构建脚本中用正则解析 `courseData.js` 或各自维护平行路由数组。
 - GitHub Pages 自定义域名已开始切换：`public/CNAME` 为 `bhbtc.xyz`，CI 构建显式使用 `VITE_SITE_BASE_URL=https://bhbtc.xyz`、`SITE_BASE_URL=https://bhbtc.xyz` 和 `VITE_BASE_PATH=/`。如需临时回到仓库路径预览，可设 `VITE_BASE_PATH=/Get-Started-with-Web3/`。
 - `index.html` 保留 GA4 和 Cloudflare Web Analytics 脚本；GA 自动初始 pageview 已关闭，由 `src/components/RouteAnalytics.jsx` + `src/utils/analytics.js` 在 SPA 路由切换时发送 `page_view`。
 - `src/utils/analytics.js` 还提供 `trackAnalyticsEvent()`，用于 GA4 自定义行为事件。当前重点事件包括 `cta_click`、`ai_entrypoint_click`、`search_result_select`、`lesson_complete`、`support_link_click`、`wallet_address_copy`；事件应包含页面上下文和业务维度，但不要上报原始搜索词、钱包地址、金额、邮箱或其他敏感信息。
 
+## 架构边界与防回归门禁
+
+- `docs/architecture/README.md`、`docs/architecture/adr.md`、`docs/architecture/governance-backlog.md`: 记录分层依赖方向（`config -> utils/hooks/i18n -> store -> components/features -> pages -> routes`）、状态所有权地图、ADR 决策记录与治理台账。
+- `eslint.config.js`: 对 `src`、`api`、`server`、`scripts` 全量开启 `no-restricted-imports` 单向分层边界检查与 `no-unused-vars: error`。
+- `src/__tests__/architecture.contract.test.js`: 每次 `npm test` 自动验证零循环依赖、单向分层、零孤立死模块、路由注册表全链路同步、中英文 i18n 100% 键值对齐及零过期域名回流。
+- `src/components/PageHeader.jsx` 与 `src/features/wallet-lab/useInjectedWallet.js`: 新增子页面优先复用 `<PageHeader />`（自带主题与语言切换）和 `<SeoHead routePath="..." />`；涉及 EIP-6963 浏览器钱包交互的实验优先复用 `useInjectedWallet` 与 `WalletSessionPanel.jsx`。
+
 ## 国际化与命名空间
 
 - UI 文案按页面/功能拆分在 `src/i18n/locales/{en,zh}/{section}.json`。保留 `t('section.key')` 调用方式，不要改成多 namespace 的 `t` 调用。
-- `common` 和 `nav` 由 `src/i18n/index.js` eager load；路由级文案由 `src/i18n/namespaceLoaders.js` 和 `src/i18n/useI18nSections.js` 按需加载，搜索弹窗在打开时加载 `search` section。
-- 新增页面或新的懒加载 UI 区块时，同步补齐中英文 section 文件，并更新 `getRouteI18nSections()` 的路由映射；namespace 加载失败必须保留 `console.warn` 级别告警。
+- `common`、`nav` 和 `error`（供 `ErrorBoundary` 兜底）由 `src/i18n/index.js` eager load；路由级文案由 `src/config/routeManifest.js` + `src/i18n/namespaceLoaders.js` + `src/i18n/useI18nSections.js` 按需加载，搜索弹窗在打开时加载 `search` section。
+- 新增页面或新的懒加载 UI 区块时，同步补齐中英文 section 文件，并在 `src/config/routeManifest.js` 注册路由与 `i18nSections`；namespace 加载失败必须保留 `console.warn` 级别告警。
 - 修改 i18n 结构后优先跑 `npx vitest run src/i18n/__tests__/i18n.test.js`，完成前仍需跑 `npm test`、`npm run lint` 和 `npm run build`。
 
 ## 样式构建
