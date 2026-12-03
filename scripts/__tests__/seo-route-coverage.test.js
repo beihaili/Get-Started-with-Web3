@@ -1,97 +1,60 @@
-/* global process */
-
-import { readFile } from 'fs/promises';
-import path from 'path';
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { COURSE_DATA } from '../../src/config/courseData.js';
+import { STATIC_ROUTES, buildSitemapUrls, getPrerenderRoutes } from '../../src/config/routeManifest.js';
+import { buildRobotsTxt, buildSitemapXml } from '../generate-sitemap.mjs';
+import { getRoutes, resolvePrerenderBasePath } from '../prerender.mjs';
+import { createOgTemplate } from '../generate-og-images.mjs';
 
 describe('SEO route coverage', () => {
-  it('includes glossary pages in sitemap and prerender route lists', async () => {
-    const sitemapScript = await readFile(
-      path.join(process.cwd(), 'scripts/generate-sitemap.mjs'),
-      'utf8'
-    );
-    const prerenderScript = await readFile(
-      path.join(process.cwd(), 'scripts/prerender.mjs'),
-      'utf8'
-    );
+  it('generates localized sitemap and prerender entries for every static route', () => {
+    const sitemapUrls = buildSitemapUrls(COURSE_DATA, 'https://bhbtc.xyz');
+    const prerenderRoutes = getRoutes(COURSE_DATA);
 
-    expect(sitemapScript).toContain("'/glossary'");
-    expect(prerenderScript).toContain('`/${lang}/glossary`');
+    for (const lang of ['zh', 'en']) {
+      for (const route of STATIC_ROUTES) {
+        const expectedRoute = route.path ? `/${lang}/${route.path}` : `/${lang}`;
+        expect(prerenderRoutes).toContain(expectedRoute);
+        expect(sitemapUrls).toContain(`https://bhbtc.xyz${expectedRoute}`);
+      }
+    }
   });
 
-  it('includes wallet lab pages in sitemap and prerender route lists', async () => {
-    const sitemapScript = await readFile(
-      path.join(process.cwd(), 'scripts/generate-sitemap.mjs'),
-      'utf8'
-    );
-    const prerenderScript = await readFile(
-      path.join(process.cwd(), 'scripts/prerender.mjs'),
-      'utf8'
-    );
+  it('includes every course lesson from COURSE_DATA in sitemap and prerender outputs', () => {
+    const sitemapUrls = buildSitemapUrls(COURSE_DATA, 'https://bhbtc.xyz');
+    const prerenderRoutes = getPrerenderRoutes(COURSE_DATA);
 
-    expect(sitemapScript).toContain("'/labs/wallet'");
-    expect(prerenderScript).toContain('`/${lang}/labs/wallet`');
+    for (const module of COURSE_DATA) {
+      for (const lesson of module.lessons) {
+        expect(prerenderRoutes).toContain(`/zh/learn/${module.id}/${lesson.id}`);
+        expect(prerenderRoutes).toContain(`/en/learn/${module.id}/${lesson.id}`);
+        expect(sitemapUrls).toContain(`https://bhbtc.xyz/zh/learn/${module.id}/${lesson.id}`);
+        expect(sitemapUrls).toContain(`https://bhbtc.xyz/en/learn/${module.id}/${lesson.id}`);
+      }
+    }
   });
 
-  it('includes SIWE lab pages in sitemap and prerender route lists', async () => {
-    const sitemapScript = await readFile(
-      path.join(process.cwd(), 'scripts/generate-sitemap.mjs'),
-      'utf8'
-    );
-    const prerenderScript = await readFile(
-      path.join(process.cwd(), 'scripts/prerender.mjs'),
-      'utf8'
-    );
+  it('keeps robots.txt and sitemap XML aligned with the configured public site base', () => {
+    const xml = buildSitemapXml(['https://bhbtc.xyz/zh', 'https://bhbtc.xyz/en/glossary'], '2026-12-03');
+    const robots = buildRobotsTxt('https://web3.bhbtc.xyz/');
 
-    expect(sitemapScript).toContain("'/labs/siwe'");
-    expect(prerenderScript).toContain('`/${lang}/labs/siwe`');
+    expect(xml).toContain('<loc>https://bhbtc.xyz/en/glossary</loc>');
+    expect(xml).toContain('<lastmod>2026-12-03</lastmod>');
+    expect(robots).toContain('Sitemap: https://web3.bhbtc.xyz/sitemap.xml');
   });
 
-  it('includes account abstraction lab pages in sitemap and prerender route lists', async () => {
-    const sitemapScript = await readFile(
-      path.join(process.cwd(), 'scripts/generate-sitemap.mjs'),
-      'utf8'
-    );
-    const prerenderScript = await readFile(
-      path.join(process.cwd(), 'scripts/prerender.mjs'),
-      'utf8'
-    );
-
-    expect(sitemapScript).toContain("'/labs/account-abstraction'");
-    expect(prerenderScript).toContain('`/${lang}/labs/account-abstraction`');
+  it('keeps prerender base path resolution aligned with Vite base path conventions', () => {
+    expect(resolvePrerenderBasePath('/')).toBe('');
+    expect(resolvePrerenderBasePath('/Get-Started-with-Web3/')).toBe('/Get-Started-with-Web3');
   });
 
-  it('includes L2 risk lab pages in sitemap and prerender route lists', async () => {
-    const sitemapScript = await readFile(
-      path.join(process.cwd(), 'scripts/generate-sitemap.mjs'),
-      'utf8'
-    );
-    const prerenderScript = await readFile(
-      path.join(process.cwd(), 'scripts/prerender.mjs'),
-      'utf8'
-    );
+  it('builds valid OG templates directly from module and lesson titles', () => {
+    const firstModule = COURSE_DATA[0];
+    const firstLesson = firstModule.lessons[0];
+    const template = createOgTemplate(firstLesson.title, firstModule.title);
 
-    expect(sitemapScript).toContain("'/labs/l2-risk'");
-    expect(prerenderScript).toContain('`/${lang}/labs/l2-risk`');
-  });
-
-  it('keeps robots.txt sitemap URLs aligned with the configured public site base', async () => {
-    const sitemapScript = await readFile(
-      path.join(process.cwd(), 'scripts/generate-sitemap.mjs'),
-      'utf8'
-    );
-
-    expect(sitemapScript).toContain("join(DIST_DIR, 'robots.txt')");
-    expect(sitemapScript).toContain("buildSiteUrl('/sitemap.xml', baseUrl)");
-  });
-
-  it('keeps prerender URLs aligned with the configured Vite base path', async () => {
-    const prerenderScript = await readFile(
-      path.join(process.cwd(), 'scripts/prerender.mjs'),
-      'utf8'
-    );
-
-    expect(prerenderScript).toContain('normalizeBasePath(process.env.VITE_BASE_PATH)');
-    expect(prerenderScript).toContain('BASE_PATH && url.startsWith(BASE_PATH)');
+    expect(template.type).toBe('div');
+    expect(JSON.stringify(template)).toContain(firstLesson.title);
+    expect(JSON.stringify(template)).toContain(firstModule.title);
   });
 });

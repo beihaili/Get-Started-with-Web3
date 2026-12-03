@@ -12,15 +12,13 @@ import {
   WalletCards,
 } from 'lucide-react';
 
-// GitHub 配置
-export const GITHUB_USERNAME = 'beihaili';
-export const GITHUB_REPO = 'Get-Started-with-Web3';
-export const GITHUB_BRANCH = 'main';
+import {
+  GITHUB_BRANCH,
+  GITHUB_REPO,
+  GITHUB_USERNAME,
+} from './siteConfig.js';
 
-export const getRawBaseUrl = (path) =>
-  `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${GITHUB_REPO}/${GITHUB_BRANCH}/${path}/`;
-export const getRawUrl = (path) =>
-  `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${GITHUB_REPO}/${GITHUB_BRANCH}/${path}`;
+export { GITHUB_BRANCH, GITHUB_REPO, GITHUB_USERNAME };
 
 const FALLBACK = '# 正在加载内容...\n\n请稍候，如果长时间未加载请检查网络连接后刷新页面。';
 
@@ -493,3 +491,49 @@ export const COURSE_DATA = [
     ],
   },
 ];
+
+export function getLessonKey(moduleId, lessonId) {
+  return `${moduleId}-${lessonId}`;
+}
+
+export function getTotalLessonCount(courseData = COURSE_DATA) {
+  return courseData.reduce((sum, mod) => sum + (mod.lessons?.length || 0), 0);
+}
+
+export function findCourseModule(moduleId, courseData = COURSE_DATA) {
+  return courseData.find((mod) => mod.id === moduleId) || null;
+}
+
+export function findCourseLesson(moduleId, lessonId, courseData = COURSE_DATA) {
+  const mod = findCourseModule(moduleId, courseData);
+  const lesson = mod?.lessons?.find((item) => item.id === lessonId) || null;
+  return { module: mod, lesson };
+}
+
+export function getAdjacentLessons(moduleId, lessonId, courseData = COURSE_DATA) {
+  const mod = findCourseModule(moduleId, courseData);
+  const lessons = mod?.lessons || [];
+  const lessonIndex = lessons.findIndex((item) => item.id === lessonId);
+
+  if (lessonIndex === -1) {
+    return { prevLesson: null, nextLesson: null, lessonIndex: -1 };
+  }
+
+  return {
+    prevLesson: lessonIndex > 0 ? lessons[lessonIndex - 1] : null,
+    nextLesson: lessonIndex < lessons.length - 1 ? lessons[lessonIndex + 1] : null,
+    lessonIndex,
+  };
+}
+
+export function resolveLessonLabLink(lesson, lang) {
+  if (!lesson?.labUrl) {
+    return null;
+  }
+
+  const isExternal = lesson.labUrl.startsWith('http');
+  return {
+    isExternal,
+    href: isExternal ? `${lesson.labUrl}/generate` : `/${lang}${lesson.labUrl}`,
+  };
+}

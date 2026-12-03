@@ -1,13 +1,20 @@
 import { useEffect } from 'react';
+import {
+  buildLocalizedSeoUrls,
+  getAlternateLanguage,
+  getHtmlLang,
+  getOgLocale,
+} from '../config/siteConfig.js';
 
 /**
  * Manages document <head> meta tags and JSON-LD structured data.
- * Props: title, description, url, type ('article'|'webpage'), ogImage, lang, alternateUrl, moduleTitle
+ * Supports either explicit `url` / `alternateUrl` or declarative `routePath` + `lang`.
  */
 export default function SeoHead({
   title,
   description,
   url,
+  routePath,
   type = 'article',
   ogImage,
   lang,
@@ -15,8 +22,12 @@ export default function SeoHead({
   moduleTitle,
 }) {
   useEffect(() => {
-    const languageTag = lang === 'zh' ? 'zh-CN' : lang || 'en';
-    const ogLocale = lang === 'zh' ? 'zh_CN' : 'en_US';
+    const derivedUrls =
+      routePath !== undefined && lang ? buildLocalizedSeoUrls(lang, routePath) : null;
+    const resolvedUrl = url || derivedUrls?.canonicalUrl || '';
+    const resolvedAlternateUrl = alternateUrl ?? derivedUrls?.alternateUrl;
+    const languageTag = lang === 'zh' ? getHtmlLang('zh') : lang || 'en';
+    const ogLocale = getOgLocale(lang);
 
     document.title = title;
 
@@ -34,7 +45,7 @@ export default function SeoHead({
     setMeta('og:title', title);
     setMeta('og:description', description);
     setMeta('og:type', type === 'article' ? 'article' : 'website');
-    setMeta('og:url', url);
+    setMeta('og:url', resolvedUrl);
     setMeta('og:locale', ogLocale);
     setMeta('twitter:title', title);
     setMeta('twitter:description', description);
@@ -48,11 +59,11 @@ export default function SeoHead({
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', url);
+    canonical.setAttribute('href', resolvedUrl);
 
     // Hreflang
-    if (alternateUrl && lang) {
-      const altLang = lang === 'en' ? 'zh' : 'en';
+    if (resolvedAlternateUrl && lang) {
+      const altLang = getAlternateLanguage(lang);
       let hreflang = document.querySelector(`link[hreflang="${altLang}"]`);
       if (!hreflang) {
         hreflang = document.createElement('link');
@@ -60,7 +71,7 @@ export default function SeoHead({
         hreflang.setAttribute('hreflang', altLang);
         document.head.appendChild(hreflang);
       }
-      hreflang.setAttribute('href', alternateUrl);
+      hreflang.setAttribute('href', resolvedAlternateUrl);
     }
 
     // JSON-LD
@@ -79,7 +90,7 @@ export default function SeoHead({
             '@type': 'Article',
             name: title,
             description,
-            url,
+            url: resolvedUrl,
             inLanguage: languageTag,
             ...(moduleTitle && { isPartOf: { '@type': 'Course', name: moduleTitle } }),
           }
@@ -88,12 +99,12 @@ export default function SeoHead({
             '@type': 'WebPage',
             name: title,
             description,
-            url,
+            url: resolvedUrl,
             inLanguage: languageTag,
           };
 
     jsonLd.textContent = JSON.stringify(data);
-  }, [title, description, url, type, ogImage, lang, alternateUrl, moduleTitle]);
+  }, [title, description, url, routePath, type, ogImage, lang, alternateUrl, moduleTitle]);
 
   return null;
 }

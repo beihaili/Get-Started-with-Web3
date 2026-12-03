@@ -1,12 +1,7 @@
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-
-const SUPPORTED_LANGS = ['en', 'zh'];
-const HTML_LANG = {
-  en: 'en',
-  zh: 'zh-CN',
-};
+import { getHtmlLang, isSupportedLanguage } from '../config/siteConfig.js';
 
 /**
  * Reads :lang from URL and syncs it to i18next.
@@ -17,8 +12,8 @@ export default function LanguageProvider({ children }) {
   const { i18n } = useTranslation();
 
   useEffect(() => {
-    const resolvedLang = SUPPORTED_LANGS.includes(lang) ? lang : 'en';
-    document.documentElement.lang = HTML_LANG[resolvedLang];
+    const resolvedLang = isSupportedLanguage(lang) ? lang : 'en';
+    document.documentElement.lang = getHtmlLang(resolvedLang);
     if (i18n.language !== resolvedLang) {
       i18n.changeLanguage(resolvedLang);
     }

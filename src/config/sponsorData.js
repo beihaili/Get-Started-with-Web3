@@ -3,6 +3,8 @@
  * 包含捐赠链接、加密货币钱包地址、赞助商信息
  */
 
+import { GITHUB_SPONSORS_URL } from './siteConfig.js';
+
 /** 法币/平台捐赠渠道 */
 export const DONATION_LINKS = [
   {
@@ -12,7 +14,7 @@ export const DONATION_LINKS = [
   },
   {
     name: 'GitHub Sponsors',
-    url: 'https://github.com/sponsors/beihaili',
+    url: GITHUB_SPONSORS_URL,
     icon: 'Heart',
   },
 ];
