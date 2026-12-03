@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, ExternalLink } from 'lucide-react';
-import { COURSE_DATA, getTotalLessonCount } from '../config/courseData';
+import { COURSE_DATA, getCourseTitle, getTotalLessonCount } from '../config/courseData';
 import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
 
@@ -61,7 +61,7 @@ const ArticlesPage = () => {
                       id={`module-${module.id}`}
                       className={`text-xl font-bold bg-gradient-to-r ${module.color} bg-clip-text text-transparent`}
                     >
-                      {module.title}
+                      {getCourseTitle(module, lang)}
                     </h2>
                     <p className="text-slate-500 text-sm">
                       {t('articles.moduleCount', { count: module.lessons.length })}
@@ -88,7 +88,7 @@ const ArticlesPage = () => {
                         </span>
                         <div className="flex-1 min-w-0">
                           <span className="text-slate-700 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white text-sm font-medium leading-snug line-clamp-2 transition-colors">
-                            {lesson.title}
+                            {getCourseTitle(lesson, lang)}
                           </span>
                         </div>
                         <ExternalLink className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-400 flex-shrink-0 mt-1 transition-colors" />

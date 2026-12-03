@@ -5,6 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { COURSE_DATA } from '../config/courseData.js';
 import {
+  GLOSSARY_CATEGORIES,
+  GLOSSARY_CATEGORY_LABELS,
+  GLOSSARY_DATA,
+} from '../config/glossaryData.js';
+import {
   DYNAMIC_ROUTES,
   STATIC_ROUTES,
   buildSitemapUrls,
@@ -278,5 +283,31 @@ describe('Architecture Contract Suite', () => {
       .map((file) => path.relative(projectRoot, file));
 
     expect(staleDomainHits).toEqual([]);
+  });
+
+  it('enforces bilingual domain metadata completeness and prevents duplicate root assets or dead detector deps', () => {
+    for (const module of COURSE_DATA) {
+      expect(module.title?.trim().length).toBeGreaterThan(0);
+      expect(module.titleEn?.trim().length).toBeGreaterThan(0);
+      for (const lesson of module.lessons) {
+        expect(lesson.title?.trim().length).toBeGreaterThan(0);
+        expect(lesson.titleEn?.trim().length).toBeGreaterThan(0);
+      }
+    }
+
+    for (const category of GLOSSARY_CATEGORIES) {
+      expect(GLOSSARY_CATEGORY_LABELS[category]?.zh).toBe(category);
+      expect(GLOSSARY_CATEGORY_LABELS[category]?.en?.trim().length).toBeGreaterThan(0);
+    }
+
+    for (const entry of GLOSSARY_DATA) {
+      expect(entry.definition?.trim().length).toBeGreaterThan(0);
+      expect(entry.definitionEn?.trim().length).toBeGreaterThan(0);
+    }
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
+    expect(pkg.dependencies).not.toHaveProperty('i18next-browser-languagedetector');
+    expect(fs.existsSync(path.join(projectRoot, 'public/logo.png'))).toBe(true);
+    expect(fs.existsSync(path.join(projectRoot, 'logo.png'))).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { GLOSSARY_DATA } from '../src/config/glossaryData.js';
+import { GLOSSARY_DATA, getGlossaryCategoryLabel } from '../src/config/glossaryData.js';
 import {
   COURSE_DATA,
   GITHUB_BRANCH,
@@ -212,6 +212,7 @@ export async function buildAiIndex(options = {}) {
     const indexedModule = {
       id: module.id,
       title: module.title,
+      titleEn: module.titleEn || null,
       lessonCount: module.lessons.length,
       lessons: [],
     };
@@ -233,8 +234,10 @@ export async function buildAiIndex(options = {}) {
             lang,
             moduleId: module.id,
             moduleTitle: module.title,
+            moduleTitleEn: module.titleEn || null,
             lessonId: lesson.id,
             title: lesson.title,
+            titleEn: lesson.titleEn || null,
             path: lesson.path,
             labUrl: lesson.labUrl || null,
             sourcePath: readme.relativePath,
@@ -250,6 +253,7 @@ export async function buildAiIndex(options = {}) {
       indexedModule.lessons.push({
         id: lesson.id,
         title: lesson.title,
+        titleEn: lesson.titleEn || null,
         path: lesson.path,
         labUrl: lesson.labUrl || null,
         availability,
@@ -283,7 +287,9 @@ export async function buildAiIndex(options = {}) {
       type: 'glossary',
       term: entry.term,
       definition: entry.definition,
+      definitionEn: entry.definitionEn || null,
       category: entry.category,
+      categoryEn: getGlossaryCategoryLabel(entry.category, 'en'),
       citation: {
         file: 'src/config/glossaryData.js',
         githubUrl: `${GITHUB_BASE_URL}/src/config/glossaryData.js`,
@@ -315,7 +321,9 @@ export function searchContent(index, options = {}) {
     .map((lesson) => {
       const haystack = [
         lesson.title,
+        lesson.titleEn || '',
         lesson.moduleTitle,
+        lesson.moduleTitleEn || '',
         lesson.path,
         lesson.excerpt,
         ...lesson.headings.map((heading) => heading.text),
@@ -327,7 +335,9 @@ export function searchContent(index, options = {}) {
         moduleId: lesson.moduleId,
         lessonId: lesson.lessonId,
         moduleTitle: lesson.moduleTitle,
+        moduleTitleEn: lesson.moduleTitleEn || null,
         title: lesson.title,
+        titleEn: lesson.titleEn || null,
         path: lesson.path,
         excerpt: lesson.excerpt,
         headings: lesson.headings.slice(0, 8),
@@ -340,7 +350,16 @@ export function searchContent(index, options = {}) {
     ? index.glossary
         .map((entry) => ({
           ...entry,
-          score: scoreText(query, `${entry.term}\n${entry.definition}\n${entry.category}`),
+          score: scoreText(
+            query,
+            [
+              entry.term,
+              entry.definition,
+              entry.definitionEn || '',
+              entry.category,
+              entry.categoryEn || '',
+            ].join('\n')
+          ),
         }))
         .filter((item) => item.score > 0)
     : [];
@@ -381,7 +400,15 @@ export function lookupGlossary(index, options = {}) {
       let score = 1;
       if (query) {
         const termScore = scoreText(query, entry.term);
-        const bodyScore = scoreText(query, `${entry.definition}\n${entry.category}`);
+        const bodyScore = scoreText(
+          query,
+          [
+            entry.definition,
+            entry.definitionEn || '',
+            entry.category,
+            entry.categoryEn || '',
+          ].join('\n')
+        );
         // 术语名命中应显著高于正文命中，避免“定义里提了一嘴”的条目挤掉术语本身。
         score = termScore ? termScore * 10 + bodyScore : bodyScore;
       }
@@ -408,7 +435,9 @@ export function getLearningPath(index, options = {}) {
       moduleId: lesson.moduleId,
       lessonId: lesson.lessonId,
       title: lesson.title,
+      titleEn: lesson.titleEn || null,
       moduleTitle: lesson.moduleTitle,
+      moduleTitleEn: lesson.moduleTitleEn || null,
       path: lesson.path,
       citation: lesson.citation,
     }));
@@ -416,7 +445,7 @@ export function getLearningPath(index, options = {}) {
   return {
     role,
     lang,
-    description: roleDescription(role),
+    description: roleDescription(role, lang),
     lessons,
   };
 }
@@ -433,9 +462,15 @@ export async function composeContext(index, options = {}) {
   let usedChars = 0;
 
   for (const result of search.results) {
+    const lessonDisplayTitle =
+      lang === 'en' && result.titleEn ? result.titleEn : result.title;
+    const moduleDisplayTitle =
+      lang === 'en' && result.moduleTitleEn ? result.moduleTitleEn : result.moduleTitle;
+    const glossaryDisplayBody =
+      lang === 'en' && result.definitionEn ? result.definitionEn : result.definition;
     const title =
-      result.type === 'lesson' ? `${result.moduleTitle} / ${result.title}` : result.term;
-    const body = result.type === 'lesson' ? result.excerpt : result.definition;
+      result.type === 'lesson' ? `${moduleDisplayTitle} / ${lessonDisplayTitle}` : result.term;
+    const body = result.type === 'lesson' ? result.excerpt : glossaryDisplayBody;
     const citation = result.citation;
     const block = `## ${title}\n${body}\nCitation: ${citation.file}`;
 
@@ -631,13 +666,26 @@ function clampNumber(value, fallback, min, max) {
   return Math.min(max, Math.max(min, Math.floor(number)));
 }
 
-function roleDescription(role) {
+function roleDescription(role, lang = 'zh') {
   const descriptions = {
-    beginner: '从钱包、交易和基础安全开始建立 Web3 操作直觉。',
-    builder:
-      '面向开发者，从身份、DApp、代币、区块浏览器、账户抽象和安全实践建立实战路径。',
-    researcher: '面向技术研究者，覆盖比特币底层、脚本、DeFi 风险、跨链和 DAO 治理。',
-    investor: '面向生态观察和投资研究，强调工具、DeFi、交易所和风险识别。',
+    zh: {
+      beginner: '从钱包、交易和基础安全开始建立 Web3 操作直觉。',
+      builder:
+        '面向开发者，从身份、DApp、代币、区块浏览器、账户抽象和安全实践建立实战路径。',
+      researcher: '面向技术研究者，覆盖比特币底层、脚本、DeFi 风险、跨链和 DAO 治理。',
+      investor: '面向生态观察和投资研究，强调工具、DeFi、交易所和风险识别。',
+    },
+    en: {
+      beginner:
+        'Build practical Web3 intuition starting from wallets, first transactions, and security basics.',
+      builder:
+        'Hands-on builder path covering Web3 identity, DApps, token deployment, block explorers, account abstraction, and smart contract security.',
+      researcher:
+        'Deep technical track across Bitcoin internals, Bitcoin Script, DeFi risk models, cross-chain bridges, and DAO governance.',
+      investor:
+        'Ecosystem and market research track focused on core tools, DeFi primitives, exchanges, and risk assessment.',
+    },
   };
-  return descriptions[role] || descriptions.beginner;
+  const localeMap = lang === 'en' ? descriptions.en : descriptions.zh;
+  return localeMap[role] || localeMap.beginner;
 }

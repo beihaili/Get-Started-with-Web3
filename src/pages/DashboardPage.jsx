@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Award, TrendingUp, BookOpen, Flame, Search } from 'lucide-react';
 import { useUserStore } from '../store/useUserStore';
 import { useSearchStore } from '../store/useSearchStore';
-import { COURSE_DATA, getLessonKey } from '../config/courseData';
+import { COURSE_DATA, getCourseTitle, getLessonKey } from '../config/courseData';
 import { Web3Oracle } from '../components/interactive';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ThemeToggle from '../components/ThemeToggle';
@@ -186,11 +186,11 @@ const DashboardPage = () => {
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                          {module.title}
+                          {getCourseTitle(module, lang)}
                         </h3>
                         {module.id === 'module-7' && (
                           <span className="px-2 py-0.5 text-xs rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                            🔧 实战模块
+                            {t('dashboard.labModuleBadge')}
                           </span>
                         )}
                       </div>
@@ -233,7 +233,7 @@ const DashboardPage = () => {
                           <span
                             className={`${isCompleted ? 'text-green-400' : 'text-slate-900 dark:text-white'}`}
                           >
-                            {lesson.title}
+                            {getCourseTitle(lesson, lang)}
                           </span>
                           {isCompleted ? (
                             <span className="text-green-400">✓</span>

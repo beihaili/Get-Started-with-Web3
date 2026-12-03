@@ -16,7 +16,7 @@ import { ParticleBackground } from '../components/animations';
 import { MouseSpotlight } from '../components/animations';
 import { HashVisualizer } from '../components/interactive';
 import { WalletSimulator } from '../components/interactive';
-import { COURSE_DATA, getTotalLessonCount } from '../config/courseData';
+import { COURSE_DATA, getCourseTitle, getTotalLessonCount } from '../config/courseData';
 import { useUserStore } from '../store/useUserStore';
 import DonationSection from '../components/DonationSection';
 import SponsorSection from '../components/SponsorSection';
@@ -310,7 +310,7 @@ const LandingPage = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="text-slate-900 dark:text-white font-bold truncate">
-                      {module.title}
+                      {getCourseTitle(module, lang)}
                     </h3>
                     <p className="text-slate-500 dark:text-slate-400 text-sm">
                       {t('landing.lessonsCount', { count: module.lessons.length })}

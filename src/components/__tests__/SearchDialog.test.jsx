@@ -51,7 +51,7 @@ describe('SearchDialog analytics', () => {
 
     const input = await screen.findByRole('textbox', { name: 'Search courses' });
     fireEvent.change(input, { target: { value: '交易' } });
-    fireEvent.click(await screen.findByRole('option', { name: '体验第一笔交易' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Send Your First Web3 Transaction' }));
 
     await waitFor(() =>
       expect(gtag).toHaveBeenCalledWith(
@@ -71,5 +71,16 @@ describe('SearchDialog analytics', () => {
     const eventPayload = gtag.mock.calls.find((call) => call[1] === 'search_result_select')?.[2];
     expect(eventPayload).not.toHaveProperty('search_term');
     expect(eventPayload).not.toHaveProperty('query');
+  });
+
+  it('matches English lesson titles directly when searching in English', async () => {
+    renderSearchDialog();
+
+    const input = await screen.findByRole('textbox', { name: 'Search courses' });
+    fireEvent.change(input, { target: { value: 'Account Abstraction' } });
+
+    expect(
+      await screen.findByRole('option', { name: 'Account Abstraction & Smart Wallets' })
+    ).toBeInTheDocument();
   });
 });

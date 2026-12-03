@@ -19,7 +19,9 @@
 | E-08 | 业务逻辑解耦 | `useWalletLab` 与 `useSiweLab` 复制粘贴 ~130 行 EIP-6963 钱包发现、事件监听与连接逻辑；`siweUtils.js` 含 4 个无价值单行转发函数 | 抽取深模块 `useInjectedWallet.js` 与 `WalletSessionPanel.jsx`，删除 `siweUtils.js` 全部单行透传包装 | 高 | 已完成（Batch 4） |
 | E-09 | UI 与设计系统 | 9 个子页面重复手写顶部导航栏且 8 个子页面缺失 `<ThemeToggle />`；`src/config/styles.js` 残留过时暗色硬编码样式；浅色模式下多处白字不可见 | 提取 `<PageHeader />` 统一 9 个子页面顶栏并补齐全局 `<ThemeToggle />`；修复浅色模式对比度缺陷并删除 `src/config/styles.js` | 中 | 已完成（Batch 4） |
 | E-10 | AI/API 与脚本 | AI 语言/角色/工具名与 REST 元数据在 5 处重复定义；`format-markdown.mjs` 因 `pangu` v7 API 变更静默失效、忽略 `lint-staged` 参数且未保护代码块；`ShareCard` 静态捆绑 200kB `html2canvas` | 由 `ai-content-core.mjs` 统一导出契约常量；修复 `format-markdown.mjs`（`pangu.spacingText` + 代码块/URL 掩码保护 + CLI 参数支持）；`html2canvas` 改为按需动态加载并清理 `vite.config.js` | 高 | 已完成（Batch 5） |
-| E-11 | 可执行架构门禁 | ESLint 未覆盖全部 `scripts/` 且缺少分层 `no-restricted-imports` 约束；缺少防回归架构契约测试；CI `deploy.yml` 缺少 `npm run lint` 与 `npm run ai:verify` | 全库启用 ESLint 分层边界规则与 `no-unused-vars: error`；新增 `src/__tests__/architecture.contract.test.js`（6 项架构不变量检查）；`deploy.yml` 补齐 `lint` 与 `ai:verify` | 高 | 已完成（Batch 6） |
+| E-11 | 可执行架构门禁 | ESLint 未覆盖全部 `scripts/` 且缺少分层 `no-restricted-imports` 约束；缺少防回归架构契约测试；CI `deploy.yml` 缺少 `npm run lint` 与 `npm run ai:verify` | 全库启用 ESLint 分层边界规则与 `no-unused-vars: error`；新增 `src/__tests__/architecture.contract.test.js`（7 项架构不变量检查）；`deploy.yml` 补齐 `lint` 与 `ai:verify` | 高 | 已完成（Batch 6） |
+| E-12 | 依赖与仓库资产清洁 | `package.json` 声明未使用的 `i18next-browser-languagedetector`；根目录残留 4 份历史指南文档与重复的 5.8 MB `logo.png` | `npm uninstall --package-lock-only` 移除冗余依赖并保持 `package-lock.json` 同步；4 份旧指南归档至 `archive/legacy-guides/`；更新双语 README 指向 `public/logo.png` 并删除根目录重复图片 | 中 | 已完成（Batch 7） |
+| E-13 | 领域双语元数据归一 | `COURSE_DATA` 与 `GLOSSARY_DATA` 仅含中文标题/定义，英文路由（`/en/*`）页面、搜索弹窗与术语表退回渲染中文；`GlossaryPage` 缺失 3 个新分类配色 | 为 11 个模块、62 讲课程与 63 条术语增量补齐 `titleEn` / `definitionEn` / `GLOSSARY_CATEGORY_LABELS` 与标准化选择器，接入全部 UI 页面、Fuse 搜索与 AI 索引产物（保持 v1 契约 100% 向后兼容） | 高 | 已完成（Batch 8） |
 
 ---
 
@@ -31,17 +33,11 @@
 - **[已完成] Batch 4**：提取 `useInjectedWallet` 与 `WalletSessionPanel` 消除 Wallet/SIWE Lab 重复逻辑、提取 `PageHeader` 补齐全局 `<ThemeToggle />`、修复浅色模式可读性并删除 `src/config/styles.js`。
 - **[已完成] Batch 5**：归一 AI/MCP/REST/OpenAPI 共享常量、修复 `format-markdown.mjs`（`pangu` v7 `spacingText` + 代码块保护 + `lint-staged` 文件参数）、`ShareCard` 按需加载 `html2canvas` 并清理 `vite.config.js`。
 - **[已完成] Batch 6**：落地全库 ESLint 分层边界规则、`architecture.contract.test.js` 自动化防回归契约测试、CI 流水线门禁加固与 `AGENTS.md` 同步。
+- **[已完成] Batch 7（人工审查通过后推进）**：移除未使用的 `i18next-browser-languagedetector` 并同步 `package-lock.json`；将 `DEPLOY_GUIDE.md` 等 4 份历史指南归档至 `archive/legacy-guides/`；统一使用 `public/logo.png` 并删除根目录 5.8 MB 重复 `logo.png`。
+- **[已完成] Batch 8（人工审查通过后推进）**：为 `COURSE_DATA` 与 `GLOSSARY_DATA` 增量补齐完整双语元数据与选择器，更新页面渲染、双语模糊检索、AI 索引产物与防回归契约测试。
 
 ---
 
-## 3. 待确认事项（需产品/人工确认，暂不擅自执行破坏性变更）
+## 3. 待确认事项
 
-1. **未使用的生产依赖 `i18next-browser-languagedetector`**：
-   - 现状：`package.json` 的 `dependencies` 声明了 `i18next-browser-languagedetector`，但全库未导入（当前语言检测由 `siteConfig.detectBrowserLanguage` 与路由入口同步完成）。
-   - 暂缓原因：生产 CI 使用 `npm ci` 强校验 `package.json` 与 `package-lock.json` 一致性，在离线环境直接手改锁文件存在校验风险，建议在联网维护窗口执行 `npm uninstall i18next-browser-languagedetector`。
-2. **课程与术语表的多语言标题模型（`COURSE_DATA` / `GLOSSARY_DATA` / `ACHIEVEMENT_BADGES`）**：
-   - 现状：`COURSE_DATA` 的模块/课时 `title`、`GLOSSARY_DATA` 的词条定义、`useUserStore` 的 `userTitle` 当前以中文为主权威字段（英文课程正文已独立存放在 `en/`，但目录元数据标题仍为中文，且多处测试与 AI 索引契约直接断言当前标题与导出字段）。
-   - 建议：涉及对外 `ai/content-index.json` schema 字段扩展与产品文案翻译策略，保留现有字段契约，后续可作为独立产品特性通过可选 `titleEn` 增量扩展。
-3. **根目录历史指南文档（`DEPLOY_GUIDE.md`、`DEPLOYMENT_README.md`、`MULTILINGUAL_GUIDE.md`、`GITHUB_SECRETS_SETUP.md`）与根目录 6MB `logo.png`**：
-   - 现状：`.gitignore` 中列出了 `DEPLOY_GUIDE.md` 与 `MULTILINGUAL_GUIDE.md`，但它们在早期已被 Git 跟踪，且部分内容仍描述 GitHub Pages 子路径时代配置；根目录 `logo.png`（6.1MB）与 `public/logo.png` 并存（README 引用）。
-   - 建议：删除或归档已被 Git 跟踪的根目录文档/大体积资产属于仓库级清理决策，供维护者确认后统一归档至 `archive/`。
+当前待确认队列已全部经人工审查确认并闭环落地（0 项遗留）。

@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { GLOSSARY_DATA } from '../glossaryData';
+import {
+  GLOSSARY_CATEGORIES,
+  GLOSSARY_CATEGORY_LABELS,
+  GLOSSARY_DATA,
+  getGlossaryCategoryLabel,
+  getGlossaryDefinition,
+  matchesGlossaryQuery,
+} from '../glossaryData';
 
 const plannedExpansionTerms = [
   {
@@ -57,27 +64,34 @@ const plannedExpansionTerms = [
 const accountAbstractionPracticalTerms = ['EntryPoint', 'Factory', 'ERC-7562'];
 const l2RiskPracticalTerms = ['Finality', 'Canonical Bridge', 'Cross-chain Messaging'];
 
-const findByQuery = (query) => {
-  const normalizedQuery = query.toLowerCase();
-  return GLOSSARY_DATA.filter(
-    (item) =>
-      item.term.toLowerCase().includes(normalizedQuery) ||
-      item.definition.toLowerCase().includes(normalizedQuery)
-  );
-};
+const findByQuery = (query) => GLOSSARY_DATA.filter((item) => matchesGlossaryQuery(item, query));
 
 describe('glossaryData', () => {
   it('should have at least 40 terms', () => {
     expect(GLOSSARY_DATA.length).toBeGreaterThanOrEqual(40);
   });
 
-  it('each term should have required fields', () => {
+  it('each term should have required fields including bilingual definitions', () => {
     GLOSSARY_DATA.forEach((term) => {
       expect(term).toHaveProperty('term');
       expect(term).toHaveProperty('definition');
+      expect(term).toHaveProperty('definitionEn');
       expect(term).toHaveProperty('category');
       expect(typeof term.term).toBe('string');
       expect(typeof term.definition).toBe('string');
+      expect(typeof term.definitionEn).toBe('string');
+      expect(term.definition.trim().length).toBeGreaterThan(0);
+      expect(term.definitionEn.trim().length).toBeGreaterThan(0);
+      expect(getGlossaryDefinition(term, 'zh')).toBe(term.definition);
+      expect(getGlossaryDefinition(term, 'en')).toBe(term.definitionEn);
+    });
+  });
+
+  it('provides localized labels for every canonical glossary category', () => {
+    GLOSSARY_CATEGORIES.forEach((category) => {
+      expect(GLOSSARY_CATEGORY_LABELS[category]).toBeDefined();
+      expect(getGlossaryCategoryLabel(category, 'zh')).toBe(category);
+      expect(getGlossaryCategoryLabel(category, 'en').trim().length).toBeGreaterThan(0);
     });
   });
 

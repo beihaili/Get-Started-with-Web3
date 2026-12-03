@@ -160,9 +160,9 @@ Agent 使用 MCP 工具回答时，应优先引用工具返回的 `citation.file
 
 ## 修改注意
 
-- 新增或移动课程时，先更新 `src/config/courseData.js`，必要时同步 `src/features/badges/badgeData.js` 和 `zh/README.md`，再运行 `npm run ai:index`。
+- 新增或移动课程时，先更新 `src/config/courseData.js`（同时补齐 `title` 与 `titleEn`，UI 侧统一通过 `getCourseTitle(item, lang)` 读取），必要时同步 `src/features/badges/badgeData.js` 和 `zh/README.md`，再运行 `npm run ai:index && npm run ai:publish && npm run ai:verify`。
 - 英文课程 README 可以复用对应中文课程目录下的本地图片；`npm run sync-content` 会按 README 中的本地图片引用补齐缺失英文发布资产。若英文课程需要不同图片，直接放到 `en/` 对应目录，脚本不会覆盖已有英文图片。
-- 新增术语时，更新 `src/config/glossaryData.js` 和对应测试，保持 `GLOSSARY_CATEGORIES` 与测试允许分类一致，再运行 `npm run ai:index`。
+- 新增术语时，更新 `src/config/glossaryData.js`（同时补齐 `definition` 与 `definitionEn`，分类标签维护在 `GLOSSARY_CATEGORY_LABELS`）和对应测试，保持 `GLOSSARY_CATEGORIES` 与测试允许分类一致，再运行 `npm run ai:index && npm run ai:publish && npm run ai:verify`。
 - MCP 工具必须保持只读，返回结果需包含可引用的 `citation.file` 或 URL。
 - 接受 Dependabot major 更新前，先检查包的 `engines.node` 与 `.github/workflows/*.yml` 中的 Node 版本；Node 22-only 工具链更新必须作为独立迁移处理。
 - 修改官网 URL、Vite base、sitemap、robots、prerender、AI artifact public URL 或 analytics 逻辑后，优先跑 site/analytics 相关 Vitest、`npm run ai:index && npm run ai:publish && npm run ai:verify`、`npm run build`，并用浏览器 smoke 核对 canonical、route tracking 和关键 GA4 自定义事件无控制台错误。

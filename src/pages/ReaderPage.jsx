@@ -11,6 +11,8 @@ import { MultiQuiz, QUIZ_BANK } from '../features/quiz';
 import {
   findCourseLesson,
   getAdjacentLessons,
+  getCourseFallbackContent,
+  getCourseTitle,
   getLessonKey,
   resolveLessonLabLink,
 } from '../config/courseData';
@@ -74,6 +76,8 @@ const ReaderPage = () => {
 
   // 查找当前课程信息
   const { module: currentModule, lesson: currentLesson } = findCourseLesson(moduleId, lessonId);
+  const currentModuleTitle = getCourseTitle(currentModule, lang);
+  const currentLessonTitle = getCourseTitle(currentLesson, lang);
   const labLink = resolveLessonLabLink(currentLesson, lang);
 
   useEffect(() => {
@@ -91,7 +95,11 @@ const ReaderPage = () => {
           fetchLessonContent(lang, currentLesson.path),
           fetchImageMetadata(),
         ]);
-        setContent(lessonContent || currentLesson.fallbackContent || t('reader.loadingFallback'));
+        setContent(
+          lessonContent ||
+            getCourseFallbackContent(currentLesson, lang) ||
+            t('reader.loadingFallback')
+        );
 
         const base = `${currentLesson.path.replace(/\/+$/, '')}/`;
         setBasePath(`${publicBasePath}content/${lang}/${base}`);
@@ -100,7 +108,9 @@ const ReaderPage = () => {
       } catch (err) {
         console.error('Failed to load lesson:', err);
         setError(err.message);
-        setContent(currentLesson.fallbackContent || t('reader.loadFailedFallback'));
+        setContent(
+          getCourseFallbackContent(currentLesson, lang) || t('reader.loadFailedFallback')
+        );
         setImageMetadata({});
       } finally {
         setLoading(false);
@@ -207,10 +217,10 @@ const ReaderPage = () => {
   const isModuleComplete = moduleProgress.percentage === 100;
 
   const pageTitle = currentLesson
-    ? `${currentLesson.title} | ${currentModule?.title} | Web3 Starter`
+    ? `${currentLessonTitle} | ${currentModuleTitle} | Web3 Starter`
     : 'Web3 Starter';
   const pageDescription = currentLesson
-    ? `${currentLesson.title} - ${currentModule?.title} ${t('reader.pageDescSuffix')}`
+    ? `${currentLessonTitle} - ${currentModuleTitle} ${t('reader.pageDescSuffix')}`
     : 'Web3 Starter';
   const displayLoading = currentLesson ? loading : false;
   const displayError = currentLesson ? error : t('reader.courseNotFound');
@@ -222,7 +232,7 @@ const ReaderPage = () => {
         description={pageDescription}
         routePath={`/learn/${moduleId}/${lessonId}`}
         type="article"
-        moduleTitle={currentModule?.title}
+        moduleTitle={currentModuleTitle}
         lang={lang}
       />
       {/* Header */}
@@ -243,7 +253,7 @@ const ReaderPage = () => {
             {/* Desktop nav */}
             <div className="hidden md:flex items-center gap-4">
               <span className="text-slate-500 dark:text-slate-400 text-sm">
-                {currentModule?.title}
+                {currentModuleTitle}
               </span>
 
               {isCompleted ? (
@@ -315,7 +325,7 @@ const ReaderPage = () => {
             ref={drawerRef}
             role="dialog"
             aria-modal="true"
-            aria-label={t('reader.lessonListLabel', { moduleTitle: currentModule?.title })}
+            aria-label={t('reader.lessonListLabel', { moduleTitle: currentModuleTitle })}
             onKeyDown={handleDrawerKeyDown}
             className="flex flex-col border-r border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-950"
             style={{
@@ -333,7 +343,7 @@ const ReaderPage = () => {
                   {t('reader.lessonList')}
                 </p>
                 <h2 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
-                  {currentModule?.title}
+                  {currentModuleTitle}
                 </h2>
               </div>
               <button
@@ -362,7 +372,7 @@ const ReaderPage = () => {
                         : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                     }`}
                   >
-                    {lesson.title}
+                    {getCourseTitle(lesson, lang)}
                   </Link>
                 );
               })}
@@ -387,7 +397,7 @@ const ReaderPage = () => {
               {/* Lesson Title */}
               <div className="mb-8">
                 <div className="inline-block px-3 py-1 bg-cyan-500/10 border border-cyan-500/20 rounded-full mb-4">
-                  <span className="text-cyan-400 text-sm font-medium">{currentModule?.title}</span>
+                  <span className="text-cyan-400 text-sm font-medium">{currentModuleTitle}</span>
                 </div>
                 {!loading && content && (
                   <span className="text-slate-500 dark:text-slate-400 text-sm">
@@ -395,7 +405,7 @@ const ReaderPage = () => {
                   </span>
                 )}
                 <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white mb-4">
-                  {currentLesson?.title}
+                  {currentLessonTitle}
                 </h1>
               </div>
 
@@ -474,7 +484,7 @@ const ReaderPage = () => {
               {isModuleComplete && (
                 <div className="mt-8 p-6 bg-gradient-to-r from-cyan-500/10 to-purple-500/10 border border-cyan-500/20 rounded-xl text-center">
                   <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                    {t('reader.moduleCompleteTitle', { moduleTitle: currentModule?.title })}
+                    {t('reader.moduleCompleteTitle', { moduleTitle: currentModuleTitle })}
                   </h3>
                   <p className="text-slate-500 dark:text-slate-400 mb-4">
                     {t('reader.moduleCompleteDesc')}

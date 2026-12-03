@@ -4,25 +4,34 @@ import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import { GLOSSARY_DATA, GLOSSARY_CATEGORIES } from '../config/glossaryData';
+import {
+  GLOSSARY_DATA,
+  GLOSSARY_CATEGORIES,
+  getGlossaryCategoryLabel,
+  getGlossaryDefinition,
+  matchesGlossaryQuery,
+} from '../config/glossaryData';
 
 /**
  * Category color mapping for pill buttons and term tags.
- * Each category gets a distinct color pair for visual differentiation.
+ * Covers all 10 canonical GLOSSARY_CATEGORIES with dual-theme readable contrast.
  */
 const CATEGORY_COLORS = {
-  基础概念: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
-  密码学: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-  比特币: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
-  以太坊: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-  DeFi: 'bg-green-500/10 text-green-400 border-green-500/20',
-  安全: 'bg-red-500/10 text-red-400 border-red-500/20',
-  工具: 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+  基础概念: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20',
+  密码学: 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20',
+  比特币: 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20',
+  以太坊: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20',
+  DeFi: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+  'Layer 2': 'bg-pink-500/10 text-pink-700 dark:text-pink-400 border-pink-500/20',
+  账户抽象: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
+  稳定币: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  安全: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',
+  工具: 'bg-slate-500/10 text-slate-700 dark:text-slate-400 border-slate-500/20',
 };
 
 /**
- * GlossaryPage — searchable, filterable Web3/Bitcoin glossary.
- * Users can search by term/definition and filter by category.
+ * GlossaryPage — searchable, filterable bilingual Web3/Bitcoin glossary.
+ * Users can search in Chinese or English and filter by category.
  */
 const GlossaryPage = () => {
   const { lang } = useParams();
@@ -31,16 +40,10 @@ const GlossaryPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState(null);
 
-  // Filter terms by search query and active category
   const filteredTerms = useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
     return GLOSSARY_DATA.filter((item) => {
       const matchesCategory = !activeCategory || item.category === activeCategory;
-      const matchesSearch =
-        !query ||
-        item.term.toLowerCase().includes(query) ||
-        item.definition.toLowerCase().includes(query);
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesGlossaryQuery(item, searchQuery);
     });
   }, [searchQuery, activeCategory]);
 
@@ -101,7 +104,7 @@ const GlossaryPage = () => {
                   : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
-              {cat}
+              {getGlossaryCategoryLabel(cat, lang)}
             </button>
           ))}
         </div>
@@ -121,11 +124,11 @@ const GlossaryPage = () => {
                   <span
                     className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-medium border ${CATEGORY_COLORS[item.category] || ''}`}
                   >
-                    {item.category}
+                    {getGlossaryCategoryLabel(item.category, lang)}
                   </span>
                 </div>
                 <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {item.definition}
+                  {getGlossaryDefinition(item, lang)}
                 </p>
               </div>
             ))}

@@ -110,8 +110,14 @@ describe('ai-content-core', () => {
 
     const enLesson = await readLesson(index, { lang: 'en', moduleId: 'module-1', lessonId: '1-1' });
     expect(enLesson.title).toBe('创建第一个 Web3 身份');
+    expect(enLesson.titleEn).toBe('Create Your First Web3 Identity');
+    expect(enLesson.moduleTitleEn).toBe('Web3 Quick Start');
     expect(enLesson.content).toContain('Web3');
     expect(enLesson.citation.file).toBe('en/Web3QuickStart/01_FirstWeb3Identity/README.md');
+
+    const englishGlossary = lookupGlossary(index, { query: 'one-time address', limit: 3 });
+    expect(englishGlossary.results[0]?.term).toContain('Stealth Address');
+    expect(englishGlossary.results[0]?.definitionEn).toContain('one-time address');
   });
 
   it('composes bounded context packs with citations', async () => {

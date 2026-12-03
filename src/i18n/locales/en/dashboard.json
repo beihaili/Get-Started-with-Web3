@@ -9,6 +9,7 @@
   "statStreak": "Study Streak",
   "streakDays": "{{count}} days",
   "lessonsCount": "{{count}} lessons",
+  "labModuleBadge": "🔧 Hands-on Labs",
   "exportProgress": "Export progress",
   "exportStarted": "Progress export started.",
   "importProgress": "Import progress",

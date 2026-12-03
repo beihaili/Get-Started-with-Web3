@@ -83,3 +83,16 @@
   1. 升级 `eslint.config.js`：覆盖 `src`、`api`、`server`、`scripts` 全量代码，启用 `no-restricted-imports` 强制单向分层边界，将 `no-unused-vars` 提升为 `error`。
   2. 新增 `src/__tests__/architecture.contract.test.js`：自动校验零循环依赖、分层方向、路由清单全链路一致性、中英文 i18n 100% 键对齐、无孤立死模块、无旧域名硬编码回流。
   3. 在 `.github/workflows/deploy.yml` 增加 `npm run lint` 与 `npm run ai:verify` 必过步骤。
+
+---
+
+## ADR-007：以增量字段扩展领域双语元数据并收敛仓库根目录资产
+
+- **状态**：已采纳（2026-12-03）
+- **背景**：
+  1. `COURSE_DATA` 与 `GLOSSARY_DATA` 原先仅存中文 `title` / `definition` / `category`，导致 `/en/*` 页面、移动端抽屉、搜索结果和术语表在英文模式下仍显示中文标题与释义；但对外 `ai/content-index.json`（v1.0.0 stable）与既有 MCP/REST 契约要求不得破坏顶层既有字段（`title`、`moduleTitle`、`definition`、`category`）。
+  2. `package.json` 残留未使用的生产依赖 `i18next-browser-languagedetector`；仓库根目录同时存在 5.8 MB 的 `logo.png` 与已优化的 `public/logo.png`（244 KB），以及 4 份 GitHub Pages 子路径时代的历史部署文档。
+- **决策**：
+  1. 遵循 `AI_ARTIFACT_CONTRACT.compatibilityPolicy`（允许在不升级主版本的前提下引入增量字段），保留 `title`、`definition`、`category` 作为稳定基准字段，同时在 `COURSE_DATA` 与 `GLOSSARY_DATA` 中补齐 `titleEn`、`definitionEn` 与 `GLOSSARY_CATEGORY_LABELS`，并通过 `getCourseTitle()`、`getGlossaryDefinition()`、`getGlossaryCategoryLabel()`、`matchesGlossaryQuery()` 统一封装双语读取与跨语言检索逻辑。
+  2. 在 `ai-content-core.mjs` 中同步输出 `titleEn`、`moduleTitleEn`、`definitionEn`、`categoryEn` 并纳入搜索权重，使中英文 Agent 查询均可精确召回。
+  3. 使用 `npm uninstall --package-lock-only` 安全清理 `i18next-browser-languagedetector`，将历史指南迁入 `archive/legacy-guides/`，统一指向 `public/logo.png` 并纳入 `architecture.contract.test.js` 防回归校验。

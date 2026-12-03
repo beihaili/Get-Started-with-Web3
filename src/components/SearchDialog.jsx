@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Fuse from 'fuse.js';
 import { Search, X } from 'lucide-react';
 import { useSearchStore } from '../store/useSearchStore';
-import { COURSE_DATA } from '../config/courseData';
+import { COURSE_DATA, getCourseTitle } from '../config/courseData';
 import { useI18nSections } from '../i18n/useI18nSections';
 import { trackAnalyticsEvent } from '../utils/analytics';
 
@@ -17,18 +17,22 @@ const SearchDialog = () => {
   const searchTranslationsReady = useI18nSections(isSearchOpen ? ['search'] : [], lang);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  // Build Fuse.js index once
+  // Build bilingual Fuse.js index once
   const fuse = useMemo(() => {
     const items = COURSE_DATA.flatMap((module) =>
       module.lessons.map((lesson) => ({
         moduleId: module.id,
+        module,
         moduleTitle: module.title,
+        moduleTitleEn: module.titleEn || '',
         lessonId: lesson.id,
+        lesson,
         lessonTitle: lesson.title,
+        lessonTitleEn: lesson.titleEn || '',
       }))
     );
     return new Fuse(items, {
-      keys: ['lessonTitle', 'moduleTitle'],
+      keys: ['lessonTitle', 'lessonTitleEn', 'moduleTitle', 'moduleTitleEn'],
       threshold: 0.4,
       includeMatches: true,
     });
@@ -40,15 +44,21 @@ const SearchDialog = () => {
     return fuse.search(searchQuery).map((result) => result.item);
   }, [searchQuery, fuse]);
 
-  // Group results by module
+  // Group results by module while preserving search relevance order
   const grouped = useMemo(
     () =>
       flatResults.reduce((acc, item) => {
-        if (!acc[item.moduleTitle]) acc[item.moduleTitle] = [];
-        acc[item.moduleTitle].push(item);
+        const groupKey = item.moduleId;
+        if (!acc[groupKey]) {
+          acc[groupKey] = {
+            moduleTitle: getCourseTitle(item.module, lang),
+            items: [],
+          };
+        }
+        acc[groupKey].items.push(item);
         return acc;
       }, {}),
-    [flatResults]
+    [flatResults, lang]
   );
 
   const activeIndex = flatResults.length > 0 ? Math.min(selectedIndex, flatResults.length - 1) : 0;
@@ -147,12 +157,12 @@ const SearchDialog = () => {
             <div className="px-4 py-8 text-center text-slate-500">{t('search.noResults')}</div>
           )}
 
-          {Object.entries(grouped).map(([moduleTitle, items]) => (
-            <div key={moduleTitle}>
+          {Object.entries(grouped).map(([moduleId, group]) => (
+            <div key={moduleId}>
               <div className="px-4 py-2 text-xs font-medium text-slate-500 uppercase tracking-wider bg-slate-100/50 dark:bg-slate-800/50">
-                {moduleTitle}
+                {group.moduleTitle}
               </div>
-              {items.map((item) => {
+              {group.items.map((item) => {
                 const idx = globalIndex++;
                 return (
                   <button
@@ -163,11 +173,11 @@ const SearchDialog = () => {
                     onMouseEnter={() => setSelectedIndex(idx)}
                     className={`w-full px-4 py-3 text-left transition-colors ${
                       idx === activeIndex
-                        ? 'bg-cyan-500/10 text-cyan-400'
+                        ? 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400'
                         : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    {item.lessonTitle}
+                    {getCourseTitle(item.lesson, lang)}
                   </button>
                 );
               })}
