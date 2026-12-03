@@ -1,30 +1,37 @@
 import { useState, useMemo } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Search } from 'lucide-react';
-import LanguageSwitcher from '../components/LanguageSwitcher';
-import ThemeToggle from '../components/ThemeToggle';
+import { Search } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import { GLOSSARY_DATA, GLOSSARY_CATEGORIES } from '../config/glossaryData';
-import { buildSiteUrl } from '../config/siteConfig';
+import {
+  GLOSSARY_DATA,
+  GLOSSARY_CATEGORIES,
+  getGlossaryCategoryLabel,
+  getGlossaryDefinition,
+  matchesGlossaryQuery,
+} from '../config/glossaryData';
 
 /**
  * Category color mapping for pill buttons and term tags.
- * Each category gets a distinct color pair for visual differentiation.
+ * Covers all 10 canonical GLOSSARY_CATEGORIES with dual-theme readable contrast.
  */
 const CATEGORY_COLORS = {
-  基础概念: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
-  密码学: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-  比特币: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
-  以太坊: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-  DeFi: 'bg-green-500/10 text-green-400 border-green-500/20',
-  安全: 'bg-red-500/10 text-red-400 border-red-500/20',
-  工具: 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+  基础概念: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20',
+  密码学: 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20',
+  比特币: 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20',
+  以太坊: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20',
+  DeFi: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+  'Layer 2': 'bg-pink-500/10 text-pink-700 dark:text-pink-400 border-pink-500/20',
+  账户抽象: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
+  稳定币: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  安全: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',
+  工具: 'bg-slate-500/10 text-slate-700 dark:text-slate-400 border-slate-500/20',
 };
 
 /**
- * GlossaryPage — searchable, filterable Web3/Bitcoin glossary.
- * Users can search by term/definition and filter by category.
+ * GlossaryPage — searchable, filterable bilingual Web3/Bitcoin glossary.
+ * Users can search in Chinese or English and filter by category.
  */
 const GlossaryPage = () => {
   const { lang } = useParams();
@@ -33,50 +40,24 @@ const GlossaryPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState(null);
 
-  // Filter terms by search query and active category
   const filteredTerms = useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
     return GLOSSARY_DATA.filter((item) => {
       const matchesCategory = !activeCategory || item.category === activeCategory;
-      const matchesSearch =
-        !query ||
-        item.term.toLowerCase().includes(query) ||
-        item.definition.toLowerCase().includes(query);
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesGlossaryQuery(item, searchQuery);
     });
   }, [searchQuery, activeCategory]);
-
-  const canonicalUrl = buildSiteUrl(`/${lang}/glossary`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/glossary`);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <SeoHead
         title={`${t('glossary.title')} | Web3 Starter`}
         description={t('glossary.subtitle', { count: GLOSSARY_DATA.length })}
-        url={canonicalUrl}
+        routePath="/glossary"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
 
-      {/* Top nav bar */}
-      <div className="sticky top-0 z-20 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="container mx-auto px-4 h-14 flex items-center justify-between">
-          <Link
-            to={`/${lang}`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('nav.backToHome')}
-          </Link>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <LanguageSwitcher />
-          </div>
-        </div>
-      </div>
+      <PageHeader backTo={`/${lang}`} backLabel={t('nav.backToHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-4xl">
         {/* Page header */}
@@ -123,7 +104,7 @@ const GlossaryPage = () => {
                   : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
-              {cat}
+              {getGlossaryCategoryLabel(cat, lang)}
             </button>
           ))}
         </div>
@@ -143,11 +124,11 @@ const GlossaryPage = () => {
                   <span
                     className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-medium border ${CATEGORY_COLORS[item.category] || ''}`}
                   >
-                    {item.category}
+                    {getGlossaryCategoryLabel(item.category, lang)}
                   </span>
                 </div>
                 <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {item.definition}
+                  {getGlossaryDefinition(item, lang)}
                 </p>
               </div>
             ))}

@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Award, ArrowLeft, Share2 } from 'lucide-react';
+import { Award, Share2 } from 'lucide-react';
 import { useUserStore } from '../store/useUserStore';
-import { BadgeCard, ACHIEVEMENT_BADGES, SPECIAL_BADGES } from '../features/badges';
+import {
+  BadgeCard,
+  ACHIEVEMENT_BADGES,
+  SPECIAL_BADGES,
+  getTotalBadgeCount,
+} from '../features/badges';
+import PageHeader from '../components/PageHeader';
 import ShareCard from '../components/ShareCard';
-import LanguageSwitcher from '../components/LanguageSwitcher';
 import SeoHead from '../components/SeoHead';
-import { buildSiteUrl } from '../config/siteConfig';
 
 /**
  * 徽章收藏页面
@@ -19,51 +23,41 @@ const BadgeCollectionPage = () => {
   const { earnedBadges, totalExperience, userTitle } = useUserStore();
   const [showShareCard, setShowShareCard] = useState(false);
 
-  const totalBadges = Object.keys(ACHIEVEMENT_BADGES).length + Object.keys(SPECIAL_BADGES).length;
+  const totalBadges = getTotalBadgeCount();
   const earnedBadgeCount = Object.keys(earnedBadges).length;
   const completionRate = ((earnedBadgeCount / totalBadges) * 100).toFixed(1);
-
-  const canonicalUrl = buildSiteUrl(`/${lang}/badges`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/badges`);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <SeoHead
         title={t('badges.pageTitle')}
         description={t('badges.pageDesc')}
-        url={canonicalUrl}
+        routePath="/badges"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
-      <div className="sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link
-            to={`/${lang}/dashboard`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-cyan-400 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>{t('nav.backToDashboard')}</span>
-          </Link>
-
-          <div className="flex items-center gap-4">
+      <PageHeader
+        backTo={`/${lang}/dashboard`}
+        backLabel={t('nav.backToDashboard')}
+        rightSlot={
+          <div className="hidden sm:flex items-center gap-4">
             <div className="text-right">
-              <div className="text-sm text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 {t('badges.titleLabel')}
               </div>
-              <div className="font-bold text-cyan-400">{userTitle}</div>
+              <div className="text-sm font-bold text-cyan-500 dark:text-cyan-400">{userTitle}</div>
             </div>
             <div className="text-right">
-              <div className="text-sm text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 {t('badges.xpLabel')}
               </div>
-              <div className="font-bold text-purple-400">{totalExperience} XP</div>
+              <div className="text-sm font-bold text-purple-500 dark:text-purple-400">
+                {totalExperience} XP
+              </div>
             </div>
-            <LanguageSwitcher />
           </div>
-        </div>
-      </div>
+        }
+      />
 
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-12">

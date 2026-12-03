@@ -309,6 +309,27 @@ export const getBadgeById = (badgeId) => {
 };
 
 /**
+ * 获取全部可解锁徽章总数（模块徽章 + 特殊徽章）
+ */
+export const getTotalBadgeCount = () =>
+  Object.keys(ACHIEVEMENT_BADGES).length + Object.keys(SPECIAL_BADGES).length;
+
+/**
+ * 将已获得的徽章记录字典解析为徽章定义数组（兼容 badgeId 或 moduleId 索引）
+ */
+export const resolveEarnedBadges = (earnedBadges = {}) =>
+  Object.entries(earnedBadges)
+    .map(([badgeKey, data]) => {
+      return (
+        getBadgeById(badgeKey) ||
+        ACHIEVEMENT_BADGES[data?.moduleId] ||
+        SPECIAL_BADGES[badgeKey] ||
+        null
+      );
+    })
+    .filter(Boolean);
+
+/**
  * 检查徽章是否应该解锁（基于模块完成情况）
  */
 export const shouldUnlockBadge = (moduleId, moduleProgress) => {

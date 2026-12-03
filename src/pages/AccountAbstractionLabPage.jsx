@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
-  ArrowLeft,
   BadgeCheck,
   CheckCircle2,
   Code2,
@@ -15,9 +14,8 @@ import {
   WalletCards,
   XCircle,
 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import LanguageSwitcher from '../components/LanguageSwitcher';
-import { buildSiteUrl } from '../config/siteConfig';
 import {
   AA_ACTION_BATCH,
   AA_ACTION_SESSION_KEY,
@@ -121,9 +119,6 @@ export default function AccountAbstractionLabPage() {
   const { lang } = useParams();
   const { t } = useTranslation();
   const [form, setForm] = useState(AA_DEFAULT_FORM);
-  const canonicalUrl = buildSiteUrl(`/${lang}/labs/account-abstraction`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/labs/account-abstraction`);
   const simulation = useMemo(() => buildUserOperationSimulation(form), [form]);
   const serializedOperation = useMemo(
     () =>
@@ -157,24 +152,12 @@ export default function AccountAbstractionLabPage() {
       <SeoHead
         title={t('accountAbstractionLab.pageTitle')}
         description={t('accountAbstractionLab.pageDesc')}
-        url={canonicalUrl}
+        routePath="/labs/account-abstraction"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
 
-      <div className="sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link
-            to={`/${lang}`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-sky-500 dark:hover:text-sky-300 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>{t('accountAbstractionLab.backHome')}</span>
-          </Link>
-          <LanguageSwitcher />
-        </div>
-      </div>
+      <PageHeader backTo={`/${lang}`} backLabel={t('accountAbstractionLab.backHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-7xl">
         <section className="mb-10">

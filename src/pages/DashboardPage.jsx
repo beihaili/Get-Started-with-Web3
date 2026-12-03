@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Award, TrendingUp, BookOpen, Flame, Search } from 'lucide-react';
 import { useUserStore } from '../store/useUserStore';
 import { useSearchStore } from '../store/useSearchStore';
-import { COURSE_DATA } from '../config/courseData';
+import { COURSE_DATA, getCourseTitle, getLessonKey } from '../config/courseData';
 import { Web3Oracle } from '../components/interactive';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ThemeToggle from '../components/ThemeToggle';
@@ -11,7 +11,6 @@ import MobileNav from '../components/MobileNav';
 import SeoHead from '../components/SeoHead';
 import ProgressExport from '../components/ProgressExport';
 import ProgressImport from '../components/ProgressImport';
-import { buildSiteUrl } from '../config/siteConfig';
 
 /**
  * 仪表板页面
@@ -25,19 +24,14 @@ const DashboardPage = () => {
 
   const progressCount = Object.keys(progress).length;
 
-  const canonicalUrl = buildSiteUrl(`/${lang}/dashboard`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/dashboard`);
-
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <SeoHead
         title={t('dashboard.pageTitle')}
         description={t('dashboard.pageDesc')}
-        url={canonicalUrl}
+        routePath="/dashboard"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
       {/* Header */}
       <nav
@@ -172,7 +166,7 @@ const DashboardPage = () => {
           {COURSE_DATA.map((module) => {
             const Icon = module.icon;
             const completedCount = module.lessons.filter((lesson) =>
-              getLessonProgress(`${module.id}-${lesson.id}`)
+              getLessonProgress(getLessonKey(module.id, lesson.id))
             ).length;
             const progressPercent = ((completedCount / module.lessons.length) * 100).toFixed(0);
 
@@ -192,11 +186,11 @@ const DashboardPage = () => {
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                          {module.title}
+                          {getCourseTitle(module, lang)}
                         </h3>
                         {module.id === 'module-7' && (
                           <span className="px-2 py-0.5 text-xs rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                            🔧 实战模块
+                            {t('dashboard.labModuleBadge')}
                           </span>
                         )}
                       </div>
@@ -224,7 +218,7 @@ const DashboardPage = () => {
                 {/* Lessons */}
                 <div className="space-y-2">
                   {module.lessons.map((lesson) => {
-                    const isCompleted = getLessonProgress(`${module.id}-${lesson.id}`);
+                    const isCompleted = getLessonProgress(getLessonKey(module.id, lesson.id));
                     return (
                       <Link
                         key={lesson.id}
@@ -239,7 +233,7 @@ const DashboardPage = () => {
                           <span
                             className={`${isCompleted ? 'text-green-400' : 'text-slate-900 dark:text-white'}`}
                           >
-                            {lesson.title}
+                            {getCourseTitle(lesson, lang)}
                           </span>
                           {isCompleted ? (
                             <span className="text-green-400">✓</span>

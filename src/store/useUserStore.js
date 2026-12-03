@@ -1,66 +1,44 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { COURSE_DATA } from '../config/courseData';
+import { COURSE_DATA, findCourseModule, getLessonKey } from '../config/courseData';
 import {
   ACHIEVEMENT_BADGES,
   SPECIAL_BADGES,
   PLATFORM_LAUNCH_DATE,
 } from '../features/badges/badgeData';
+import {
+  INITIAL_PROGRESS_STATE,
+  PROGRESS_FIELD_NAMES,
+  getUserTitleForExperience,
+} from '../utils/mergeProgress';
 
-/**
- * 用户状态管理
- * 管理学习进度、徽章、经验值等用户相关数据
- */
+const LESSON_XP_REWARD = 100;
+const BADGE_XP_REWARD = 200;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const LAUNCH_WEEK_MS = 7 * ONE_DAY_MS;
+
 export const useUserStore = create(
   persist(
     (set, get) => ({
-      // 学习进度 { lessonId: true }
-      progress: {},
+      ...INITIAL_PROGRESS_STATE,
 
-      // 徽章系统 { badgeId: { moduleId, timestamp, ... } }
-      earnedBadges: {},
-
-      // 经验值系统
-      totalExperience: 0,
-      userTitle: '新手探索者',
-
-      // 学习连续天数
-      studyStreak: 0,
-      lastStudyDate: null,
-
-      // 测验成绩 { lessonId: { score, total, isPerfect } }
-      quizScores: {},
-
-      // 首次学习时间戳
-      firstActivityTimestamp: null,
-
-      // Actions - 学习进度
       markLessonComplete: (lessonId) => {
         const { progress, totalExperience, firstActivityTimestamp } = get();
 
-        // 如果课程还未完成，增加经验值
         if (!progress[lessonId]) {
           set({
             progress: { ...progress, [lessonId]: true },
-            totalExperience: totalExperience + 100,
+            totalExperience: totalExperience + LESSON_XP_REWARD,
             firstActivityTimestamp: firstActivityTimestamp || Date.now(),
           });
 
-          // 更新学习连续天数
           get().updateStudyStreak();
-
-          // 检查是否解锁新头衔
           get().updateUserTitle();
-
-          // 检查特殊徽章
           get().checkSpecialBadges();
         }
       },
 
-      getLessonProgress: (lessonId) => {
-        const { progress } = get();
-        return progress[lessonId] || false;
-      },
+      getLessonProgress: (lessonId) => Boolean(get().progress[lessonId]),
 
       getModuleProgress: (lessonIds) => {
         const { progress } = get();
@@ -72,11 +50,11 @@ export const useUserStore = create(
         };
       },
 
-      // Actions - 徽章系统
       earnBadge: (badgeId, moduleId, metadata = {}) => {
         const { earnedBadges, totalExperience } = get();
 
         if (!earnedBadges[badgeId]) {
+          const nextExperience = totalExperience + BADGE_XP_REWARD;
           set({
             earnedBadges: {
               ...earnedBadges,
@@ -86,74 +64,47 @@ export const useUserStore = create(
                 ...metadata,
               },
             },
-            totalExperience: totalExperience + 200, // 徽章奖励经验值
+            totalExperience: nextExperience,
+            userTitle: getUserTitleForExperience(nextExperience),
           });
         }
       },
 
-      hasBadge: (badgeId) => {
-        const { earnedBadges } = get();
-        return !!earnedBadges[badgeId];
-      },
+      hasBadge: (badgeId) => Boolean(get().earnedBadges[badgeId]),
 
-      getBadgeCount: () => {
-        const { earnedBadges } = get();
-        return Object.keys(earnedBadges).length;
-      },
+      getBadgeCount: () => Object.keys(get().earnedBadges).length,
 
-      // Actions - 经验值和头衔
       addExperience: (amount) => {
-        const { totalExperience } = get();
-        set({ totalExperience: totalExperience + amount });
-        get().updateUserTitle();
+        const nextExperience = get().totalExperience + amount;
+        set({
+          totalExperience: nextExperience,
+          userTitle: getUserTitleForExperience(nextExperience),
+        });
       },
 
       updateUserTitle: () => {
-        const { totalExperience } = get();
-        let newTitle = '新手探索者';
-
-        if (totalExperience >= 10000) {
-          newTitle = 'Web3 大师';
-        } else if (totalExperience >= 5000) {
-          newTitle = 'Web3 专家';
-        } else if (totalExperience >= 2000) {
-          newTitle = 'Web3 进阶者';
-        } else if (totalExperience >= 500) {
-          newTitle = 'Web3 学徒';
-        }
-
-        set({ userTitle: newTitle });
+        set({ userTitle: getUserTitleForExperience(get().totalExperience) });
       },
 
-      // Actions - 测验成绩
       recordQuizScore: (lessonId, score, total) => {
-        const { quizScores } = get();
-        set({
+        set((state) => ({
           quizScores: {
-            ...quizScores,
+            ...state.quizScores,
             [lessonId]: { score, total, isPerfect: score === total },
           },
-        });
+        }));
 
-        // 检查特殊徽章
         get().checkSpecialBadges();
       },
 
-      // Actions - 徽章自动检测
       checkModuleBadges: (moduleId) => {
         const { progress, earnedBadges } = get();
-        const moduleData = COURSE_DATA.find((m) => m.id === moduleId);
-        if (!moduleData) return;
-
+        const moduleData = findCourseModule(moduleId);
         const badge = ACHIEVEMENT_BADGES[moduleId];
-        if (!badge) return;
+        if (!moduleData || !badge || earnedBadges[badge.id]) return;
 
-        // 已有该徽章则跳过
-        if (earnedBadges[badge.id]) return;
-
-        // 检查模块所有课程是否完成
         const allCompleted = moduleData.lessons.every(
-          (lesson) => progress[`${moduleId}-${lesson.id}`]
+          (lesson) => progress[getLessonKey(moduleId, lesson.id)]
         );
 
         if (allCompleted) {
@@ -164,22 +115,21 @@ export const useUserStore = create(
       checkSpecialBadges: () => {
         const { progress, quizScores, firstActivityTimestamp, earnedBadges } = get();
 
-        // 获取所有课程的 lessonKey 列表
-        const allLessonKeys = COURSE_DATA.flatMap((m) => m.lessons.map((l) => `${m.id}-${l.id}`));
+        const allLessonKeys = COURSE_DATA.flatMap((m) =>
+          m.lessons.map((l) => getLessonKey(m.id, l.id))
+        );
         const allLessonIds = COURSE_DATA.flatMap((m) => m.lessons.map((l) => l.id));
         const allCompleted = allLessonKeys.every((key) => progress[key]);
 
-        // speed-runner: 24 小时内完成所有课程
         if (
           !earnedBadges[SPECIAL_BADGES['speed-runner'].id] &&
           allCompleted &&
           firstActivityTimestamp &&
-          Date.now() - firstActivityTimestamp < 24 * 60 * 60 * 1000
+          Date.now() - firstActivityTimestamp < ONE_DAY_MS
         ) {
           get().earnBadge(SPECIAL_BADGES['speed-runner'].id, 'special');
         }
 
-        // perfectionist: 所有课程测验满分
         if (!earnedBadges[SPECIAL_BADGES.perfectionist.id]) {
           const allPerfect =
             allLessonIds.length > 0 &&
@@ -189,17 +139,15 @@ export const useUserStore = create(
           }
         }
 
-        // early-adopter: 在平台上线后第一周内开始学习
         if (
           !earnedBadges[SPECIAL_BADGES['early-adopter'].id] &&
           firstActivityTimestamp &&
-          firstActivityTimestamp < PLATFORM_LAUNCH_DATE + 7 * 24 * 60 * 60 * 1000
+          firstActivityTimestamp < PLATFORM_LAUNCH_DATE + LAUNCH_WEEK_MS
         ) {
           get().earnBadge(SPECIAL_BADGES['early-adopter'].id, 'special');
         }
       },
 
-      // Actions - 学习连续天数
       updateStudyStreak: () => {
         const { lastStudyDate, studyStreak } = get();
         const today = new Date().toDateString();
@@ -209,28 +157,20 @@ export const useUserStore = create(
           yesterday.setDate(yesterday.getDate() - 1);
           const yesterdayStr = yesterday.toDateString();
 
-          // 如果上次学习是昨天，增加连续天数
-          if (lastStudyDate === yesterdayStr) {
-            set({ studyStreak: studyStreak + 1, lastStudyDate: today });
-          } else {
-            // 否则重置为1
-            set({ studyStreak: 1, lastStudyDate: today });
-          }
+          set({
+            studyStreak: lastStudyDate === yesterdayStr ? studyStreak + 1 : 1,
+            lastStudyDate: today,
+          });
         }
       },
     }),
     {
-      name: 'web3-user-store', // localStorage key
-      partialize: (state) => ({
-        progress: state.progress,
-        earnedBadges: state.earnedBadges,
-        totalExperience: state.totalExperience,
-        userTitle: state.userTitle,
-        studyStreak: state.studyStreak,
-        lastStudyDate: state.lastStudyDate,
-        quizScores: state.quizScores,
-        firstActivityTimestamp: state.firstActivityTimestamp,
-      }),
+      name: 'web3-user-store',
+      partialize: (state) =>
+        PROGRESS_FIELD_NAMES.reduce((snapshot, field) => {
+          snapshot[field] = state[field];
+          return snapshot;
+        }, {}),
     }
   )
 );

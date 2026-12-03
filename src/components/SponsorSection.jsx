@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Heart } from 'lucide-react';
 import { SPONSORS } from '../config/sponsorData';
+import { GITHUB_SPONSORS_URL } from '../config/siteConfig';
 
 /**
  * 赞助商展示区块（首页）
@@ -15,7 +16,9 @@ const SponsorSection = () => {
 
   return (
     <div className="max-w-3xl mx-auto mb-16">
-      <h2 className="text-2xl font-bold text-white text-center mb-2">{t('sponsor.title')}</h2>
+      <h2 className="text-2xl font-bold text-slate-900 dark:text-white text-center mb-2">
+        {t('sponsor.title')}
+      </h2>
 
       {hasAny ? (
         <div className="space-y-8 mt-8">
@@ -46,10 +49,10 @@ const SponsorSection = () => {
         </div>
       ) : (
         /* No sponsors yet — show CTA */
-        <div className="mt-6 flex flex-col items-center gap-4 p-8 bg-slate-900/60 backdrop-blur-md border border-slate-700/50 rounded-xl text-center">
-          <p className="text-slate-400 text-sm">{t('sponsor.noSponsors')}</p>
+        <div className="mt-6 flex flex-col items-center gap-4 p-8 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-slate-200 dark:border-slate-700/50 rounded-xl text-center">
+          <p className="text-slate-500 dark:text-slate-400 text-sm">{t('sponsor.noSponsors')}</p>
           <a
-            href="https://github.com/sponsors/beihaili"
+            href={GITHUB_SPONSORS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-pink-600 to-orange-500
@@ -65,13 +68,6 @@ const SponsorSection = () => {
   );
 };
 
-/**
- * 单个等级的赞助商列表行
- * @param {object[]} sponsors - 赞助商数组，每项含 name、url、logo（可选）
- * @param {'large'|'medium'|'small'} size - 显示尺寸
- * @param {string} ring - Tailwind ring 颜色类
- * @param {string} label - 等级标签（仅用于辅助文字）
- */
 const TierRow = ({ sponsors, size, ring, label }) => {
   const sizeClasses = {
     large: 'h-14 px-6 text-base font-bold',
@@ -89,7 +85,7 @@ const TierRow = ({ sponsors, size, ring, label }) => {
           rel="noopener noreferrer"
           aria-label={`${label} sponsor: ${sponsor.name}`}
           className={`flex items-center justify-center rounded-xl
-            bg-slate-800 border border-slate-700 ring-1 ${ring}
+            bg-white/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 ring-1 ${ring}
             hover:border-cyan-500/40 transition-all hover:scale-105
             ${sizeClasses[size]}`}
         >
@@ -100,7 +96,7 @@ const TierRow = ({ sponsors, size, ring, label }) => {
               className="h-full object-contain max-w-[160px]"
             />
           ) : (
-            <span className="text-slate-200">{sponsor.name}</span>
+            <span className="text-slate-800 dark:text-slate-200">{sponsor.name}</span>
           )}
         </a>
       ))}

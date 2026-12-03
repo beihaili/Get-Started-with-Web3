@@ -1,8 +1,7 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
-  ArrowLeft,
   CheckCircle2,
   Clock,
   FileSignature,
@@ -14,9 +13,12 @@ import {
   Wallet,
   XCircle,
 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import LanguageSwitcher from '../components/LanguageSwitcher';
-import { buildSiteUrl } from '../config/siteConfig';
+import {
+  ConnectedWalletSummary,
+  WalletProviderList,
+} from '../features/wallet-lab/WalletSessionPanel';
 import { useSiweLab } from '../features/siwe-lab/useSiweLab';
 
 const statusLabelKeys = {
@@ -43,9 +45,6 @@ function getStatusLabelKey(status) {
 export default function SiweLabPage() {
   const { lang } = useParams();
   const { t } = useTranslation();
-  const canonicalUrl = buildSiteUrl(`/${lang}/labs/siwe`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/labs/siwe`);
   const siweLab = useSiweLab();
   const isBusy = ['discovering', 'connecting', 'signing'].includes(siweLab.status);
 
@@ -61,24 +60,12 @@ export default function SiweLabPage() {
       <SeoHead
         title={t('siweLab.pageTitle')}
         description={t('siweLab.pageDesc')}
-        url={canonicalUrl}
+        routePath="/labs/siwe"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
 
-      <div className="sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link
-            to={`/${lang}`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-cyan-500 dark:hover:text-cyan-300 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>{t('siweLab.backHome')}</span>
-          </Link>
-          <LanguageSwitcher />
-        </div>
-      </div>
+      <PageHeader backTo={`/${lang}`} backLabel={t('siweLab.backHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-6xl">
         <section className="mb-10">
@@ -129,56 +116,18 @@ export default function SiweLabPage() {
               </div>
             )}
 
-            <div className="border-t border-slate-200 dark:border-slate-800 pt-5">
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <h3 className="text-lg font-bold text-slate-950 dark:text-white">
-                  {t('siweLab.detectedWalletsTitle')}
-                </h3>
-                <span className="text-sm text-slate-500 dark:text-slate-400">
-                  {t('siweLab.detectedWalletsCount', { count: siweLab.providers.length })}
-                </span>
-              </div>
-
-              {siweLab.providers.length === 0 ? (
-                <div className="py-8 text-center border border-dashed border-slate-300 dark:border-slate-700 rounded-lg">
-                  <Wallet className="w-10 h-10 mx-auto mb-3 text-slate-400" />
-                  <p className="font-semibold text-slate-800 dark:text-slate-100">
-                    {t('siweLab.noWalletTitle')}
-                  </p>
-                  <p className="mt-2 px-4 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                    {t('siweLab.noWalletBody')}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {siweLab.providers.map((provider) => (
-                    <button
-                      type="button"
-                      key={provider.id}
-                      onClick={() => siweLab.selectProvider(provider.id)}
-                      aria-pressed={provider.id === siweLab.selectedProviderId}
-                      className={`w-full flex items-center justify-between gap-4 rounded-md border px-4 py-3 text-left transition-colors ${
-                        provider.id === siweLab.selectedProviderId
-                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
-                          : 'border-slate-200 dark:border-slate-700 hover:border-emerald-400'
-                      }`}
-                    >
-                      <span className="min-w-0">
-                        <span className="block font-semibold text-slate-900 dark:text-white">
-                          {provider.info.name}
-                        </span>
-                        <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {provider.info.rdns}
-                        </span>
-                      </span>
-                      {provider.id === siweLab.selectedProviderId && (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <WalletProviderList
+              providers={siweLab.providers}
+              selectedProviderId={siweLab.selectedProviderId}
+              onSelectProvider={siweLab.selectProvider}
+              title={t('siweLab.detectedWalletsTitle')}
+              countLabel={t('siweLab.detectedWalletsCount', {
+                count: siweLab.providers.length,
+              })}
+              emptyTitle={t('siweLab.noWalletTitle')}
+              emptyBody={t('siweLab.noWalletBody')}
+              accent="emerald"
+            />
 
             <div className="border-t border-slate-200 dark:border-slate-800 mt-6 pt-6">
               {!siweLab.connected ? (
@@ -193,32 +142,14 @@ export default function SiweLabPage() {
                 </button>
               ) : (
                 <div className="space-y-6">
-                  <div className="grid md:grid-cols-3 gap-4 text-sm">
-                    <div>
-                      <p className="font-semibold text-slate-500 dark:text-slate-400">
-                        {t('siweLab.connectedWallet')}
-                      </p>
-                      <p className="mt-1 text-slate-950 dark:text-white">
-                        {siweLab.activeProviderName}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-500 dark:text-slate-400">
-                        {t('siweLab.connectedAccount')}
-                      </p>
-                      <p className="mt-1 font-mono text-slate-950 dark:text-white">
-                        {siweLab.accountPreview}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-500 dark:text-slate-400">
-                        {t('siweLab.connectedNetwork')}
-                      </p>
-                      <p className="mt-1 text-slate-950 dark:text-white">
-                        {siweLab.activeChainLabel}
-                      </p>
-                    </div>
-                  </div>
+                  <ConnectedWalletSummary
+                    walletLabel={t('siweLab.connectedWallet')}
+                    accountLabel={t('siweLab.connectedAccount')}
+                    networkLabel={t('siweLab.connectedNetwork')}
+                    activeProviderName={siweLab.activeProviderName}
+                    accountPreview={siweLab.accountPreview}
+                    activeChainLabel={siweLab.activeChainLabel}
+                  />
 
                   <div>
                     <label

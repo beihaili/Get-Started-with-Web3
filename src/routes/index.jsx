@@ -9,23 +9,33 @@ import LanguageProvider from '../i18n/LanguageProvider';
 import { getRouteI18nSections } from '../i18n/namespaceLoaders';
 import { useI18nSections } from '../i18n/useI18nSections';
 import RouteAnalytics from '../components/RouteAnalytics';
-import { APP_BASE_PATH } from '../config/siteConfig';
+import {
+  APP_BASE_PATH,
+  detectBrowserLanguage,
+  isSupportedLanguage,
+} from '../config/siteConfig';
+import {
+  DYNAMIC_ROUTES,
+  LEGACY_REDIRECT_ROUTES,
+  STATIC_ROUTES,
+} from '../config/routeManifest';
 
 // Lazy load pages for code splitting
-const LandingPage = lazy(() => import('../pages/LandingPage'));
-const DashboardPage = lazy(() => import('../pages/DashboardPage'));
-const ReaderPage = lazy(() => import('../pages/ReaderPage'));
-const BadgeCollectionPage = lazy(() => import('../pages/BadgeCollectionPage'));
-const ArticlesPage = lazy(() => import('../pages/ArticlesPage'));
-const SupportPage = lazy(() => import('../pages/SupportPage'));
-const ContributorsPage = lazy(() => import('../pages/ContributorsPage'));
-const GlossaryPage = lazy(() => import('../pages/GlossaryPage'));
-const WalletLabPage = lazy(() => import('../pages/WalletLabPage'));
-const SiweLabPage = lazy(() => import('../pages/SiweLabPage'));
-const AccountAbstractionLabPage = lazy(() => import('../pages/AccountAbstractionLabPage'));
-const L2RiskLabPage = lazy(() => import('../pages/L2RiskLabPage'));
+const PAGE_COMPONENTS = {
+  landing: lazy(() => import('../pages/LandingPage')),
+  dashboard: lazy(() => import('../pages/DashboardPage')),
+  reader: lazy(() => import('../pages/ReaderPage')),
+  badges: lazy(() => import('../pages/BadgeCollectionPage')),
+  articles: lazy(() => import('../pages/ArticlesPage')),
+  support: lazy(() => import('../pages/SupportPage')),
+  contributors: lazy(() => import('../pages/ContributorsPage')),
+  glossary: lazy(() => import('../pages/GlossaryPage')),
+  walletLab: lazy(() => import('../pages/WalletLabPage')),
+  siweLab: lazy(() => import('../pages/SiweLabPage')),
+  accountAbstractionLab: lazy(() => import('../pages/AccountAbstractionLabPage')),
+  l2RiskLab: lazy(() => import('../pages/L2RiskLabPage')),
+};
 
-// Loading component
 const PageLoader = () => {
   const { t } = useTranslation();
   return (
@@ -38,7 +48,6 @@ const PageLoader = () => {
   );
 };
 
-// Wrapper component for Suspense + ErrorBoundary
 const SuspenseWrapper = ({ children }) => (
   <Suspense fallback={<PageLoader />}>
     <ErrorBoundary>{children}</ErrorBoundary>
@@ -63,7 +72,15 @@ const ThemeApplier = ({ children }) => {
   return children;
 };
 
-// Root layout with global overlays (SearchDialog needs router context)
+/** Guards /:lang so unknown language prefixes redirect cleanly instead of rendering LandingPage */
+const ValidLanguageGate = ({ children }) => {
+  const { lang } = useParams();
+  if (!isSupportedLanguage(lang)) {
+    return <Navigate to={`/${detectBrowserLanguage()}`} replace />;
+  }
+  return children;
+};
+
 const RootLayout = () => {
   const openSearch = useSearchStore((s) => s.openSearch);
 
@@ -87,182 +104,55 @@ const RootLayout = () => {
   );
 };
 
-/**
- * Detects browser language and returns the default lang prefix.
- */
-function detectLang() {
-  const browserLang = navigator.language || 'en';
-  return browserLang.startsWith('zh') ? 'zh' : 'en';
-}
+const RootRedirect = () => <Navigate to={`/${detectBrowserLanguage()}`} replace />;
 
-/** Root redirect: / -> /:lang based on browser language */
-const RootRedirect = () => <Navigate to={`/${detectLang()}`} replace />;
-
-/**
- * Backwards-compatibility redirect component.
- * Redirects old paths (e.g. /dashboard) to /zh/dashboard.
- */
 const LegacyRedirect = ({ to }) => {
   const params = useParams();
-  // Replace :param placeholders with actual values
-  let path = to;
-  if (params.moduleId) path = path.replace(':moduleId', params.moduleId);
-  if (params.lessonId) path = path.replace(':lessonId', params.lessonId);
-  return <Navigate to={path} replace />;
+  const resolvedPath = Object.entries(params).reduce(
+    (acc, [key, value]) => (value ? acc.replace(`:${key}`, value) : acc),
+    to
+  );
+  return <Navigate to={resolvedPath} replace />;
 };
 
 const ROUTER_BASENAME = APP_BASE_PATH === '/' ? '/' : APP_BASE_PATH.replace(/\/$/, '');
 
-/**
- * 应用路由配置
- * 使用React Router v6的createBrowserRouter
- * /:lang prefix enables i18n routing with LanguageProvider
- */
+const localizedChildRoutes = [...STATIC_ROUTES, ...DYNAMIC_ROUTES].map((route) => {
+  const PageComponent = PAGE_COMPONENTS[route.id];
+  const element = (
+    <SuspenseWrapper>
+      <PageComponent />
+    </SuspenseWrapper>
+  );
+
+  return route.path === '' ? { index: true, element } : { path: route.path, element };
+});
+
 export const router = createBrowserRouter(
   [
-    // Root redirect
     {
       path: '/',
       element: <RootRedirect />,
     },
-    // Backwards-compat redirects (must be before /:lang to avoid matching)
-    {
-      path: '/dashboard',
-      element: <LegacyRedirect to="/zh/dashboard" />,
-    },
-    {
-      path: '/badges',
-      element: <LegacyRedirect to="/zh/badges" />,
-    },
-    {
-      path: '/learn/:moduleId/:lessonId',
-      element: <LegacyRedirect to="/zh/learn/:moduleId/:lessonId" />,
-    },
-    {
-      path: '/labs/wallet',
-      element: <LegacyRedirect to="/zh/labs/wallet" />,
-    },
-    {
-      path: '/labs/siwe',
-      element: <LegacyRedirect to="/zh/labs/siwe" />,
-    },
-    {
-      path: '/labs/account-abstraction',
-      element: <LegacyRedirect to="/zh/labs/account-abstraction" />,
-    },
-    {
-      path: '/labs/l2-risk',
-      element: <LegacyRedirect to="/zh/labs/l2-risk" />,
-    },
-    // Main i18n routes
+    ...LEGACY_REDIRECT_ROUTES.map((redirect) => ({
+      path: redirect.from,
+      element: <LegacyRedirect to={redirect.to} />,
+    })),
     {
       path: '/:lang',
       element: (
-        <ThemeApplier>
-          <LanguageProvider>
-            <RouteNamespaceLoader>
-              <RootLayout />
-            </RouteNamespaceLoader>
-          </LanguageProvider>
-        </ThemeApplier>
+        <ValidLanguageGate>
+          <ThemeApplier>
+            <LanguageProvider>
+              <RouteNamespaceLoader>
+                <RootLayout />
+              </RouteNamespaceLoader>
+            </LanguageProvider>
+          </ThemeApplier>
+        </ValidLanguageGate>
       ),
       children: [
-        {
-          index: true,
-          element: (
-            <SuspenseWrapper>
-              <LandingPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'dashboard',
-          element: (
-            <SuspenseWrapper>
-              <DashboardPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'learn/:moduleId/:lessonId',
-          element: (
-            <SuspenseWrapper>
-              <ReaderPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'badges',
-          element: (
-            <SuspenseWrapper>
-              <BadgeCollectionPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'articles',
-          element: (
-            <SuspenseWrapper>
-              <ArticlesPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'support',
-          element: (
-            <SuspenseWrapper>
-              <SupportPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'contributors',
-          element: (
-            <SuspenseWrapper>
-              <ContributorsPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'glossary',
-          element: (
-            <SuspenseWrapper>
-              <GlossaryPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'labs/wallet',
-          element: (
-            <SuspenseWrapper>
-              <WalletLabPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'labs/siwe',
-          element: (
-            <SuspenseWrapper>
-              <SiweLabPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'labs/account-abstraction',
-          element: (
-            <SuspenseWrapper>
-              <AccountAbstractionLabPage />
-            </SuspenseWrapper>
-          ),
-        },
-        {
-          path: 'labs/l2-risk',
-          element: (
-            <SuspenseWrapper>
-              <L2RiskLabPage />
-            </SuspenseWrapper>
-          ),
-        },
+        ...localizedChildRoutes,
         {
           path: '*',
           element: <Navigate to="/" replace />,

@@ -1,8 +1,7 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
-  ArrowLeft,
   CheckCircle2,
   ExternalLink,
   KeyRound,
@@ -12,10 +11,18 @@ import {
   ShieldCheck,
   Wallet,
 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import LanguageSwitcher from '../components/LanguageSwitcher';
-import { buildSiteUrl } from '../config/siteConfig';
+import { buildGithubBlobUrl } from '../config/siteConfig';
+import {
+  ConnectedWalletSummary,
+  WalletProviderList,
+} from '../features/wallet-lab/WalletSessionPanel';
 import { useWalletLab } from '../features/wallet-lab/useWalletLab';
+
+const WALLET_LAB_ARCHITECTURE_URL = buildGithubBlobUrl(
+  'docs/strategy/2026-06-24-wallet-lab-architecture.md'
+);
 
 const scopeIconClass = 'w-5 h-5 text-cyan-500 dark:text-cyan-300 shrink-0';
 
@@ -35,9 +42,6 @@ function getStatusLabelKey(status) {
 export default function WalletLabPage() {
   const { lang } = useParams();
   const { t } = useTranslation();
-  const canonicalUrl = buildSiteUrl(`/${lang}/labs/wallet`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/labs/wallet`);
   const walletLab = useWalletLab();
   const isBusy = ['discovering', 'connecting', 'switching', 'signing'].includes(walletLab.status);
 
@@ -53,24 +57,12 @@ export default function WalletLabPage() {
       <SeoHead
         title={t('walletLab.pageTitle')}
         description={t('walletLab.pageDesc')}
-        url={canonicalUrl}
+        routePath="/labs/wallet"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
 
-      <div className="sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link
-            to={`/${lang}`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-cyan-500 dark:hover:text-cyan-300 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>{t('walletLab.backHome')}</span>
-          </Link>
-          <LanguageSwitcher />
-        </div>
-      </div>
+      <PageHeader backTo={`/${lang}`} backLabel={t('walletLab.backHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-6xl">
         <section className="mb-10">
@@ -121,56 +113,18 @@ export default function WalletLabPage() {
               </div>
             )}
 
-            <div className="border-t border-slate-200 dark:border-slate-800 pt-5">
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <h3 className="text-lg font-bold text-slate-950 dark:text-white">
-                  {t('walletLab.detectedWalletsTitle')}
-                </h3>
-                <span className="text-sm text-slate-500 dark:text-slate-400">
-                  {t('walletLab.detectedWalletsCount', { count: walletLab.providers.length })}
-                </span>
-              </div>
-
-              {walletLab.providers.length === 0 ? (
-                <div className="py-8 text-center border border-dashed border-slate-300 dark:border-slate-700 rounded-lg">
-                  <Wallet className="w-10 h-10 mx-auto mb-3 text-slate-400" />
-                  <p className="font-semibold text-slate-800 dark:text-slate-100">
-                    {t('walletLab.noWalletTitle')}
-                  </p>
-                  <p className="mt-2 px-4 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                    {t('walletLab.noWalletBody')}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {walletLab.providers.map((provider) => (
-                    <button
-                      type="button"
-                      key={provider.id}
-                      onClick={() => walletLab.selectProvider(provider.id)}
-                      aria-pressed={provider.id === walletLab.selectedProviderId}
-                      className={`w-full flex items-center justify-between gap-4 rounded-md border px-4 py-3 text-left transition-colors ${
-                        provider.id === walletLab.selectedProviderId
-                          ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-950/30'
-                          : 'border-slate-200 dark:border-slate-700 hover:border-cyan-400'
-                      }`}
-                    >
-                      <span className="min-w-0">
-                        <span className="block font-semibold text-slate-900 dark:text-white">
-                          {provider.info.name}
-                        </span>
-                        <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {provider.info.rdns}
-                        </span>
-                      </span>
-                      {provider.id === walletLab.selectedProviderId && (
-                        <CheckCircle2 className="w-5 h-5 text-cyan-500 shrink-0" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <WalletProviderList
+              providers={walletLab.providers}
+              selectedProviderId={walletLab.selectedProviderId}
+              onSelectProvider={walletLab.selectProvider}
+              title={t('walletLab.detectedWalletsTitle')}
+              countLabel={t('walletLab.detectedWalletsCount', {
+                count: walletLab.providers.length,
+              })}
+              emptyTitle={t('walletLab.noWalletTitle')}
+              emptyBody={t('walletLab.noWalletBody')}
+              accent="cyan"
+            />
 
             <div className="border-t border-slate-200 dark:border-slate-800 mt-6 pt-6">
               {!walletLab.connected ? (
@@ -185,32 +139,14 @@ export default function WalletLabPage() {
                 </button>
               ) : (
                 <div className="space-y-6">
-                  <div className="grid md:grid-cols-3 gap-4 text-sm">
-                    <div>
-                      <p className="font-semibold text-slate-500 dark:text-slate-400">
-                        {t('walletLab.connectedWallet')}
-                      </p>
-                      <p className="mt-1 text-slate-950 dark:text-white">
-                        {walletLab.activeProviderName}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-500 dark:text-slate-400">
-                        {t('walletLab.connectedAccount')}
-                      </p>
-                      <p className="mt-1 font-mono text-slate-950 dark:text-white">
-                        {walletLab.accountPreview}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-500 dark:text-slate-400">
-                        {t('walletLab.connectedNetwork')}
-                      </p>
-                      <p className="mt-1 text-slate-950 dark:text-white">
-                        {walletLab.activeChainLabel}
-                      </p>
-                    </div>
-                  </div>
+                  <ConnectedWalletSummary
+                    walletLabel={t('walletLab.connectedWallet')}
+                    accountLabel={t('walletLab.connectedAccount')}
+                    networkLabel={t('walletLab.connectedNetwork')}
+                    activeProviderName={walletLab.activeProviderName}
+                    accountPreview={walletLab.accountPreview}
+                    activeChainLabel={walletLab.activeChainLabel}
+                  />
 
                   <div>
                     <h3 className="text-sm font-bold text-slate-950 dark:text-white mb-3">
@@ -318,7 +254,7 @@ export default function WalletLabPage() {
               {t('walletLab.nextBody')}
             </p>
             <a
-              href="https://github.com/beihaili/Get-Started-with-Web3/blob/main/docs/strategy/2026-06-24-wallet-lab-architecture.md"
+              href={WALLET_LAB_ARCHITECTURE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-700 dark:text-cyan-300 hover:text-cyan-500 transition-colors"

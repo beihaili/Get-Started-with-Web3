@@ -1,18 +1,9 @@
+import { PROGRESS_FIELD_NAMES } from './mergeProgress';
+
 export const PROGRESS_EXPORT_VERSION = 1;
 
-const PROGRESS_EXPORT_FIELDS = [
-  'progress',
-  'earnedBadges',
-  'totalExperience',
-  'userTitle',
-  'studyStreak',
-  'lastStudyDate',
-  'quizScores',
-  'firstActivityTimestamp',
-];
-
 export function buildProgressExport(state, exportedAt = new Date()) {
-  const data = PROGRESS_EXPORT_FIELDS.reduce((snapshot, field) => {
+  const data = PROGRESS_FIELD_NAMES.reduce((snapshot, field) => {
     snapshot[field] = state[field] ?? null;
     return snapshot;
   }, {});

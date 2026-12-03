@@ -7,7 +7,7 @@
 [![Deploy](https://github.com/beihaili/Get-Started-with-Web3/actions/workflows/deploy.yml/badge.svg)](https://github.com/beihaili/Get-Started-with-Web3/actions/workflows/deploy.yml)
 
 <div align="center">
-  <img src="./logo.png" alt="Get Started with Web3 Logo" width="900" />
+  <img src="./public/logo.png" alt="Get Started with Web3 Logo" width="900" />
 </div>
 
 <div align="center">

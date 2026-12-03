@@ -1,22 +1,9 @@
-import { createServer } from 'node:http';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { handleWeb3ApiRequest } from '../web3-api.mjs';
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { fetchWeb3Api } from '../web3-api.mjs';
 
-let server;
-let baseUrl;
-
-beforeAll(async () => {
-  server = createServer(handleWeb3ApiRequest);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  baseUrl = `http://127.0.0.1:${address.port}`;
-});
-
-afterAll(async () => {
-  await new Promise((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
-  });
-});
+const baseUrl = 'http://127.0.0.1';
+const fetch = (input, init) => fetchWeb3Api(input, init);
 
 describe('Web3 REST API', () => {
   it('describes the public API when requesting the root endpoint', async () => {

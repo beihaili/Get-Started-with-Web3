@@ -70,16 +70,19 @@ describe('ReaderPage mobile lesson drawer', () => {
   it('opens a focusable mobile lesson drawer and closes it with Escape', async () => {
     renderReader();
 
-    expect(await screen.findByRole('heading', { name: '体验第一笔交易' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Send Your First Web3 Transaction' })
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open lesson list' }));
 
-    const drawer = screen.getByRole('dialog', { name: 'Lessons in Web3 快速入门' });
-    expect(within(drawer).getByRole('link', { name: /创建第一个 Web3 身份/ })).toBeInTheDocument();
-    expect(within(drawer).getByRole('link', { name: /体验第一笔交易/ })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
+    const drawer = screen.getByRole('dialog', { name: 'Lessons in Web3 Quick Start' });
+    expect(
+      within(drawer).getByRole('link', { name: /Create Your First Web3 Identity/ })
+    ).toBeInTheDocument();
+    expect(
+      within(drawer).getByRole('link', { name: /Send Your First Web3 Transaction/ })
+    ).toHaveAttribute('aria-current', 'page');
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Close lesson list' })).toHaveFocus()
@@ -98,14 +101,16 @@ describe('ReaderPage mobile lesson drawer', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
 
     expect(
-      screen.queryByRole('dialog', { name: 'Lessons in Web3 快速入门' })
+      screen.queryByRole('dialog', { name: 'Lessons in Web3 Quick Start' })
     ).not.toBeInTheDocument();
   });
 
   it('uses horizontal swipes to move between lessons without changing the Prev/Next links', async () => {
     renderReader();
 
-    expect(await screen.findByRole('heading', { name: '体验第一笔交易' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Send Your First Web3 Transaction' })
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Previous Lesson/ })).toHaveAttribute(
       'href',
       '/en/learn/module-1/1-1'
@@ -120,20 +125,24 @@ describe('ReaderPage mobile lesson drawer', () => {
     fireEvent.touchMove(reader, { touches: [{ clientX: 80, clientY: 125 }] });
     fireEvent.touchEnd(reader);
 
-    expect(await screen.findByRole('heading', { name: '体验第一个 DApp' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Use Your First Web3 DApp' })
+    ).toBeInTheDocument();
 
     fireEvent.touchStart(reader, { touches: [{ clientX: 80, clientY: 125 }] });
     fireEvent.touchMove(reader, { touches: [{ clientX: 220, clientY: 120 }] });
     fireEvent.touchEnd(reader);
 
-    expect(await screen.findByRole('heading', { name: '体验第一笔交易' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Send Your First Web3 Transaction' })
+    ).toBeInTheDocument();
   });
 
   it('links internal labs inside the localized site instead of treating them as external repos', async () => {
     renderReader('/en/learn/module-7/7-5');
 
     expect(
-      await screen.findByRole('heading', { name: '钱包互操作与签名实验' })
+      await screen.findByRole('heading', { name: 'Wallet Interoperability & Signing Lab' })
     ).toBeInTheDocument();
 
     const labLink = screen.getByRole('link', { name: /Start Lab/ });
@@ -147,7 +156,9 @@ describe('ReaderPage mobile lesson drawer', () => {
     vi.stubGlobal('gtag', gtag);
     renderReader();
 
-    expect(await screen.findByRole('heading', { name: '体验第一笔交易' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Send Your First Web3 Transaction' })
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Mark as Complete' })[0]);
 

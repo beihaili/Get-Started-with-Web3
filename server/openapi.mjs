@@ -1,3 +1,10 @@
+import {
+  AI_QUERY_LIMITS,
+  LANGUAGES,
+  LEARNER_ROLES,
+  REST_API_ORIGIN,
+} from '../scripts/ai-content-core.mjs';
+
 const errorResponse = {
   description: 'Invalid request',
   content: {
@@ -10,13 +17,18 @@ const errorResponse = {
 const languageParameter = {
   name: 'lang',
   in: 'query',
-  schema: { type: 'string', enum: ['zh', 'en'], default: 'zh' },
+  schema: { type: 'string', enum: LANGUAGES, default: 'zh' },
 };
 
 const limitParameter = {
   name: 'limit',
   in: 'query',
-  schema: { type: 'integer', minimum: 1, maximum: 20, default: 5 },
+  schema: {
+    type: 'integer',
+    minimum: AI_QUERY_LIMITS.search.min,
+    maximum: AI_QUERY_LIMITS.search.max,
+    default: AI_QUERY_LIMITS.search.default,
+  },
 };
 
 export const OPENAPI_DOCUMENT = {
@@ -30,7 +42,7 @@ export const OPENAPI_DOCUMENT = {
       identifier: 'MIT',
     },
   },
-  servers: [{ url: 'https://get-started-with-web3.vercel.app' }],
+  servers: [{ url: REST_API_ORIGIN }],
   paths: {
     '/api/v1': {
       get: {
@@ -48,7 +60,12 @@ export const OPENAPI_DOCUMENT = {
       get: {
         summary: 'Search lessons and glossary entries',
         parameters: [
-          { name: 'q', in: 'query', required: true, schema: { type: 'string', maxLength: 120 } },
+          {
+            name: 'q',
+            in: 'query',
+            required: true,
+            schema: { type: 'string', maxLength: AI_QUERY_LIMITS.maxQueryLength },
+          },
           languageParameter,
           limitParameter,
         ],
@@ -64,7 +81,12 @@ export const OPENAPI_DOCUMENT = {
           {
             name: 'limit',
             in: 'query',
-            schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+            schema: {
+              type: 'integer',
+              minimum: AI_QUERY_LIMITS.lessons.min,
+              maximum: AI_QUERY_LIMITS.lessons.max,
+              default: AI_QUERY_LIMITS.lessons.default,
+            },
           },
           { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0, default: 0 } },
         ],
@@ -79,7 +101,7 @@ export const OPENAPI_DOCUMENT = {
             name: 'lang',
             in: 'path',
             required: true,
-            schema: { type: 'string', enum: ['zh', 'en'] },
+            schema: { type: 'string', enum: LANGUAGES },
           },
           { name: 'moduleId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'lessonId', in: 'path', required: true, schema: { type: 'string' } },
@@ -95,7 +117,11 @@ export const OPENAPI_DOCUMENT = {
       get: {
         summary: 'Search Web3 glossary entries',
         parameters: [
-          { name: 'q', in: 'query', schema: { type: 'string', maxLength: 120 } },
+          {
+            name: 'q',
+            in: 'query',
+            schema: { type: 'string', maxLength: AI_QUERY_LIMITS.maxQueryLength },
+          },
           limitParameter,
         ],
         responses: { 200: { description: 'Glossary entries' }, 400: errorResponse },
@@ -110,7 +136,7 @@ export const OPENAPI_DOCUMENT = {
             in: 'query',
             schema: {
               type: 'string',
-              enum: ['beginner', 'builder', 'researcher', 'investor'],
+              enum: LEARNER_ROLES,
               default: 'beginner',
             },
           },

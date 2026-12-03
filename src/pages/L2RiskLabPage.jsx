@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
-  ArrowLeft,
   BadgeCheck,
   CheckCircle2,
   GitBranch,
@@ -15,9 +14,8 @@ import {
   ShieldAlert,
   Timer,
 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import LanguageSwitcher from '../components/LanguageSwitcher';
-import { buildSiteUrl } from '../config/siteConfig';
 import {
   AMOUNT_LARGE,
   AMOUNT_MEDIUM,
@@ -104,9 +102,6 @@ export default function L2RiskLabPage() {
   const { t } = useTranslation();
   const [form, setForm] = useState(DEFAULT_L2_RISK_FORM);
   const simulation = useMemo(() => buildL2RiskSimulation(form), [form]);
-  const canonicalUrl = buildSiteUrl(`/${lang}/labs/l2-risk`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/labs/l2-risk`);
 
   const updateForm = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -117,24 +112,12 @@ export default function L2RiskLabPage() {
       <SeoHead
         title={t('l2RiskLab.pageTitle')}
         description={t('l2RiskLab.pageDesc')}
-        url={canonicalUrl}
+        routePath="/labs/l2-risk"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
 
-      <div className="sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link
-            to={`/${lang}`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-fuchsia-500 dark:hover:text-fuchsia-300 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>{t('l2RiskLab.backHome')}</span>
-          </Link>
-          <LanguageSwitcher />
-        </div>
-      </div>
+      <PageHeader backTo={`/${lang}`} backLabel={t('l2RiskLab.backHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-7xl">
         <section className="mb-10">

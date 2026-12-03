@@ -1,77 +1,25 @@
 /**
- * Sitemap 生成脚本
- * 读取 courseData.js 提取所有路由，生成 sitemap.xml 到 dist/
- *
- * 用法: node scripts/generate-sitemap.mjs
- * 前置条件: dist/ 目录存在（在 vite build 之后运行）
+ * Sitemap 与 Robots 生成脚本
+ * 直接复用 src/config/routeManifest.js 与 COURSE_DATA 生成 dist/sitemap.xml 和 dist/robots.txt
  */
 
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { COURSE_DATA } from '../src/config/courseData.js';
+import { buildSitemapUrls } from '../src/config/routeManifest.js';
 import { buildSiteUrl, normalizeSiteBaseUrl } from '../src/config/siteConfig.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DIST_DIR = join(__dirname, '..', 'dist');
-const BASE_URL = normalizeSiteBaseUrl(process.env.SITE_BASE_URL || process.env.VITE_SITE_BASE_URL);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const DEFAULT_DIST_DIR = join(__dirname, '..', 'dist');
 
-// 支持的语言前缀
-const LANGS = ['zh', 'en'];
-
-// 每种语言下的静态页面路径
-const STATIC_PAGES = [
-  '',
-  '/dashboard',
-  '/badges',
-  '/articles',
-  '/support',
-  '/contributors',
-  '/glossary',
-  '/labs/wallet',
-  '/labs/siwe',
-  '/labs/account-abstraction',
-  '/labs/l2-risk',
-];
-
-/**
- * 从 courseData.js 源码中用正则提取模块 ID 和课程 ID
- * 复用与 prerender.mjs 相同的解析策略
- */
-function getLearnRoutes() {
-  const courseDataPath = join(__dirname, '..', 'src', 'config', 'courseData.js');
-  const content = readFileSync(courseDataPath, 'utf-8');
-
-  const routes = [];
-  let currentModuleId = null;
-
-  for (const line of content.split('\n')) {
-    // 匹配模块 ID，例如: id: 'module-1'
-    const moduleMatch = line.match(/id:\s*'(module-\d+)'/);
-    if (moduleMatch) {
-      currentModuleId = moduleMatch[1];
-    }
-
-    // 匹配课程 ID，例如: id: '1-1'
-    const lessonMatch = line.match(/id:\s*'(\d+-\d+)'/);
-    if (lessonMatch && currentModuleId) {
-      routes.push(`/learn/${currentModuleId}/${lessonMatch[1]}`);
-    }
-  }
-
-  return routes;
-}
-
-/**
- * 将 URL 列表转换为合法的 XML sitemap 字符串
- */
-function buildSitemapXml(urls) {
-  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
-
+export function buildSitemapXml(urls, lastmod = new Date().toISOString().slice(0, 10)) {
   const urlEntries = urls
     .map(
       (url) => `  <url>
     <loc>${url}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
   </url>`
     )
@@ -84,7 +32,7 @@ ${urlEntries}
 `;
 }
 
-function buildRobotsTxt(baseUrl) {
+export function buildRobotsTxt(baseUrl) {
   return `User-agent: *
 Allow: /
 
@@ -92,39 +40,27 @@ Sitemap: ${buildSiteUrl('/sitemap.xml', baseUrl)}
 `;
 }
 
-function generateSitemap() {
-  const learnRoutes = getLearnRoutes();
-  console.log(`[sitemap] Found ${learnRoutes.length} learn routes from courseData`);
+export function generateSitemap(options = {}) {
+  const distDir = options.distDir || DEFAULT_DIST_DIR;
+  const baseUrl = normalizeSiteBaseUrl(
+    options.baseUrl || process.env.SITE_BASE_URL || process.env.VITE_SITE_BASE_URL
+  );
+  const allUrls = buildSitemapUrls(options.courseData || COURSE_DATA, baseUrl);
 
-  const allUrls = [];
+  mkdirSync(distDir, { recursive: true });
 
-  for (const lang of LANGS) {
-    // 静态页面：/zh, /zh/dashboard, /zh/badges, …
-    for (const page of STATIC_PAGES) {
-      allUrls.push(buildSiteUrl(`/${lang}${page}`, BASE_URL));
-    }
+  const sitemapPath = join(distDir, 'sitemap.xml');
+  writeFileSync(sitemapPath, buildSitemapXml(allUrls, options.lastmod), 'utf-8');
 
-    // 课程详情页：/zh/learn/module-1/1-1, …
-    for (const route of learnRoutes) {
-      allUrls.push(buildSiteUrl(`/${lang}${route}`, BASE_URL));
-    }
-  }
+  const robotsPath = join(distDir, 'robots.txt');
+  writeFileSync(robotsPath, buildRobotsTxt(baseUrl), 'utf-8');
 
-  console.log(`[sitemap] Total URLs: ${allUrls.length}`);
-
-  // 确保 dist/ 存在
-  mkdirSync(DIST_DIR, { recursive: true });
-
-  const xml = buildSitemapXml(allUrls);
-  const outputPath = join(DIST_DIR, 'sitemap.xml');
-  writeFileSync(outputPath, xml, 'utf-8');
-
-  console.log(`[sitemap] Written to ${outputPath}`);
-
-  const robotsPath = join(DIST_DIR, 'robots.txt');
-  writeFileSync(robotsPath, buildRobotsTxt(BASE_URL), 'utf-8');
-
+  console.log(`[sitemap] Generated ${allUrls.length} URLs -> ${sitemapPath}`);
   console.log(`[robots] Written to ${robotsPath}`);
+
+  return { urls: allUrls, sitemapPath, robotsPath };
 }
 
-generateSitemap();
+if (process.argv[1] === __filename) {
+  generateSitemap();
+}

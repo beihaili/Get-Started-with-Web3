@@ -15,8 +15,8 @@ const ThankAuthorButton = () => {
   if (!primaryLink) return null;
 
   return (
-    <div className="mt-8 pt-8 border-t border-slate-700 flex flex-col items-center gap-3">
-      <p className="text-slate-400 text-sm">{t('thankAuthor.message')}</p>
+    <div className="mt-8 pt-8 border-t border-slate-200 dark:border-slate-700 flex flex-col items-center gap-3">
+      <p className="text-slate-500 dark:text-slate-400 text-sm">{t('thankAuthor.message')}</p>
       <a
         href={primaryLink.url}
         target="_blank"

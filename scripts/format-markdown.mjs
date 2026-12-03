@@ -1,19 +1,49 @@
 #!/usr/bin/env node
 
-import { promises as fs } from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import pangu from 'pangu';
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { pangu } from 'pangu';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
-// 格式化单个文件
-async function formatFile(filePath) {
+const PROTECTED_PATTERNS = [
+  /```[\s\S]*?```/g,
+  /~~~[\s\S]*?~~~/g,
+  /`[^`\n]+`/g,
+  /\]\([^)\n]+\)/g,
+  /<[^>]+>/g,
+];
+
+/**
+ * 在保护围栏代码块、行内代码、HTML 标签与 Markdown 链接目标的前提下执行盘古中英文间距格式化
+ */
+export function formatMarkdownContent(content) {
+  const placeholders = [];
+  let masked = String(content || '');
+
+  for (const pattern of PROTECTED_PATTERNS) {
+    masked = masked.replace(pattern, (match) => {
+      const token = `\uE000PANGU_PROTECTED_${placeholders.length}\uE001`;
+      placeholders.push(match);
+      return token;
+    });
+  }
+
+  let formatted = pangu.spacingText(masked);
+  placeholders.forEach((original, index) => {
+    formatted = formatted.replaceAll(`\uE000PANGU_PROTECTED_${index}\uE001`, original);
+  });
+
+  return formatted;
+}
+
+export async function formatFile(filePath) {
   try {
     const content = await fs.readFile(filePath, 'utf-8');
-    const formatted = pangu.spacing(content);
+    const formatted = formatMarkdownContent(content);
 
     if (content !== formatted) {
       await fs.writeFile(filePath, formatted, 'utf-8');
@@ -26,19 +56,17 @@ async function formatFile(filePath) {
   }
 }
 
-// 查找所有 markdown 文件
-async function findMarkdownFiles(dir, files = []) {
+export async function findMarkdownFiles(dir, files = []) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
 
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
 
     if (entry.isDirectory()) {
-      // 跳过这些目录
-      if (!['node_modules', '.git', 'dist', '_book', '.cache', 'public'].includes(entry.name)) {
+      if (!['node_modules', '.git', 'dist', '_book', '.cache', 'public', '.worktrees'].includes(entry.name)) {
         await findMarkdownFiles(fullPath, files);
       }
-    } else if (entry.name.match(/\.(md|MD)$/)) {
+    } else if (/\.(md|MD)$/.test(entry.name)) {
       files.push(fullPath);
     }
   }
@@ -46,16 +74,16 @@ async function findMarkdownFiles(dir, files = []) {
   return files;
 }
 
-// 主函数
-async function main() {
-  console.log('📝 开始格式化 Markdown 文件（中英文空格）...\n');
-  console.log('='.repeat(60) + '\n');
+export async function main(cliFiles = process.argv.slice(2)) {
+  const explicitFiles = cliFiles
+    .filter((arg) => !arg.startsWith('-'))
+    .map((file) => path.resolve(process.cwd(), file));
 
   try {
-    const zhDir = path.join(rootDir, 'zh');
-    const files = await findMarkdownFiles(zhDir);
-
-    console.log(`📋 找到 ${files.length} 个 Markdown 文件\n`);
+    const files =
+      explicitFiles.length > 0
+        ? explicitFiles
+        : await findMarkdownFiles(path.join(rootDir, 'zh'));
 
     let changedCount = 0;
     let errorCount = 0;
@@ -65,7 +93,7 @@ async function main() {
       const relativePath = path.relative(rootDir, result.path);
 
       if (result.error) {
-        console.log(`  ✗ ${relativePath}: ${result.error}`);
+        console.error(`  ✗ ${relativePath}: ${result.error}`);
         errorCount++;
       } else if (result.changed) {
         console.log(`  ✓ ${relativePath}`);
@@ -73,24 +101,21 @@ async function main() {
       }
     }
 
-    console.log('\n' + '='.repeat(60));
-    console.log(`\n✨ 格式化完成！`);
-    console.log(`  • 已处理: ${files.length} 个文件`);
-    console.log(`  • 已修改: ${changedCount} 个文件`);
-    console.log(`  • 无需修改: ${files.length - changedCount - errorCount} 个文件`);
-    if (errorCount > 0) {
-      console.log(`  • 错误: ${errorCount} 个文件`);
+    if (explicitFiles.length === 0) {
+      console.log(
+        `[format-markdown] Processed ${files.length} file(s), modified ${changedCount}, errors ${errorCount}`
+      );
     }
-    console.log('');
+
+    if (errorCount > 0) {
+      process.exitCode = 1;
+    }
   } catch (error) {
-    console.error('\n❌ 执行失败:', error.message);
-    process.exit(1);
+    console.error('[format-markdown] Failed:', error.message);
+    process.exitCode = 1;
   }
 }
 
-// 如果作为主模块运行
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === __filename) {
   main();
 }
-
-export { formatFile, findMarkdownFiles };

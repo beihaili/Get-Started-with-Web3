@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { COURSE_DATA } from '../courseData';
+import { COURSE_DATA, getCourseTitle } from '../courseData';
 
 describe('courseData', () => {
   it('should have 11 modules', () => {
@@ -60,6 +60,22 @@ describe('courseData', () => {
       id: '9-6',
       path: 'L2CrossChain/06_BridgeRiskSimulator',
       labUrl: '/labs/l2-risk',
+    });
+  });
+
+  it('provides non-empty bilingual titles for every module and lesson', () => {
+    COURSE_DATA.forEach((module) => {
+      expect(module.title.trim().length).toBeGreaterThan(0);
+      expect(module.titleEn.trim().length).toBeGreaterThan(0);
+      expect(getCourseTitle(module, 'zh')).toBe(module.title);
+      expect(getCourseTitle(module, 'en')).toBe(module.titleEn);
+
+      module.lessons.forEach((lesson) => {
+        expect(lesson.title.trim().length).toBeGreaterThan(0);
+        expect(lesson.titleEn.trim().length).toBeGreaterThan(0);
+        expect(getCourseTitle(lesson, 'zh')).toBe(lesson.title);
+        expect(getCourseTitle(lesson, 'en')).toBe(lesson.titleEn);
+      });
     });
   });
 });

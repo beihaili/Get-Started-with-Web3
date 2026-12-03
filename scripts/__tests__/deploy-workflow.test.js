@@ -29,4 +29,13 @@ describe('deploy workflow PR feedback', () => {
       'github.event.pull_request.head.repo.full_name == github.repository'
     );
   });
+
+  it('enforces lint, unit/contract tests, and AI entrypoint verification before building', async () => {
+    const workflow = await readFile(path.join(projectRoot, '.github/workflows/deploy.yml'), 'utf8');
+
+    expect(workflow).toContain('run: npm run lint');
+    expect(workflow).toContain('run: npm test');
+    expect(workflow).toContain('run: npm run ai:verify');
+    expect(workflow).toContain('run: npm run build');
+  });
 });

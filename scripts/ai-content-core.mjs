@@ -1,14 +1,21 @@
 import { readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { GLOSSARY_DATA } from '../src/config/glossaryData.js';
+import { GLOSSARY_DATA, getGlossaryCategoryLabel } from '../src/config/glossaryData.js';
 import {
   COURSE_DATA,
   GITHUB_BRANCH,
   GITHUB_REPO,
   GITHUB_USERNAME,
 } from '../src/config/courseData.js';
-import { buildSiteUrl, normalizeSiteBaseUrl } from '../src/config/siteConfig.js';
+import {
+  PUBLIC_REST_API_BASE_URL,
+  PUBLIC_REST_API_ORIGIN,
+  SUPPORTED_LANGUAGES,
+  buildGithubBlobUrl,
+  buildSiteUrl,
+  normalizeSiteBaseUrl,
+} from '../src/config/siteConfig.js';
 
 export const AI_SCHEMA_VERSION = '2026-05-09';
 export const AI_ARTIFACT_CONTRACT = {
@@ -43,11 +50,28 @@ export const AI_ARTIFACT_CONTRACT = {
     preferredFirstPath: 'manual sponsorship or GitHub Sponsors-supported access before x402 or Stripe',
   },
 };
-export const LANGUAGES = ['zh', 'en'];
+export const LANGUAGES = SUPPORTED_LANGUAGES;
+export const LEARNER_ROLES = ['beginner', 'builder', 'researcher', 'investor'];
+export const AI_QUERY_LIMITS = {
+  maxQueryLength: 120,
+  search: { default: 5, min: 1, max: 20 },
+  glossary: { default: 5, min: 1, max: 20 },
+  lessons: { default: 20, min: 1, max: 100 },
+  compose: { defaultLimit: 4, minLimit: 1, maxLimit: 8, defaultMaxChars: 4000, minChars: 500, maxChars: 12000 },
+};
 export const SITE_BASE_URL = normalizeSiteBaseUrl(
   process.env.SITE_BASE_URL || process.env.VITE_SITE_BASE_URL
 );
 export const GITHUB_BASE_URL = `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/blob/${GITHUB_BRANCH}`;
+export const REST_API_ORIGIN = PUBLIC_REST_API_ORIGIN;
+export const REST_API_METADATA = {
+  version: 'v1',
+  authentication: 'none',
+  readOnly: true,
+  baseUrl: PUBLIC_REST_API_BASE_URL,
+  openapiUrl: `${PUBLIC_REST_API_BASE_URL}/openapi.json`,
+  documentationUrl: buildGithubBlobUrl('docs/api.md'),
+};
 export const PUBLIC_AI_ENTRYPOINTS = {
   llmsTxt: buildSiteUrl('/llms.txt', SITE_BASE_URL),
   manifest: buildSiteUrl('/ai/manifest.json', SITE_BASE_URL),
@@ -147,6 +171,10 @@ const TOOL_CATALOG = [
   },
 ];
 
+export const LOCAL_MCP_TOOL_NAMES = TOOL_CATALOG.filter((tool) => tool.localMcp?.exposed).map(
+  (tool) => tool.name
+);
+
 const ROLE_PATHS = {
   beginner: ['module-1:1-1', 'module-1:1-2', 'module-1:1-3', 'module-1:1-6', 'module-2:2-1'],
   builder: [
@@ -184,6 +212,7 @@ export async function buildAiIndex(options = {}) {
     const indexedModule = {
       id: module.id,
       title: module.title,
+      titleEn: module.titleEn || null,
       lessonCount: module.lessons.length,
       lessons: [],
     };
@@ -205,8 +234,10 @@ export async function buildAiIndex(options = {}) {
             lang,
             moduleId: module.id,
             moduleTitle: module.title,
+            moduleTitleEn: module.titleEn || null,
             lessonId: lesson.id,
             title: lesson.title,
+            titleEn: lesson.titleEn || null,
             path: lesson.path,
             labUrl: lesson.labUrl || null,
             sourcePath: readme.relativePath,
@@ -222,6 +253,7 @@ export async function buildAiIndex(options = {}) {
       indexedModule.lessons.push({
         id: lesson.id,
         title: lesson.title,
+        titleEn: lesson.titleEn || null,
         path: lesson.path,
         labUrl: lesson.labUrl || null,
         availability,
@@ -255,7 +287,9 @@ export async function buildAiIndex(options = {}) {
       type: 'glossary',
       term: entry.term,
       definition: entry.definition,
+      definitionEn: entry.definitionEn || null,
       category: entry.category,
+      categoryEn: getGlossaryCategoryLabel(entry.category, 'en'),
       citation: {
         file: 'src/config/glossaryData.js',
         githubUrl: `${GITHUB_BASE_URL}/src/config/glossaryData.js`,
@@ -287,7 +321,9 @@ export function searchContent(index, options = {}) {
     .map((lesson) => {
       const haystack = [
         lesson.title,
+        lesson.titleEn || '',
         lesson.moduleTitle,
+        lesson.moduleTitleEn || '',
         lesson.path,
         lesson.excerpt,
         ...lesson.headings.map((heading) => heading.text),
@@ -299,7 +335,9 @@ export function searchContent(index, options = {}) {
         moduleId: lesson.moduleId,
         lessonId: lesson.lessonId,
         moduleTitle: lesson.moduleTitle,
+        moduleTitleEn: lesson.moduleTitleEn || null,
         title: lesson.title,
+        titleEn: lesson.titleEn || null,
         path: lesson.path,
         excerpt: lesson.excerpt,
         headings: lesson.headings.slice(0, 8),
@@ -312,7 +350,16 @@ export function searchContent(index, options = {}) {
     ? index.glossary
         .map((entry) => ({
           ...entry,
-          score: scoreText(query, `${entry.term}\n${entry.definition}\n${entry.category}`),
+          score: scoreText(
+            query,
+            [
+              entry.term,
+              entry.definition,
+              entry.definitionEn || '',
+              entry.category,
+              entry.categoryEn || '',
+            ].join('\n')
+          ),
         }))
         .filter((item) => item.score > 0)
     : [];
@@ -353,7 +400,15 @@ export function lookupGlossary(index, options = {}) {
       let score = 1;
       if (query) {
         const termScore = scoreText(query, entry.term);
-        const bodyScore = scoreText(query, `${entry.definition}\n${entry.category}`);
+        const bodyScore = scoreText(
+          query,
+          [
+            entry.definition,
+            entry.definitionEn || '',
+            entry.category,
+            entry.categoryEn || '',
+          ].join('\n')
+        );
         // 术语名命中应显著高于正文命中，避免“定义里提了一嘴”的条目挤掉术语本身。
         score = termScore ? termScore * 10 + bodyScore : bodyScore;
       }
@@ -380,7 +435,9 @@ export function getLearningPath(index, options = {}) {
       moduleId: lesson.moduleId,
       lessonId: lesson.lessonId,
       title: lesson.title,
+      titleEn: lesson.titleEn || null,
       moduleTitle: lesson.moduleTitle,
+      moduleTitleEn: lesson.moduleTitleEn || null,
       path: lesson.path,
       citation: lesson.citation,
     }));
@@ -388,7 +445,7 @@ export function getLearningPath(index, options = {}) {
   return {
     role,
     lang,
-    description: roleDescription(role),
+    description: roleDescription(role, lang),
     lessons,
   };
 }
@@ -405,9 +462,15 @@ export async function composeContext(index, options = {}) {
   let usedChars = 0;
 
   for (const result of search.results) {
+    const lessonDisplayTitle =
+      lang === 'en' && result.titleEn ? result.titleEn : result.title;
+    const moduleDisplayTitle =
+      lang === 'en' && result.moduleTitleEn ? result.moduleTitleEn : result.moduleTitle;
+    const glossaryDisplayBody =
+      lang === 'en' && result.definitionEn ? result.definitionEn : result.definition;
     const title =
-      result.type === 'lesson' ? `${result.moduleTitle} / ${result.title}` : result.term;
-    const body = result.type === 'lesson' ? result.excerpt : result.definition;
+      result.type === 'lesson' ? `${moduleDisplayTitle} / ${lessonDisplayTitle}` : result.term;
+    const body = result.type === 'lesson' ? result.excerpt : glossaryDisplayBody;
     const citation = result.citation;
     const block = `## ${title}\n${body}\nCitation: ${citation.file}`;
 
@@ -603,13 +666,26 @@ function clampNumber(value, fallback, min, max) {
   return Math.min(max, Math.max(min, Math.floor(number)));
 }
 
-function roleDescription(role) {
+function roleDescription(role, lang = 'zh') {
   const descriptions = {
-    beginner: '从钱包、交易和基础安全开始建立 Web3 操作直觉。',
-    builder:
-      '面向开发者，从身份、DApp、代币、区块浏览器、账户抽象和安全实践建立实战路径。',
-    researcher: '面向技术研究者，覆盖比特币底层、脚本、DeFi 风险、跨链和 DAO 治理。',
-    investor: '面向生态观察和投资研究，强调工具、DeFi、交易所和风险识别。',
+    zh: {
+      beginner: '从钱包、交易和基础安全开始建立 Web3 操作直觉。',
+      builder:
+        '面向开发者，从身份、DApp、代币、区块浏览器、账户抽象和安全实践建立实战路径。',
+      researcher: '面向技术研究者，覆盖比特币底层、脚本、DeFi 风险、跨链和 DAO 治理。',
+      investor: '面向生态观察和投资研究，强调工具、DeFi、交易所和风险识别。',
+    },
+    en: {
+      beginner:
+        'Build practical Web3 intuition starting from wallets, first transactions, and security basics.',
+      builder:
+        'Hands-on builder path covering Web3 identity, DApps, token deployment, block explorers, account abstraction, and smart contract security.',
+      researcher:
+        'Deep technical track across Bitcoin internals, Bitcoin Script, DeFi risk models, cross-chain bridges, and DAO governance.',
+      investor:
+        'Ecosystem and market research track focused on core tools, DeFi primitives, exchanges, and risk assessment.',
+    },
   };
-  return descriptions[role] || descriptions.beginner;
+  const localeMap = lang === 'en' ? descriptions.en : descriptions.zh;
+  return localeMap[role] || localeMap.beginner;
 }

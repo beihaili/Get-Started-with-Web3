@@ -6,6 +6,9 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import {
+  AI_QUERY_LIMITS,
+  LANGUAGES,
+  LEARNER_ROLES,
   composeContext,
   createManifest,
   getLearningPath,
@@ -75,8 +78,14 @@ export async function createWeb3McpServer() {
       description: 'Search lesson titles, headings, excerpts, and glossary definitions.',
       inputSchema: {
         query: z.string().min(1).describe('Search query, such as "Bitcoin RPC" or "智能合约安全".'),
-        lang: z.enum(['zh', 'en']).default('zh').describe('Preferred lesson language.'),
-        limit: z.number().int().min(1).max(20).default(5).describe('Maximum result count.'),
+        lang: z.enum(LANGUAGES).default('zh').describe('Preferred lesson language.'),
+        limit: z
+          .number()
+          .int()
+          .min(AI_QUERY_LIMITS.search.min)
+          .max(AI_QUERY_LIMITS.search.max)
+          .default(AI_QUERY_LIMITS.search.default)
+          .describe('Maximum result count.'),
         includeGlossary: z.boolean().default(true).describe('Whether to include glossary matches.'),
       },
       annotations: toolAnnotations(),
@@ -94,7 +103,7 @@ export async function createWeb3McpServer() {
       title: 'Read Web3 Lesson',
       description: 'Read a full lesson by lang plus moduleId/lessonId or content path.',
       inputSchema: {
-        lang: z.enum(['zh', 'en']).default('zh'),
+        lang: z.enum(LANGUAGES).default('zh'),
         moduleId: z.string().optional().describe('Course module id, for example module-4.'),
         lessonId: z.string().optional().describe('Lesson id inside the module, for example 4-2.'),
         path: z.string().optional().describe('Language-agnostic content path from courseData.js.'),
@@ -114,8 +123,8 @@ export async function createWeb3McpServer() {
       title: 'Get Learning Path',
       description: 'Return a role-based learning path for a Web3 learner.',
       inputSchema: {
-        role: z.enum(['beginner', 'builder', 'researcher', 'investor']).default('beginner'),
-        lang: z.enum(['zh', 'en']).default('zh'),
+        role: z.enum(LEARNER_ROLES).default('beginner'),
+        lang: z.enum(LANGUAGES).default('zh'),
       },
       annotations: toolAnnotations(),
       _meta: { x402: { enabled: false } },
@@ -133,7 +142,12 @@ export async function createWeb3McpServer() {
       description: 'Search concise glossary entries for Web3 concepts.',
       inputSchema: {
         query: z.string().optional().describe('Glossary term or concept to search.'),
-        limit: z.number().int().min(1).max(20).default(5),
+        limit: z
+          .number()
+          .int()
+          .min(AI_QUERY_LIMITS.glossary.min)
+          .max(AI_QUERY_LIMITS.glossary.max)
+          .default(AI_QUERY_LIMITS.glossary.default),
       },
       annotations: toolAnnotations(),
       _meta: { x402: { enabled: false } },
@@ -151,9 +165,19 @@ export async function createWeb3McpServer() {
       description: 'Build a bounded context pack with citations for a topic.',
       inputSchema: {
         topic: z.string().min(1),
-        lang: z.enum(['zh', 'en']).default('zh'),
-        limit: z.number().int().min(1).max(8).default(4),
-        maxChars: z.number().int().min(500).max(12000).default(4000),
+        lang: z.enum(LANGUAGES).default('zh'),
+        limit: z
+          .number()
+          .int()
+          .min(AI_QUERY_LIMITS.compose.minLimit)
+          .max(AI_QUERY_LIMITS.compose.maxLimit)
+          .default(AI_QUERY_LIMITS.compose.defaultLimit),
+        maxChars: z
+          .number()
+          .int()
+          .min(AI_QUERY_LIMITS.compose.minChars)
+          .max(AI_QUERY_LIMITS.compose.maxChars)
+          .default(AI_QUERY_LIMITS.compose.defaultMaxChars),
       },
       annotations: toolAnnotations(),
       _meta: { x402: { enabled: false } },
@@ -214,7 +238,7 @@ export async function createWeb3McpServer() {
       description: 'Teach a Web3 topic using repository citations.',
       argsSchema: {
         topic: z.string().describe('Topic to teach.'),
-        lang: z.enum(['zh', 'en']).default('zh'),
+        lang: z.enum(LANGUAGES).default('zh'),
       },
     },
     ({ topic, lang }) => ({
@@ -238,7 +262,7 @@ export async function createWeb3McpServer() {
       description: 'Turn a Web3 build goal into a study and implementation path.',
       argsSchema: {
         goal: z.string().describe('Project or learning goal.'),
-        lang: z.enum(['zh', 'en']).default('zh'),
+        lang: z.enum(LANGUAGES).default('zh'),
       },
     },
     ({ goal, lang }) => ({

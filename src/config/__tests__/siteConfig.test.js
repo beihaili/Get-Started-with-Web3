@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { buildSiteUrl, joinBasePath, normalizeBasePath, normalizeSiteBaseUrl } from '../siteConfig';
+import {
+  GITHUB_REPO_URL,
+  SITE_DISPLAY_HOST,
+  buildGithubBlobUrl,
+  buildGithubRawUrl,
+  buildLocalizedPath,
+  buildLocalizedSeoUrls,
+  buildSiteUrl,
+  detectBrowserLanguage,
+  getAlternateLanguage,
+  getHtmlLang,
+  getOgLocale,
+  joinBasePath,
+  normalizeBasePath,
+  normalizeLanguage,
+  normalizeSiteBaseUrl,
+  stripBasePath,
+} from '../siteConfig';
 
 describe('siteConfig', () => {
   it('normalizes custom site origins without trailing slashes', () => {
@@ -22,11 +39,40 @@ describe('siteConfig', () => {
       '/Get-Started-with-Web3/en/glossary'
     );
     expect(joinBasePath('/', '/en/glossary')).toBe('/en/glossary');
+    expect(stripBasePath('/Get-Started-with-Web3/zh/labs/siwe', '/')).toBe('/zh/labs/siwe');
   });
 
   it('defaults production URLs and paths to the bhbtc.xyz custom domain', () => {
     expect(normalizeSiteBaseUrl()).toBe('https://bhbtc.xyz');
     expect(normalizeBasePath()).toBe('/');
+    expect(SITE_DISPLAY_HOST).toBe('bhbtc.xyz');
     expect(buildSiteUrl('/ai/manifest.json')).toBe('https://bhbtc.xyz/ai/manifest.json');
+  });
+
+  it('normalizes language codes, HTML/OG locales, and localized SEO URLs consistently', () => {
+    expect(normalizeLanguage('zh-CN')).toBe('zh');
+    expect(normalizeLanguage('en-US')).toBe('en');
+    expect(normalizeLanguage('fr', 'en')).toBe('en');
+    expect(getAlternateLanguage('zh')).toBe('en');
+    expect(getHtmlLang('zh')).toBe('zh-CN');
+    expect(getOgLocale('zh')).toBe('zh_CN');
+    expect(detectBrowserLanguage({ language: 'zh-HK' })).toBe('zh');
+    expect(buildLocalizedPath('zh', '/labs/wallet')).toBe('/zh/labs/wallet');
+    expect(buildLocalizedSeoUrls('en', '/glossary', 'https://bhbtc.xyz')).toEqual({
+      lang: 'en',
+      alternateLang: 'zh',
+      canonicalUrl: 'https://bhbtc.xyz/en/glossary',
+      alternateUrl: 'https://bhbtc.xyz/zh/glossary',
+    });
+  });
+
+  it('derives GitHub repository, blob, and raw URLs from a single source', () => {
+    expect(GITHUB_REPO_URL).toBe('https://github.com/beihaili/Get-Started-with-Web3');
+    expect(buildGithubBlobUrl('/docs/api.md')).toBe(
+      'https://github.com/beihaili/Get-Started-with-Web3/blob/main/docs/api.md'
+    );
+    expect(buildGithubRawUrl('zh/README.md')).toBe(
+      'https://raw.githubusercontent.com/beihaili/Get-Started-with-Web3/main/zh/README.md'
+    );
   });
 });

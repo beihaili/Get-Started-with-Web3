@@ -5,6 +5,8 @@ beforeEach(() => {
   useContentStore.setState({
     contentCache: {},
     pendingFetches: {},
+    imageMetadataByBasePath: {},
+    pendingImageMetadataFetches: {},
     contentLoading: false,
     fetchError: null,
   });
@@ -175,5 +177,23 @@ describe('clearCache', () => {
 
     useContentStore.getState().clearCache();
     expect(useContentStore.getState().getCacheSize()).toBe(0);
+  });
+});
+
+describe('fetchImageMetadata', () => {
+  it('caches image-metadata.json across repeated calls for the same basePath', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ 'zh/demo/img.png': { width: 800, height: 600 } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    const first = await useContentStore.getState().fetchImageMetadata();
+    const second = await useContentStore.getState().fetchImageMetadata();
+
+    expect(first).toEqual({ 'zh/demo/img.png': { width: 800, height: 600 } });
+    expect(second).toEqual(first);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });

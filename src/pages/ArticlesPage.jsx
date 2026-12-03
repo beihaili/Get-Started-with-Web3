@@ -1,11 +1,9 @@
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { BookOpen, ArrowLeft, ExternalLink } from 'lucide-react';
-import { COURSE_DATA } from '../config/courseData';
+import { BookOpen, ExternalLink } from 'lucide-react';
+import { COURSE_DATA, getCourseTitle, getTotalLessonCount } from '../config/courseData';
+import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import LanguageSwitcher from '../components/LanguageSwitcher';
-import { buildSiteUrl } from '../config/siteConfig';
 
 /**
  * SEO-friendly articles index page.
@@ -16,36 +14,19 @@ const ArticlesPage = () => {
   const { lang } = useParams();
   const { t } = useTranslation();
 
-  const totalLessons = COURSE_DATA.reduce((sum, mod) => sum + mod.lessons.length, 0);
-
-  const canonicalUrl = buildSiteUrl(`/${lang}/articles`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/articles`);
+  const totalLessons = getTotalLessonCount();
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <SeoHead
         title={t('articles.pageTitle')}
         description={t('articles.pageDesc')}
-        url={canonicalUrl}
+        routePath="/articles"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
 
-      {/* Top nav bar */}
-      <div className="sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link
-            to={`/${lang}`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-cyan-400 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>{t('nav.backToHome')}</span>
-          </Link>
-          <LanguageSwitcher />
-        </div>
-      </div>
+      <PageHeader backTo={`/${lang}`} backLabel={t('nav.backToHome')} />
 
       <div className="container mx-auto px-4 py-12 max-w-5xl">
         {/* Page header */}
@@ -80,7 +61,7 @@ const ArticlesPage = () => {
                       id={`module-${module.id}`}
                       className={`text-xl font-bold bg-gradient-to-r ${module.color} bg-clip-text text-transparent`}
                     >
-                      {module.title}
+                      {getCourseTitle(module, lang)}
                     </h2>
                     <p className="text-slate-500 text-sm">
                       {t('articles.moduleCount', { count: module.lessons.length })}
@@ -107,7 +88,7 @@ const ArticlesPage = () => {
                         </span>
                         <div className="flex-1 min-w-0">
                           <span className="text-slate-700 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white text-sm font-medium leading-snug line-clamp-2 transition-colors">
-                            {lesson.title}
+                            {getCourseTitle(lesson, lang)}
                           </span>
                         </div>
                         <ExternalLink className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-400 flex-shrink-0 mt-1 transition-colors" />

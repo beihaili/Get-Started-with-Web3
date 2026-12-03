@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Wallet, Loader2 } from 'lucide-react';
-import { styles } from '../../config/styles.js';
+
+const GLASS_CARD_CLASS =
+  'bg-white/70 dark:bg-slate-900/60 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/50 shadow-xl transition-all duration-500 hover:scale-[1.02] hover:border-cyan-500/40';
 
 const WalletSimulatorInner = () => {
   const [step, setStep] = useState(0);
@@ -10,12 +12,12 @@ const WalletSimulatorInner = () => {
   };
 
   return (
-    <div className={`${styles.glassCard} p-6 rounded-2xl relative overflow-hidden group`}>
+    <div className={`${GLASS_CARD_CLASS} p-6 rounded-2xl relative overflow-hidden group`}>
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-bold text-white flex items-center gap-2">
-          <Wallet className="w-4 h-4 text-cyan-400" /> 钱包模拟器
+        <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Wallet className="w-4 h-4 text-cyan-500 dark:text-cyan-400" /> 钱包模拟器
         </h3>
-        <span className="text-xs font-mono text-slate-500 border border-slate-700 px-2 rounded">
+        <span className="text-xs font-mono text-slate-500 border border-slate-300 dark:border-slate-700 px-2 rounded">
           Interactive
         </span>
       </div>
@@ -54,14 +56,14 @@ const WalletSimulatorInner = () => {
             </div>
             <button
               onClick={() => setStep(0)}
-              className="text-[10px] text-slate-500 hover:text-white underline w-full text-center"
+              className="text-[10px] text-slate-400 hover:text-white underline w-full text-center"
             >
               Disconnect
             </button>
           </div>
         )}
       </div>
-      <p className="text-xs text-slate-400 mt-4">
+      <p className="text-xs text-slate-500 dark:text-slate-400 mt-4">
         体验 DApp 如何请求用户授权。你的私钥永远不会离开你的设备。
       </p>
     </div>

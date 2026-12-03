@@ -1,9 +1,13 @@
 import enCommon from './locales/en/common.json';
+import enError from './locales/en/error.json';
 import enNav from './locales/en/nav.json';
 import zhCommon from './locales/zh/common.json';
+import zhError from './locales/zh/error.json';
 import zhNav from './locales/zh/nav.json';
+import { resolveRouteI18nSections } from '../config/routeManifest.js';
+import { normalizeLanguage } from '../config/siteConfig.js';
 
-export const EAGER_I18N_SECTIONS = ['common', 'nav'];
+export const EAGER_I18N_SECTIONS = ['common', 'nav', 'error'];
 
 export const I18N_SECTIONS = [
   'common',
@@ -31,34 +35,37 @@ export const I18N_SECTIONS = [
   'l2RiskLab',
 ];
 
-export const eagerI18nResources = {
+const eagerI18nResources = {
   en: {
     translation: {
       common: enCommon,
       nav: enNav,
+      error: enError,
     },
   },
   zh: {
     translation: {
       common: zhCommon,
       nav: zhNav,
+      error: zhError,
     },
   },
 };
 
 export function getEagerI18nResources() {
-  return JSON.parse(JSON.stringify(eagerI18nResources));
+  return structuredClone(eagerI18nResources);
 }
 
 const localeSectionLoaders = import.meta.glob([
   './locales/*/*.json',
   '!./locales/*/common.json',
   '!./locales/*/nav.json',
+  '!./locales/*/error.json',
 ]);
 const pendingSectionLoads = new Map();
 
 export function normalizeI18nLanguage(language) {
-  return language?.split('-')[0] === 'zh' ? 'zh' : 'en';
+  return normalizeLanguage(language, 'en');
 }
 
 function hasSection(i18n, language, section) {
@@ -112,57 +119,5 @@ export async function loadI18nSections(i18n, sections, language) {
 }
 
 export function getRouteI18nSections(pathname) {
-  const normalizedPath = pathname.replace(/^\/Get-Started-with-Web3(?=\/|$)/, '');
-  const [, maybeLang, route] = normalizedPath.split('/');
-  const langAwareRoute = ['en', 'zh'].includes(maybeLang) ? route : maybeLang;
-
-  if (!langAwareRoute) {
-    return ['landing', 'support', 'donation', 'sponsor'];
-  }
-
-  if (langAwareRoute === 'dashboard') {
-    return ['dashboard'];
-  }
-
-  if (langAwareRoute === 'learn') {
-    return ['reader', 'markdown', 'quiz', 'ai', 'thankAuthor', 'share', 'sponsor'];
-  }
-
-  if (langAwareRoute === 'badges') {
-    return ['badges', 'share'];
-  }
-
-  if (langAwareRoute === 'articles') {
-    return ['articles'];
-  }
-
-  if (langAwareRoute === 'support') {
-    return ['support', 'donation'];
-  }
-
-  if (langAwareRoute === 'contributors') {
-    return ['contributors', 'support'];
-  }
-
-  if (langAwareRoute === 'glossary') {
-    return ['glossary'];
-  }
-
-  if (langAwareRoute === 'labs' && normalizedPath.includes('/labs/account-abstraction')) {
-    return ['accountAbstractionLab'];
-  }
-
-  if (langAwareRoute === 'labs' && normalizedPath.includes('/labs/l2-risk')) {
-    return ['l2RiskLab'];
-  }
-
-  if (langAwareRoute === 'labs' && normalizedPath.includes('/labs/siwe')) {
-    return ['siweLab'];
-  }
-
-  if (langAwareRoute === 'labs') {
-    return ['walletLab'];
-  }
-
-  return [];
+  return resolveRouteI18nSections(pathname);
 }
