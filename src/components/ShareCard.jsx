@@ -1,10 +1,9 @@
 import { useRef, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, X, Share2 } from 'lucide-react';
-import html2canvas from 'html2canvas';
 import { useUserStore } from '../store/useUserStore';
-import { ACHIEVEMENT_BADGES } from '../features/badges';
-import { buildSiteUrl } from '../config/siteConfig';
+import { getTotalBadgeCount, resolveEarnedBadges } from '../features/badges';
+import { SITE_DISPLAY_HOST, buildSiteUrl } from '../config/siteConfig';
 
 const ShareCard = ({ onClose }) => {
   const { t } = useTranslation();
@@ -12,23 +11,15 @@ const ShareCard = ({ onClose }) => {
   const [generating, setGenerating] = useState(false);
   const { earnedBadges, totalExperience, userTitle, studyStreak } = useUserStore();
 
-  const earnedBadgeList = Object.entries(earnedBadges)
-    .map(([, data]) => {
-      const badge = Object.values(ACHIEVEMENT_BADGES).find(
-        (b) => b.id === data.moduleId || ACHIEVEMENT_BADGES[data.moduleId]?.id === b.id
-      );
-      // Also try matching by the key directly
-      return badge || ACHIEVEMENT_BADGES[data.moduleId];
-    })
-    .filter(Boolean);
-
-  const totalBadges = Object.keys(ACHIEVEMENT_BADGES).length;
+  const earnedBadgeList = resolveEarnedBadges(earnedBadges);
+  const totalBadges = getTotalBadgeCount();
   const earnedCount = Object.keys(earnedBadges).length;
 
   const handleDownload = useCallback(async () => {
     if (!cardRef.current) return;
     setGenerating(true);
     try {
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(cardRef.current, {
         backgroundColor: '#0f172a',
         scale: 2,
@@ -146,9 +137,7 @@ const ShareCard = ({ onClose }) => {
 
             {/* Footer */}
             <div className="flex items-center justify-between pt-4 border-t border-slate-800">
-              <span className="text-xs text-slate-500">
-                beihaili.github.io/Get-Started-with-Web3
-              </span>
+              <span className="text-xs text-slate-500">{SITE_DISPLAY_HOST}</span>
               <span className="text-xs text-slate-500">
                 {new Date().toLocaleDateString('zh-CN')}
               </span>

@@ -10,7 +10,7 @@ import { useAppStore } from '../../store/useAppStore';
  */
 const AiTutor = ({ lessonContext = '' }) => {
   const { t } = useTranslation();
-  const { geminiApiKey } = useAppStore();
+  const geminiApiKey = useAppStore((s) => s.geminiApiKey);
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
@@ -32,7 +32,9 @@ const AiTutor = ({ lessonContext = '' }) => {
       const prompt = t('ai.promptTemplate', { question: inputValue, context: contextSlice });
       const systemInstruction = t('ai.systemInstruction');
 
-      const response = await callGemini(prompt, systemInstruction);
+      const response = await callGemini(prompt, systemInstruction, false, {
+        apiKey: geminiApiKey,
+      });
 
       const assistantMessage = { role: 'assistant', content: response };
       setMessages((prev) => [...prev, assistantMessage]);

@@ -1,10 +1,11 @@
-import { useState, useCallback, useMemo, memo } from 'react';
+import { useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import { ExternalLink, ChevronRight, Copy, Check } from 'lucide-react';
 import { GasFeeCalculator, MerkleTreeBuilder } from '../../../components/interactive';
+import { useClipboard } from '../../../hooks/useClipboard';
 
 /**
  * Markdown 渲染器组件
@@ -13,22 +14,16 @@ import { GasFeeCalculator, MerkleTreeBuilder } from '../../../components/interac
 
 const CopyButton = ({ text }) => {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }, [text]);
+  const { copied, copy } = useClipboard();
 
   return (
     <button
-      onClick={handleCopy}
+      onClick={() => copy(text)}
       aria-label={t('markdown.copyCode')}
       className="absolute top-3 right-3 p-1.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-white transition-colors opacity-0 group-hover:opacity-100"
       title={t('markdown.copyCodeTitle')}
     >
-      {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+      {copied === text ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
     </button>
   );
 };

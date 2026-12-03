@@ -1,14 +1,12 @@
 import { create } from 'zustand';
-import { APP_BASE_PATH } from '../config/siteConfig';
+import { APP_BASE_PATH, buildGithubRawUrl } from '../config/siteConfig';
 
 /**
- * 内容管理状态
- * 管理课程内容加载、缓存、当前学习状态等
- *
- * fetchLessonContent(lang, lessonPath) now takes a language prefix
- * so the same lessonPath can resolve to different language versions.
+ * 课程内容与图片尺寸元数据会话缓存
+ * 注意：当前选中的模块/课时以路由参数（/:lang/learn/:moduleId/:lessonId）为唯一事实源。
  */
 const MAX_CACHE_ENTRIES = 50;
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const looksLikeHtmlDocument = (content) => {
   const normalized = content.trimStart().toLowerCase();
@@ -18,20 +16,20 @@ const looksLikeHtmlDocument = (content) => {
 const getLessonContentUrls = (basePath, lang, lessonPath) => [
   `${basePath}content/${lang}/${lessonPath}/README.md`,
   `${basePath}content/${lang}/${lessonPath}/README.MD`,
-  `https://raw.githubusercontent.com/beihaili/Get-Started-with-Web3/main/${lang}/${lessonPath}/README.md`,
-  `https://raw.githubusercontent.com/beihaili/Get-Started-with-Web3/main/${lang}/${lessonPath}/README.MD`,
+  buildGithubRawUrl(`${lang}/${lessonPath}/README.md`),
+  buildGithubRawUrl(`${lang}/${lessonPath}/README.MD`),
 ];
 
 export const useContentStore = create((set, get) => ({
-  // 当前选中的模块和课程
-  activeModule: null,
-  activeLesson: null,
-
   // 课程内容缓存 { cacheKey: { content, timestamp } }
   contentCache: {},
 
-  // 正在进行的请求 { cacheKey: Promise }
+  // 正在进行的课程请求 { cacheKey: Promise }
   pendingFetches: {},
+
+  // 图片宽高元数据缓存（按 basePath 缓存，避免每次切课重复请求）
+  imageMetadataByBasePath: {},
+  pendingImageMetadataFetches: {},
 
   // 加载状态
   contentLoading: false,
@@ -40,34 +38,14 @@ export const useContentStore = create((set, get) => ({
   // 基础路径配置
   basePath: APP_BASE_PATH,
 
-  // Actions - 导航
-  setActiveModule: (moduleId) =>
-    set({
-      activeModule: moduleId,
-    }),
-
-  setActiveLesson: (moduleId, lessonId) =>
-    set({
-      activeModule: moduleId,
-      activeLesson: lessonId,
-    }),
-
-  clearActiveLesson: () =>
-    set({
-      activeLesson: null,
-    }),
-
-  // Actions - 内容加载（带去重和缓存上限）
   fetchLessonContent: async (lang, lessonPath) => {
     const cacheKey = `${lang}/${lessonPath}`;
     const { contentCache, pendingFetches } = get();
 
-    // 检查缓存
     if (contentCache[cacheKey]) {
       return contentCache[cacheKey].content;
     }
 
-    // 去重：如果同一路径已经在请求中，等待现有请求
     if (pendingFetches[cacheKey]) {
       return pendingFetches[cacheKey];
     }
@@ -100,11 +78,9 @@ export const useContentStore = create((set, get) => ({
           throw new Error(`Failed to fetch content: ${lastStatus}`);
         }
 
-        // 缓存内容（带上限淘汰）
         const currentCache = { ...get().contentCache };
         const keys = Object.keys(currentCache);
         if (keys.length >= MAX_CACHE_ENTRIES) {
-          // 删除最旧的条目
           const oldest = keys.reduce((a, b) =>
             currentCache[a].timestamp < currentCache[b].timestamp ? a : b
           );
@@ -126,14 +102,12 @@ export const useContentStore = create((set, get) => ({
         });
         throw error;
       } finally {
-        // 清理 pending
         const pending = { ...get().pendingFetches };
         delete pending[cacheKey];
         set({ pendingFetches: pending });
       }
     })();
 
-    // 注册 pending
     set({
       pendingFetches: { ...get().pendingFetches, [cacheKey]: fetchPromise },
     });
@@ -141,38 +115,69 @@ export const useContentStore = create((set, get) => ({
     return fetchPromise;
   },
 
-  // Actions - 缓存管理
+  fetchImageMetadata: async () => {
+    const basePath = get().basePath;
+    const cached = get().imageMetadataByBasePath[basePath];
+    if (cached) {
+      return cached;
+    }
+
+    const pending = get().pendingImageMetadataFetches[basePath];
+    if (pending) {
+      return pending;
+    }
+
+    const metadataPromise = (async () => {
+      try {
+        const response = await fetch(`${basePath}content/image-metadata.json`);
+        const metadata = response.ok ? await response.json() : {};
+        set((state) => ({
+          imageMetadataByBasePath: {
+            ...state.imageMetadataByBasePath,
+            [basePath]: metadata,
+          },
+        }));
+        return metadata;
+      } catch (error) {
+        console.warn('Failed to load image metadata:', error);
+        return {};
+      } finally {
+        const nextPending = { ...get().pendingImageMetadataFetches };
+        delete nextPending[basePath];
+        set({ pendingImageMetadataFetches: nextPending });
+      }
+    })();
+
+    set((state) => ({
+      pendingImageMetadataFetches: {
+        ...state.pendingImageMetadataFetches,
+        [basePath]: metadataPromise,
+      },
+    }));
+
+    return metadataPromise;
+  },
+
   clearCache: () =>
     set({
       contentCache: {},
+      imageMetadataByBasePath: {},
     }),
 
-  getCachedContent: (lessonPath) => {
-    const { contentCache } = get();
-    return contentCache[lessonPath];
-  },
+  getCachedContent: (lessonPath) => get().contentCache[lessonPath],
 
   removeCachedContent: (lessonPath) => {
-    const { contentCache } = get();
-    const newCache = { ...contentCache };
+    const newCache = { ...get().contentCache };
     delete newCache[lessonPath];
     set({ contentCache: newCache });
   },
 
-  // 获取缓存大小（条目数）
-  getCacheSize: () => {
-    const { contentCache } = get();
-    return Object.keys(contentCache).length;
-  },
+  getCacheSize: () => Object.keys(get().contentCache).length,
 
-  // 清理旧缓存（超过7天）
   cleanOldCache: () => {
-    const { contentCache } = get();
     const now = Date.now();
-    const sevenDays = 7 * 24 * 60 * 60 * 1000;
-
-    const newCache = Object.entries(contentCache).reduce((acc, [key, value]) => {
-      if (now - value.timestamp < sevenDays) {
+    const newCache = Object.entries(get().contentCache).reduce((acc, [key, value]) => {
+      if (now - value.timestamp < SEVEN_DAYS_MS) {
         acc[key] = value;
       }
       return acc;

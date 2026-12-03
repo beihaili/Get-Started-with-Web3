@@ -1,13 +1,29 @@
-const PROGRESS_FIELDS = {
+export const DEFAULT_USER_TITLE = '新手探索者';
+
+export const USER_TITLE_TIERS = [
+  { minExperience: 10000, title: 'Web3 大师' },
+  { minExperience: 5000, title: 'Web3 专家' },
+  { minExperience: 2000, title: 'Web3 进阶者' },
+  { minExperience: 500, title: 'Web3 学徒' },
+];
+
+export const INITIAL_PROGRESS_STATE = {
   progress: {},
   earnedBadges: {},
   totalExperience: 0,
-  userTitle: '新手探索者',
+  userTitle: DEFAULT_USER_TITLE,
   studyStreak: 0,
   lastStudyDate: null,
   quizScores: {},
   firstActivityTimestamp: null,
 };
+
+export const PROGRESS_FIELD_NAMES = Object.keys(INITIAL_PROGRESS_STATE);
+
+export function getUserTitleForExperience(totalExperience = 0) {
+  const matched = USER_TITLE_TIERS.find((tier) => totalExperience >= tier.minExperience);
+  return matched ? matched.title : DEFAULT_USER_TITLE;
+}
 
 export class ProgressImportError extends Error {
   constructor(code, message = code) {
@@ -98,7 +114,7 @@ export function normalizeProgressData(data = {}) {
     progress: pickObject(data.progress),
     earnedBadges: pickObject(data.earnedBadges),
     totalExperience: pickNumber(data.totalExperience),
-    userTitle: pickString(data.userTitle, PROGRESS_FIELDS.userTitle),
+    userTitle: pickString(data.userTitle, DEFAULT_USER_TITLE),
     studyStreak: pickNumber(data.studyStreak),
     lastStudyDate: pickString(data.lastStudyDate, null),
     quizScores: pickObject(data.quizScores),

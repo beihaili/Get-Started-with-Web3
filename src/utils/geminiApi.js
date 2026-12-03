@@ -1,35 +1,27 @@
 /**
- * Gemini API工具函数
+ * Gemini API 纯客户端封装（无本地存储隐式耦合）
  */
 
-const STORAGE_KEY = 'web3-app-store';
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash-preview-09-2025';
 
-/**
- * 从持久化存储获取 Gemini API Key
- * 兼容 Zustand persist 的存储格式
- */
-function getApiKey() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      return parsed?.state?.geminiApiKey || '';
-    }
-  } catch {
-    // fallback
-  }
-  return '';
+function resolveApiKey(explicitApiKey) {
+  const candidate =
+    explicitApiKey ||
+    (typeof import.meta !== 'undefined' ? import.meta.env?.VITE_GEMINI_API_KEY : '') ||
+    '';
+  return String(candidate).trim();
 }
 
 /**
- * 安全的 Gemini API 调用
+ * 调用 Gemini 生成内容
  * @param {string} prompt - 用户提示
  * @param {string} systemInstruction - 系统指令
- * @param {boolean} jsonMode - 是否返回JSON格式
- * @returns {Promise<string>} API响应
+ * @param {boolean} jsonMode - 是否返回 JSON 格式
+ * @param {{ apiKey?: string }} options - 显式传入的 API Key
+ * @returns {Promise<string>}
  */
-export async function callGemini(prompt, systemInstruction = '', jsonMode = false) {
-  const apiKey = getApiKey();
+export async function callGemini(prompt, systemInstruction = '', jsonMode = false, options = {}) {
+  const apiKey = resolveApiKey(options.apiKey);
 
   if (!apiKey) {
     throw new Error('请先配置您的 Gemini API Key');
@@ -45,7 +37,7 @@ export async function callGemini(prompt, systemInstruction = '', jsonMode = fals
     };
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_GEMINI_MODEL}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -64,10 +56,7 @@ export async function callGemini(prompt, systemInstruction = '', jsonMode = fals
   }
 }
 
-/**
- * 测试API Key是否有效
- */
-export async function testApiKey() {
-  await callGemini("Say 'Hello, Web3 Builder!' in one sentence.", '', false);
+export async function testApiKey(apiKey) {
+  await callGemini("Say 'Hello, Web3 Builder!' in one sentence.", '', false, { apiKey });
   return true;
 }

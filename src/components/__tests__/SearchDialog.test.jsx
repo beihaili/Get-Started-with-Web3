@@ -38,9 +38,7 @@ describe('SearchDialog analytics', () => {
     useSearchStore.setState({
       isSearchOpen: true,
       searchQuery: '',
-      searchResults: [],
       searchHistory: [],
-      selectedResultIndex: 0,
     });
     await prepareSearchTranslations();
   });

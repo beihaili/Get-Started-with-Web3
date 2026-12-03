@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useUserStore } from '../useUserStore';
+import { PLATFORM_LAUNCH_DATE } from '../../features/badges/badgeData';
 
 // Reset store state before each test
 beforeEach(() => {
@@ -242,8 +243,6 @@ describe('checkModuleBadges', () => {
 
 describe('checkSpecialBadges', () => {
   it('awards early-adopter badge if first activity is within launch week', () => {
-    // Set firstActivityTimestamp to platform launch date + 1 day
-    const { PLATFORM_LAUNCH_DATE } = require('../../features/badges/badgeData');
     useUserStore.setState({
       firstActivityTimestamp: PLATFORM_LAUNCH_DATE + 1000,
     });
@@ -255,7 +254,6 @@ describe('checkSpecialBadges', () => {
   });
 
   it('does not award early-adopter badge if first activity is after launch week', () => {
-    const { PLATFORM_LAUNCH_DATE } = require('../../features/badges/badgeData');
     useUserStore.setState({
       firstActivityTimestamp: PLATFORM_LAUNCH_DATE + 8 * 24 * 60 * 60 * 1000,
     });
