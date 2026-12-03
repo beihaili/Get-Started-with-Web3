@@ -1,11 +1,23 @@
-<!DOCTYPE html><html lang="en" class="dark"><head>
+<!DOCTYPE html><html lang="en"><head>
     <meta charset="UTF-8">
     <script>
-      // Sync theme from localStorage before first paint to prevent FOUC
+      // Sync theme from localStorage or OS preference before first paint to prevent FOUC
       try {
         const stored = JSON.parse(localStorage.getItem('web3-theme-store'));
-        if (!stored || stored.state.theme === 'dark') {
+        const hasUserPreference =
+          stored &&
+          stored.state &&
+          (stored.state.hasUserPreference === true ||
+            (stored.state.hasUserPreference === undefined &&
+              (stored.state.theme === 'dark' || stored.state.theme === 'light')));
+        const prefersLight =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: light)').matches;
+        const theme = hasUserPreference ? stored.state.theme : prefersLight ? 'light' : 'dark';
+        if (theme === 'dark') {
           document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
         }
       } catch (e) {
         document.documentElement.classList.add('dark');
@@ -62,16 +74,16 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="/logo.png">
-    <script type="module" crossorigin="" src="/assets/index-BT7pxcKE.js"></script>
+    <script type="module" crossorigin="" src="/assets/index-Kdcy_fxR.js"></script>
     <link rel="modulepreload" crossorigin="" href="/assets/rolldown-runtime-DwynqlJ6.js">
     <link rel="modulepreload" crossorigin="" href="/assets/markdown-B5RCs2cW.js">
-    <link rel="modulepreload" crossorigin="" href="/assets/react-vendor-BT48a1E0.js">
+    <link rel="modulepreload" crossorigin="" href="/assets/react-vendor-DsQ1xWbm.js">
     <link rel="modulepreload" crossorigin="" href="/assets/i18n-XLI0VNRu.js">
-    <link rel="modulepreload" crossorigin="" href="/assets/ui-B7SHXU6j.js">
-    <link rel="modulepreload" crossorigin="" href="/assets/store-Buh0axnf.js">
-    <link rel="modulepreload" crossorigin="" href="/assets/useThemeStore-Cf0CSnY_.js">
-    <link rel="stylesheet" crossorigin="" href="/assets/index-BoP1-Ygp.css">
-  <link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/LandingPage-B00fm4WR.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/SeoHead-D8ZzbJzs.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/useUserStore-xleGUV8J.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/interactive-fB7rC5fc.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/useClipboard-CvBM0uFN.js"><link rel="alternate" hreflang="zh" href="https://bhbtc.xyz/zh/badges"><script type="application/ld+json" data-seo-head="true">{"@context":"https://schema.org","@type":"WebPage","name":"Badge Collection | Web3 Starter","description":"Web3 learning platform badge collection, view earned learning achievement badges","url":"https://bhbtc.xyz/en/badges","inLanguage":"en"}</script><script type="application/ld+json" data-platform-ld="true">{"@context":"https://schema.org","@type":"WebSite","name":"Get Started with Web3","url":"https://bhbtc.xyz/","publisher":{"@type":"Organization","name":"Get Started with Web3","url":"https://github.com/beihaili/Get-Started-with-Web3"}}</script><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/BadgeCollectionPage-Do6PMlbL.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/PageHeader-De4BbCsO.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/ShareCard-BFJ0G4AW.js"></head>
+    <link rel="modulepreload" crossorigin="" href="/assets/ui-DWb8maFp.js">
+    <link rel="modulepreload" crossorigin="" href="/assets/store-2ZQUCvIO.js">
+    <link rel="modulepreload" crossorigin="" href="/assets/useThemeStore-DFlkdRo8.js">
+    <link rel="stylesheet" crossorigin="" href="/assets/index-CeNcmNGD.css">
+  <link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/LandingPage-Bm_owwpT.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/SeoHead-CdyWhO7U.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/useClipboard-Vmcz2c39.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/useUserStore-Ceo5vCVG.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/interactive-B9TuT3cf.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/walletProviders-BSs-3CEw.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/sponsorData-COpgi_ox.js"><link rel="alternate" hreflang="zh" href="https://bhbtc.xyz/zh/badges"><script type="application/ld+json" data-seo-head="true">{"@context":"https://schema.org","@type":"WebPage","name":"Badge Collection | Web3 Starter","description":"Web3 learning platform badge collection, view earned learning achievement badges","url":"https://bhbtc.xyz/en/badges","inLanguage":"en"}</script><script type="application/ld+json" data-platform-ld="true">{"@context":"https://schema.org","@type":"WebSite","name":"Get Started with Web3","url":"https://bhbtc.xyz/","publisher":{"@type":"Organization","name":"Get Started with Web3","url":"https://github.com/beihaili/Get-Started-with-Web3"}}</script><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/BadgeCollectionPage-jUDYXsqN.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/PageHeader-DZkX79aX.js"><link rel="modulepreload" as="script" crossorigin="" href="http://localhost:4173/assets/ShareCard-DmATh_tv.js"></head>
   <body>
     <!-- SPA路由恢复脚本 -->
     <script>
@@ -84,7 +96,315 @@
       })();
     </script>
 
-    <div id="root"><div class="app"><div class="min-h-screen bg-slate-50 dark:bg-slate-950"><header class="sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md"><div class="container mx-auto px-4 py-3.5 flex items-center justify-between gap-4"><a class="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-cyan-500 dark:hover:text-cyan-300 transition-colors text-sm sm:text-base" href="/en/dashboard" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg><span>Back to Dashboard</span></a><div class="flex items-center gap-3"><div class="hidden sm:flex items-center gap-4"><div class="text-right"><div class="text-xs text-slate-500 dark:text-slate-400">Title</div><div class="text-sm font-bold text-cyan-500 dark:text-cyan-400">新手探索者</div></div><div class="text-right"><div class="text-xs text-slate-500 dark:text-slate-400">Experience</div><div class="text-sm font-bold text-purple-500 dark:text-purple-400">0 XP</div></div></div><button aria-label="Switch to light mode" class="p-2 rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun w-5 h-5" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg></button><div role="group" aria-label="Language" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700/70 bg-white/80 dark:bg-slate-900/40 p-1 text-sm text-slate-600 dark:text-slate-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-globe h-4 w-4" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg><button type="button" aria-label="English" aria-pressed="true" class="rounded-md px-2 py-0.5 transition-colors bg-cyan-500/15 text-cyan-700 dark:text-cyan-200 ring-1 ring-cyan-500/30 dark:ring-cyan-400/30">EN</button><button type="button" aria-label="中文" aria-pressed="false" class="rounded-md px-2 py-0.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">中文</button></div></div></div></header><div class="container mx-auto px-4 py-8"><div class="text-center mb-12"><h1 class="text-5xl font-bold mb-4 bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 bg-clip-text text-transparent">🏆 Badge Gallery</h1><p class="text-slate-500 dark:text-slate-400 text-lg">Collection rate: 0.0% (0/14)</p></div><div class="max-w-4xl mx-auto mb-12"><div class="h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-1000 ease-out" style="width: 0%;"></div></div></div><div class="max-w-2xl mx-auto text-center p-12 bg-white/60 dark:bg-slate-900/60 backdrop-blur-md border border-slate-200/50 dark:border-slate-700/50 rounded-xl"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-award w-24 h-24 mx-auto mb-6 text-slate-600" aria-hidden="true"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"></path><circle cx="12" cy="8" r="6"></circle></svg><h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-4">No badges yet</h2><p class="text-slate-500 dark:text-slate-400 mb-6">Complete course lessons to unlock beautiful badges and rich rewards!</p><a class="inline-block px-6 py-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors font-medium" href="/en/dashboard" data-discover="true">Start Learning</a></div></div></div></div></div>
+    <div id="root"><div class="app"><div class="min-h-screen bg-slate-50 dark:bg-slate-950"><header class="sticky top-0 z-20 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md"><div class="container mx-auto px-4 py-3.5 flex items-center justify-between gap-4"><a class="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-cyan-500 dark:hover:text-cyan-300 transition-colors text-sm sm:text-base" href="/en/dashboard" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg><span>Back to Dashboard</span></a><div class="flex items-center gap-2 sm:gap-3"><div class="hidden sm:flex items-center gap-4"><div class="text-right"><div class="text-xs text-slate-500 dark:text-slate-400">Title</div><div class="text-sm font-bold text-cyan-500 dark:text-cyan-400">Explorer</div></div><div class="text-right"><div class="text-xs text-slate-500 dark:text-slate-400">Experience</div><div class="text-sm font-bold text-purple-500 dark:text-purple-400">0 XP</div></div></div><button type="button" aria-label="Search courses" title="Search courses (Ctrl+K)" class="p-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/50 transition-colors "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search w-5 h-5" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg></button><button type="button" aria-label="Switch to dark mode" title="Switch to dark mode" class="p-2 rounded-lg text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/50 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon w-5 h-5" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></button><div role="group" aria-label="Language" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700/70 bg-white/80 dark:bg-slate-900/40 p-1 text-sm text-slate-600 dark:text-slate-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-globe h-4 w-4" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg><button type="button" aria-label="English" aria-pressed="true" class="rounded-md px-2 py-0.5 transition-colors bg-cyan-500/15 text-cyan-700 dark:text-cyan-200 ring-1 ring-cyan-500/30 dark:ring-cyan-400/30">EN</button><button type="button" aria-label="中文" aria-pressed="false" class="rounded-md px-2 py-0.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white">中文</button></div></div></div></header><main class="container mx-auto px-4 py-8"><div class="text-center mb-10"><h1 class="text-4xl sm:text-5xl font-bold mb-4 bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 bg-clip-text text-transparent">🏆 Badge Gallery</h1><p class="text-slate-500 dark:text-slate-400 text-lg">Collection rate: 0.0% (0/14)</p></div><div class="max-w-4xl mx-auto mb-10"><div class="h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-1000 ease-out" style="width: 0%;"></div></div></div><div class="max-w-4xl mx-auto mb-10 p-5 sm:p-6 bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-cyan-500/30 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"><div class="flex items-start gap-4"><div class="w-12 h-12 rounded-full bg-cyan-500/10 flex items-center justify-center shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-award w-6 h-6 text-cyan-500 dark:text-cyan-400" aria-hidden="true"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"></path><circle cx="12" cy="8" r="6"></circle></svg></div><div><h2 class="text-lg font-bold text-slate-900 dark:text-white">No badges yet</h2><p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Click any module badge below to jump straight into its lessons. Complete every lesson in a module to unlock its badge.</p></div></div><a class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg transition-colors font-medium text-sm shrink-0" href="/en/learn/module-11/11-3" data-discover="true"><span>Start Learning</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-4 h-4" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></div><section class="max-w-6xl mx-auto mb-12"><h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-6 text-center">Module Achievement Badges</h2><div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Common</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 308ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rocket w-10 h-10 text-slate-400" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"></path><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">Web3 Pioneer</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Complete the Web3 Quick Start module and take your first step into the decentralized world</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 7 lessons in Web3 Quick Start</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Rare</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 446ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield w-10 h-10 text-slate-400" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">Bitcoin Data Master</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Master cryptography fundamentals and core concepts of the Bitcoin data layer</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 8 lessons in Bitcoin Cryptography &amp; Data Layer</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Rare</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 56ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-globe w-10 h-10 text-slate-400" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">Bitcoin Network Expert</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Deeply understand Bitcoin network protocols and consensus mechanisms</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 6 lessons in Bitcoin Network &amp; Consensus Layer</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Epic</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 812ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-brain w-10 h-10 text-slate-400" aria-hidden="true"><path d="M12 18V5"></path><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4"></path><path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5"></path><path d="M17.997 5.125a4 4 0 0 1 2.526 5.77"></path><path d="M18 18a4 4 0 0 0 2-7.464"></path><path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517"></path><path d="M6 18a4 4 0 0 1-2-7.464"></path><path d="M6.003 5.125a4 4 0 0 0-2.526 5.77"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">Bitcoin Builder</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Master Bitcoin application development skills, from wallets and Script to cross-chain</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 7 lessons in Bitcoin Application Layer</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Legendary</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 71ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-crown w-10 h-10 text-slate-400" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">Web3 Philosopher</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Gain insight into the essence of Web3 and the deeper meaning of decentralization</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 3 lessons in Web3 Deep Thoughts</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Epic</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 378ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layers w-10 h-10 text-slate-400" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">Web3 Ecosystem Explorer</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Master diverse Web3 ecosystems including DeFi, Ethereum, emerging L1s, and AI + Web3</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 6 lessons in Web3 Ecosystem &amp; Practical Tools</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Epic</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 917ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench w-10 h-10 text-slate-400" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">Web3 Builder</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Complete the Web3 Builder Labs module and turn theory into hands-on practice</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all lessons in Web3 Builder Labs</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Epic</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 227ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark w-10 h-10 text-slate-400" aria-hidden="true"><path d="M10 18v-7"></path><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><path d="M3 22h18"></path><path d="M6 18v-7"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">DeFi Expert</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Understand DeFi protocol mechanics and core decentralized finance primitives</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 5 lessons in DeFi Deep Dive</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Epic</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 906ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network w-10 h-10 text-slate-400" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">L2 Cross-Chain Expert</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Deeply understand Layer 2 scaling technologies and cross-chain interoperability</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 6 lessons in Cross-Chain &amp; Layer 2 Deep Dive</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Epic</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 74ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-vote w-10 h-10 text-slate-400" aria-hidden="true"><path d="m9 12 2 2 4-4"></path><path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z"></path><path d="M22 19H2"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">DAO Governance Master</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Master decentralized governance in theory and practice, and understand how DAOs work</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 5 lessons in DAOs &amp; Decentralized Governance</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button><button type="button" class="
+    relative group transform transition-all duration-300
+    cursor-pointer hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-2xl
+    opacity-80 grayscale hover:grayscale-0 hover:opacity-100
+   w-full text-left block"><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        group-hover:opacity-45
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        hover:border-opacity-100 hover:shadow-2xl
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Epic</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 641ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet-cards w-10 h-10 text-slate-400" aria-hidden="true"><path d="M3 11h3.75a2 2 0 0 1 1.6.8l.45.6a4 4 0 0 0 6.4 0l.45-.6a2 2 0 0 1 1.6-.8H21"></path><path d="M3 7h18"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg></div></div><h3 class="text-lg font-bold text-slate-200">Ethereum Smart Account Builder</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Understand modern Ethereum UX across Pectra, Fusaka, account abstraction, and smart wallets</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all 3 lessons in Ethereum &amp; Smart Accounts</p></div><div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-medium text-cyan-400 group-hover:text-cyan-300 transition-colors"><span>Start this module</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></div></div></button></div></section><section class="max-w-6xl mx-auto mb-12"><h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-6 text-center">Special Achievements</h2><div class="grid md:grid-cols-3 gap-6"><div class="
+    relative group transform transition-all duration-300
+    
+    opacity-75 grayscale
+  "><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Epic</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 470ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame w-10 h-10 text-slate-400" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">Speed Runner</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Complete the entire learning path within 24 hours</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Complete all lessons within 24 hours</p></div></div></div><div class="
+    relative group transform transition-all duration-300
+    
+    opacity-75 grayscale
+  "><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Epic</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 727ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-target w-10 h-10 text-slate-400" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg></div></div><h3 class="text-lg font-bold text-slate-200">Perfectionist</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Achieve a perfect score on every lesson quiz</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Score 100% on every lesson quiz</p></div></div></div><div class="
+    relative group transform transition-all duration-300
+    
+    opacity-75 grayscale
+  "><div class="
+        absolute -inset-2 rounded-3xl transition-opacity duration-300 blur-xl pointer-events-none
+        opacity-0
+        
+      "></div><div class="
+        relative bg-slate-900/85 backdrop-blur-md rounded-2xl px-6 pb-6 pt-9 h-full flex flex-col
+        border-2 transition-all duration-300
+        border-slate-700
+        
+      "><div class="
+          absolute -top-3 left-1/2 z-10 transform -translate-x-1/2
+          px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase whitespace-nowrap
+          bg-slate-700 text-slate-300
+          border border-slate-600
+        ">Rare</div><div class="flex flex-col items-center text-center mb-4"><div class="animate-bounce" style="animation-delay: 907ms; animation-duration: 3s; animation-iteration-count: infinite;"><div class="
+              w-20 h-20 rounded-full flex items-center justify-center mb-4
+              bg-slate-800
+              transition-all duration-500
+            "><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar w-10 h-10 text-slate-400" aria-hidden="true"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path></svg></div></div><h3 class="text-lg font-bold text-slate-200">Early Adopter</h3></div><p class="text-sm leading-relaxed flex-1 text-slate-400">Start learning within the first week of platform launch</p><div class="mt-4 pt-4 border-t border-slate-700/80"><p class="text-xs text-slate-400">📋 Start learning during launch week</p></div></div></div></div></section><div class="max-w-4xl mx-auto p-8 bg-white/60 dark:bg-slate-900/60 backdrop-blur-md border border-slate-200/50 dark:border-slate-700/50 rounded-xl"><div class="grid grid-cols-3 gap-4 text-center"><div><div class="text-3xl font-bold text-cyan-500 dark:text-cyan-400">0</div><div class="text-sm text-slate-500 dark:text-slate-400">Earned</div></div><div><div class="text-3xl font-bold text-orange-500 dark:text-orange-400">14</div><div class="text-sm text-slate-500 dark:text-slate-400">Locked</div></div><div><div class="text-3xl font-bold text-purple-500 dark:text-purple-400">0.0%</div><div class="text-sm text-slate-500 dark:text-slate-400">Completion</div></div></div></div></main></div></div></div>
   
 
 </body></html>

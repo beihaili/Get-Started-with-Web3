@@ -1,0 +1,1 @@
+var e="复制代码",o="复制代码",d="已复制",p={copyCode:e,copyCodeTitle:o,copied:"已复制"};export{d as copied,e as copyCode,o as copyCodeTitle,p as default};

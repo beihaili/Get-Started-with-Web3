@@ -1,0 +1,1 @@
+var e="Our Sponsors",o="Become a Sponsor",n="Powered by",r="Support open-source Web3 education",s="Interested in sponsoring open-source Web3 education? Become a sponsor",p={title:e,becomeSponsor:o,poweredBy:n,noSponsors:r,emptyInlineCta:s};export{o as becomeSponsor,p as default,s as emptyInlineCta,r as noSponsors,n as poweredBy,e as title};

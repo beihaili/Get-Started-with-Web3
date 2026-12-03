@@ -1,0 +1,1 @@
+var e="Web3 术语表",l="{{count}} 个核心术语，助你快速理解 Web3 世界",t="搜索术语...",a="清空搜索",r="全部",s="没有匹配的术语",c="重置筛选",o={title:e,subtitle:l,searchPlaceholder:t,clearSearch:a,all:"全部",noResults:s,resetFilters:c};export{r as all,a as clearSearch,o as default,s as noResults,c as resetFilters,t as searchPlaceholder,l as subtitle,e as title};

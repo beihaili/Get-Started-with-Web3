@@ -1,0 +1,1 @@
+var o="Copy code",e="Copy code",d="Copied",p={copyCode:o,copyCodeTitle:e,copied:d};export{d as copied,o as copyCode,e as copyCodeTitle,p as default};

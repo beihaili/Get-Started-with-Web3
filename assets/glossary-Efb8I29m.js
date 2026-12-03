@@ -1,0 +1,1 @@
+var e="Web3 Glossary",l="{{count}} key terms to help you navigate Web3",t="Search terms...",r="Clear search",a="All",s="No matching terms",c="Reset filters",o={title:e,subtitle:l,searchPlaceholder:t,clearSearch:r,all:"All",noResults:s,resetFilters:c};export{a as all,r as clearSearch,o as default,s as noResults,c as resetFilters,t as searchPlaceholder,l as subtitle,e as title};

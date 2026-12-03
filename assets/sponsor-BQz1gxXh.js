@@ -1,0 +1,1 @@
+var e="我们的赞助商",o="成为赞助商",t="由以下赞助商支持",n="支持开源 Web3 教育",p="想要赞助开源 Web3 教育？成为赞助商",r={title:e,becomeSponsor:o,poweredBy:t,noSponsors:n,emptyInlineCta:p};export{o as becomeSponsor,r as default,p as emptyInlineCta,n as noSponsors,t as poweredBy,e as title};

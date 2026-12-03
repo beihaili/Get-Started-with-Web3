@@ -4,7 +4,7 @@ This repository exposes bilingual Web3 learning content for AI agents.
 
 Source: https://github.com/beihaili/Get-Started-with-Web3
 Homepage: https://bhbtc.xyz/
-Generated: 2026-12-03T06:03:08.683Z
+Generated: 2026-12-03T15:19:02.343Z
 
 ## Artifacts
 - Artifact contract: v1.0.0 (stable)
