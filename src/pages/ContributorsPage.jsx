@@ -1,17 +1,19 @@
 import { useState, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ExternalLink, GitPullRequest, Share2, Users } from 'lucide-react';
+import { ExternalLink, GitPullRequest, Share2, Users } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import LanguageSwitcher from '../components/LanguageSwitcher';
-import { buildSiteUrl } from '../config/siteConfig';
+import {
+  GITHUB_API_REPO_URL,
+  GITHUB_REPO_URL,
+  buildGithubBlobUrl,
+} from '../config/siteConfig';
 
 const CACHE_KEY = 'gh_contributors_cache';
-const API_URL = 'https://api.github.com/repos/beihaili/Get-Started-with-Web3/contributors';
-const GOOD_FIRST_ISSUES_URL =
-  'https://github.com/beihaili/Get-Started-with-Web3/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22';
-const CONTRIBUTOR_LADDER_URL =
-  'https://github.com/beihaili/Get-Started-with-Web3/blob/main/docs/community/contributor-ladder.md';
+const API_URL = `${GITHUB_API_REPO_URL}/contributors`;
+const GOOD_FIRST_ISSUES_URL = `${GITHUB_REPO_URL}/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22`;
+const CONTRIBUTOR_LADDER_URL = buildGithubBlobUrl('docs/community/contributor-ladder.md');
 
 /**
  * Fetches contributors from GitHub API with sessionStorage caching
@@ -66,34 +68,17 @@ const ContributorsPage = () => {
     };
   }, []);
 
-  const canonicalUrl = buildSiteUrl(`/${lang}/contributors`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/contributors`);
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
       <SeoHead
         title={t('contributors.pageTitle')}
         description={t('contributors.pageDesc')}
-        url={canonicalUrl}
+        routePath="/contributors"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
 
-      {/* Top nav bar */}
-      <div className="sticky top-0 z-20 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="container mx-auto px-4 h-14 flex items-center justify-between">
-          <Link
-            to={`/${lang}`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('support.backHome')}
-          </Link>
-          <LanguageSwitcher />
-        </div>
-      </div>
+      <PageHeader backTo={`/${lang}`} backLabel={t('support.backHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-4xl">
         {/* Page heading */}

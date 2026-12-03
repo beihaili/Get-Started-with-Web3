@@ -1,11 +1,10 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Heart, Wallet, Coffee, ArrowLeft, Star, ArrowUpRight, Copy, Check } from 'lucide-react';
+import { Heart, Wallet, Coffee, Star, ArrowUpRight, Copy, Check } from 'lucide-react';
 import { DONATION_LINKS, CRYPTO_WALLETS, SPONSORS, AFFILIATE_LINKS } from '../config/sponsorData';
+import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
-import LanguageSwitcher from '../components/LanguageSwitcher';
-import { useClipboard } from '../utils/useClipboard';
-import { buildSiteUrl } from '../config/siteConfig';
+import { useClipboard } from '../hooks/useClipboard';
 import { trackAnalyticsEvent } from '../utils/analytics';
 
 /**
@@ -15,10 +14,6 @@ const SupportPage = () => {
   const { lang } = useParams();
   const { t } = useTranslation();
   const { copied, copy } = useClipboard();
-
-  const canonicalUrl = buildSiteUrl(`/${lang}/support`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/support`);
 
   // 判断是否有任何赞助商
   const hasSponsors =
@@ -49,25 +44,12 @@ const SupportPage = () => {
       <SeoHead
         title={t('support.pageTitle')}
         description={t('support.pageDesc')}
-        url={canonicalUrl}
+        routePath="/support"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
 
-      {/* Top nav bar */}
-      <div className="sticky top-0 z-20 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="container mx-auto px-4 h-14 flex items-center justify-between">
-          <Link
-            to={`/${lang}`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('support.backHome')}
-          </Link>
-          <LanguageSwitcher />
-        </div>
-      </div>
+      <PageHeader backTo={`/${lang}`} backLabel={t('support.backHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-3xl">
         {/* Page heading */}

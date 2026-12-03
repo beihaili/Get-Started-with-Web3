@@ -16,13 +16,19 @@ import { ParticleBackground } from '../components/animations';
 import { MouseSpotlight } from '../components/animations';
 import { HashVisualizer } from '../components/interactive';
 import { WalletSimulator } from '../components/interactive';
-import { COURSE_DATA } from '../config/courseData';
+import { COURSE_DATA, getTotalLessonCount } from '../config/courseData';
 import { useUserStore } from '../store/useUserStore';
 import DonationSection from '../components/DonationSection';
 import SponsorSection from '../components/SponsorSection';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import ThemeToggle from '../components/ThemeToggle';
 import SeoHead from '../components/SeoHead';
-import { APP_BASE_PATH, SITE_BASE_URL, buildSiteUrl, joinBasePath } from '../config/siteConfig';
+import {
+  APP_BASE_PATH,
+  GITHUB_REPO_URL,
+  SITE_BASE_URL,
+  joinBasePath,
+} from '../config/siteConfig';
 import { trackAnalyticsEvent } from '../utils/analytics';
 
 /**
@@ -32,16 +38,13 @@ const LandingPage = () => {
   const { lang } = useParams();
   const { t } = useTranslation();
   const { totalExperience, userTitle, progress, studyStreak } = useUserStore();
-  const totalLessons = COURSE_DATA.reduce((sum, m) => sum + m.lessons.length, 0);
+  const totalLessons = getTotalLessonCount();
   const completedCount = Object.keys(progress).length;
 
   const siteUrl = `${SITE_BASE_URL}/`;
-  const canonicalUrl = buildSiteUrl(`/${lang}`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}`);
   const llmsTxtUrl = joinBasePath(APP_BASE_PATH, '/llms.txt');
   const aiManifestUrl = joinBasePath(APP_BASE_PATH, '/ai/manifest.json');
-  const githubRepoUrl = 'https://github.com/beihaili/Get-Started-with-Web3';
+  const githubRepoUrl = GITHUB_REPO_URL;
 
   const trackLandingCtaClick = (ctaId, placement, extra = {}) => {
     trackAnalyticsEvent('cta_click', {
@@ -78,26 +81,26 @@ const LandingPage = () => {
       publisher: {
         '@type': 'Organization',
         name: 'Get Started with Web3',
-        url: 'https://github.com/beihaili/Get-Started-with-Web3',
+        url: githubRepoUrl,
       },
     });
-  }, [siteUrl]);
+  }, [githubRepoUrl, siteUrl]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 relative overflow-hidden">
       <SeoHead
         title={t('landing.pageTitle')}
         description={t('landing.subtitle')}
-        url={canonicalUrl}
+        routePath=""
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
       <ParticleBackground />
       <MouseSpotlight />
 
-      {/* Language switcher */}
-      <div className="absolute top-4 right-4 z-20">
+      {/* Theme & Language controls */}
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+        <ThemeToggle />
         <LanguageSwitcher />
       </div>
 

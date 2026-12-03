@@ -1,12 +1,10 @@
 import { useState, useMemo } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Search } from 'lucide-react';
-import LanguageSwitcher from '../components/LanguageSwitcher';
-import ThemeToggle from '../components/ThemeToggle';
+import { Search } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import SeoHead from '../components/SeoHead';
 import { GLOSSARY_DATA, GLOSSARY_CATEGORIES } from '../config/glossaryData';
-import { buildSiteUrl } from '../config/siteConfig';
 
 /**
  * Category color mapping for pill buttons and term tags.
@@ -46,37 +44,17 @@ const GlossaryPage = () => {
     });
   }, [searchQuery, activeCategory]);
 
-  const canonicalUrl = buildSiteUrl(`/${lang}/glossary`);
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/glossary`);
-
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <SeoHead
         title={`${t('glossary.title')} | Web3 Starter`}
         description={t('glossary.subtitle', { count: GLOSSARY_DATA.length })}
-        url={canonicalUrl}
+        routePath="/glossary"
         type="webpage"
         lang={lang}
-        alternateUrl={alternateUrl}
       />
 
-      {/* Top nav bar */}
-      <div className="sticky top-0 z-20 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="container mx-auto px-4 h-14 flex items-center justify-between">
-          <Link
-            to={`/${lang}`}
-            className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors text-sm"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('nav.backToHome')}
-          </Link>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <LanguageSwitcher />
-          </div>
-        </div>
-      </div>
+      <PageHeader backTo={`/${lang}`} backLabel={t('nav.backToHome')} />
 
       <main className="container mx-auto px-4 py-12 max-w-4xl">
         {/* Page header */}

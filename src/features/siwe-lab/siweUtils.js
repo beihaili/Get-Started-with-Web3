@@ -1,10 +1,4 @@
-import {
-  formatChainLabel,
-  formatSignaturePreview,
-  getWalletErrorKey,
-  normalizeChainId,
-  shortenAddress,
-} from '../wallet-lab/walletLabUtils';
+import { normalizeChainId } from '../wallet-lab/walletLabUtils';
 
 const NONCE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
@@ -231,20 +225,4 @@ export function inspectSiweResult({
     checks,
     passed: checks.every((check) => check.ok),
   };
-}
-
-export function formatSiweAccountPreview(address) {
-  return shortenAddress(address);
-}
-
-export function formatSiweChainLabel(chainId) {
-  return formatChainLabel(chainId);
-}
-
-export function formatSiweSignaturePreview(signature) {
-  return formatSignaturePreview(signature);
-}
-
-export function getSiweErrorKey(error) {
-  return getWalletErrorKey(error);
 }

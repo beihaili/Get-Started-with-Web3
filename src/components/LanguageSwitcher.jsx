@@ -26,7 +26,7 @@ export default function LanguageSwitcher() {
     <div
       role="group"
       aria-label="Language"
-      className="inline-flex items-center gap-1 rounded-lg border border-slate-700/70 bg-slate-900/40 p-1 text-sm text-slate-400"
+      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700/70 bg-white/80 dark:bg-slate-900/40 p-1 text-sm text-slate-600 dark:text-slate-400"
     >
       <Globe className="h-4 w-4" />
       {languageOptions.map((option) => {
@@ -41,8 +41,8 @@ export default function LanguageSwitcher() {
             aria-pressed={isActive}
             className={`rounded-md px-2 py-0.5 transition-colors ${
               isActive
-                ? 'bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/30'
-                : 'hover:bg-slate-800 hover:text-white'
+                ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-200 ring-1 ring-cyan-500/30 dark:ring-cyan-400/30'
+                : 'hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {option.label}

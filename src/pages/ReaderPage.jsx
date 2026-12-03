@@ -8,7 +8,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MarkdownRenderer } from '../features/content';
 import { AiTutor } from '../features/ai-tutor';
 import { MultiQuiz, QUIZ_BANK } from '../features/quiz';
-import { COURSE_DATA } from '../config/courseData';
+import {
+  findCourseLesson,
+  getAdjacentLessons,
+  getLessonKey,
+  resolveLessonLabLink,
+} from '../config/courseData';
 import ShareCard from '../components/ShareCard';
 import SponsorBanner from '../components/SponsorBanner';
 import LanguageSwitcher from '../components/LanguageSwitcher';
@@ -19,7 +24,6 @@ import ContentSkeleton from '../components/ContentSkeleton';
 import ScrollToTop from '../components/ScrollToTop';
 import { estimateReadingTime } from '../utils/readingTime';
 import { useSwipe } from '../hooks/useSwipe';
-import { buildSiteUrl } from '../config/siteConfig';
 import { trackAnalyticsEvent } from '../utils/analytics';
 
 function getFocusableElements(container) {
@@ -42,9 +46,16 @@ const ReaderPage = () => {
   const { lang, moduleId, lessonId } = useParams();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { markLessonComplete, getLessonProgress, recordQuizScore, checkModuleBadges } =
-    useUserStore();
-  const { fetchLessonContent, basePath: publicBasePath } = useContentStore();
+  const {
+    markLessonComplete,
+    getLessonProgress,
+    getModuleProgress,
+    recordQuizScore,
+    checkModuleBadges,
+  } = useUserStore();
+  const fetchLessonContent = useContentStore((s) => s.fetchLessonContent);
+  const fetchImageMetadata = useContentStore((s) => s.fetchImageMetadata);
+  const publicBasePath = useContentStore((s) => s.basePath);
 
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
@@ -58,18 +69,12 @@ const ReaderPage = () => {
   const closeDrawerButtonRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  const lessonKey = `${moduleId}-${lessonId}`;
+  const lessonKey = getLessonKey(moduleId, lessonId);
   const isCompleted = getLessonProgress(lessonKey);
 
   // 查找当前课程信息
-  const currentModule = COURSE_DATA.find((m) => m.id === moduleId);
-  const currentLesson = currentModule?.lessons.find((l) => l.id === lessonId);
-  const isExternalLab = currentLesson?.labUrl?.startsWith('http');
-  const labHref = currentLesson?.labUrl
-    ? isExternalLab
-      ? `${currentLesson.labUrl}/generate`
-      : `/${lang}${currentLesson.labUrl}`
-    : '';
+  const { module: currentModule, lesson: currentLesson } = findCourseLesson(moduleId, lessonId);
+  const labLink = resolveLessonLabLink(currentLesson, lang);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -78,26 +83,20 @@ const ReaderPage = () => {
       return;
     }
 
-    // 加载课程内容
     const loadContent = async () => {
       setLoading(true);
       setError(null);
       try {
-        const lessonContent = await fetchLessonContent(lang, currentLesson.path);
+        const [lessonContent, metadata] = await Promise.all([
+          fetchLessonContent(lang, currentLesson.path),
+          fetchImageMetadata(),
+        ]);
         setContent(lessonContent || currentLesson.fallbackContent || t('reader.loadingFallback'));
 
-        // 设置图片基础路径 (includes lang prefix for correct asset resolution)
         const base = `${currentLesson.path.replace(/\/+$/, '')}/`;
         setBasePath(`${publicBasePath}content/${lang}/${base}`);
         setImageMetadataBase(`${lang}/${base}`);
-
-        try {
-          const metadataResponse = await fetch(`${publicBasePath}content/image-metadata.json`);
-          setImageMetadata(metadataResponse.ok ? await metadataResponse.json() : {});
-        } catch (metadataError) {
-          console.warn('Failed to load image metadata:', metadataError);
-          setImageMetadata({});
-        }
+        setImageMetadata(metadata);
       } catch (err) {
         console.error('Failed to load lesson:', err);
         setError(err.message);
@@ -109,7 +108,16 @@ const ReaderPage = () => {
     };
 
     loadContent();
-  }, [lang, moduleId, lessonId, currentLesson, fetchLessonContent, publicBasePath, t]);
+  }, [
+    lang,
+    moduleId,
+    lessonId,
+    currentLesson,
+    fetchLessonContent,
+    fetchImageMetadata,
+    publicBasePath,
+    t,
+  ]);
 
   const handleMarkComplete = (score, total) => {
     trackAnalyticsEvent('lesson_complete', {
@@ -130,12 +138,7 @@ const ReaderPage = () => {
   };
 
   // 查找上一讲和下一讲
-  const currentLessonIndex = currentModule?.lessons.findIndex((l) => l.id === lessonId) ?? -1;
-  const prevLesson = currentLessonIndex > 0 ? currentModule.lessons[currentLessonIndex - 1] : null;
-  const nextLesson =
-    currentLessonIndex < (currentModule?.lessons.length ?? 0) - 1
-      ? currentModule.lessons[currentLessonIndex + 1]
-      : null;
+  const { prevLesson, nextLesson } = getAdjacentLessons(moduleId, lessonId);
 
   const navigateToLesson = useCallback(
     (lesson) => {
@@ -199,8 +202,7 @@ const ReaderPage = () => {
   };
 
   // Check if all lessons in this module are completed
-  const { getModuleProgress } = useUserStore();
-  const moduleLessonKeys = currentModule?.lessons.map((l) => `${moduleId}-${l.id}`) || [];
+  const moduleLessonKeys = currentModule?.lessons.map((l) => getLessonKey(moduleId, l.id)) || [];
   const moduleProgress = getModuleProgress(moduleLessonKeys);
   const isModuleComplete = moduleProgress.percentage === 100;
 
@@ -210,10 +212,6 @@ const ReaderPage = () => {
   const pageDescription = currentLesson
     ? `${currentLesson.title} - ${currentModule?.title} ${t('reader.pageDescSuffix')}`
     : 'Web3 Starter';
-  const canonicalUrl = buildSiteUrl(`/${lang}/learn/${moduleId}/${lessonId}`);
-
-  const altLang = lang === 'en' ? 'zh' : 'en';
-  const alternateUrl = buildSiteUrl(`/${altLang}/learn/${moduleId}/${lessonId}`);
   const displayLoading = currentLesson ? loading : false;
   const displayError = currentLesson ? error : t('reader.courseNotFound');
 
@@ -222,11 +220,10 @@ const ReaderPage = () => {
       <SeoHead
         title={pageTitle}
         description={pageDescription}
-        url={canonicalUrl}
+        routePath={`/learn/${moduleId}/${lessonId}`}
         type="article"
         moduleTitle={currentModule?.title}
         lang={lang}
-        alternateUrl={alternateUrl}
       />
       {/* Header */}
       <nav
@@ -403,12 +400,12 @@ const ReaderPage = () => {
               </div>
 
               {/* Lab CTA */}
-              {currentLesson?.labUrl && (
+              {labLink && (
                 <div className="mb-8">
                   <a
-                    href={labHref}
-                    target={isExternalLab ? '_blank' : undefined}
-                    rel={isExternalLab ? 'noopener noreferrer' : undefined}
+                    href={labLink.href}
+                    target={labLink.isExternal ? '_blank' : undefined}
+                    rel={labLink.isExternal ? 'noopener noreferrer' : undefined}
                     aria-label={t('reader.startLab')}
                     className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white rounded-lg font-medium transition-all"
                   >
