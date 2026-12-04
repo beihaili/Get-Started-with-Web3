@@ -6,15 +6,15 @@
 [![GitHub license](https://img.shields.io/github/license/beihaili/Get-Started-with-Web3)](https://github.com/beihaili/Get-Started-with-Web3/blob/main/LICENSE)
 [![Contributors](https://img.shields.io/github/contributors/beihaili/Get-Started-with-Web3)](https://github.com/beihaili/Get-Started-with-Web3/graphs/contributors)
 
-** 中文世界最系统的比特币与 Web3 开源学习平台。** 11 个模块、62 讲体系化教程，覆盖从 Web3 入门、以太坊智能账户、比特币底层原理到 DeFi、L2、DAO 和 Builder 实战的完整知识体系。
+**中文世界最系统的比特币与 Web3 开源学习平台。** 11 个模块、62 讲体系化教程，覆盖从 Web3 入门、以太坊智能账户、比特币底层原理到 DeFi、L2、DAO 和 Builder 实战的完整知识体系。
 
-** 在线学习平台（推荐）：** https://beihaili.github.io/Get-Started-with-Web3/
+**在线学习平台（推荐）：** https://beihaili.github.io/Get-Started-with-Web3/
 
 ---
 
 ## 学习路径
 
-建议按顺序学习：** 先完成 Web3 快速入门 ** → ** 理解以太坊与智能账户 ** → ** 再深入比特币技术、DeFi、L2 和 Builder 实战 **。
+建议按顺序学习：**先完成 Web3 快速入门** → **理解以太坊与智能账户** → **再深入比特币技术、DeFi、L2 和 Builder 实战**。
 
 有编程基础的开发者可以直接进入以太坊与智能账户、Web3 Builder 实战或比特币技术系列。
 
@@ -50,7 +50,7 @@
 
 ## 3. 比特币技术入门（21 讲）
 
-按 **5 层技术架构 ** 组织，从密码学基础到生态应用。每一讲都包含原理讲解 + 生活化类比 + 配套代码。
+按 **5 层技术架构** 组织，从密码学基础到生态应用。每一讲都包含原理讲解 + 生活化类比 + 配套代码。
 
 > 完整的架构图、学习路径和配套工具请查看：[技术架构总览](GetStartedWithBitcoin/README.md)
 
@@ -123,8 +123,8 @@
 
 | 主题 | 简介 |
 |------|------|
-| [以太坊学习指南](其它学习资源整理 / Etherum/README.MD) | 以太坊生态入门资源 |
-| [DeFi 学习指南](其它学习资源整理 / DeFi/README.MD) | DeFi 协议与工具 |
+| [以太坊学习指南](其它学习资源整理/Etherum/README.MD) | 以太坊生态入门资源 |
+| [DeFi 学习指南](其它学习资源整理/DeFi/README.MD) | DeFi 协议与工具 |
 
 ## 7. Web3 工作机会
 
@@ -148,11 +148,11 @@ Web3 的世界需要你的声音和智慧。无论你是区块链专家还是刚
 
 | 类型 | 说明 |
 |------|------|
-| ** 内容审核 ** | 审查教程的技术准确性，提交勘误 |
-| ** 教程补充 ** | 添加代码示例、图表、实际案例 |
-| ** 英文翻译 ** | 帮助翻译教程，扩大受众覆盖 |
-| ** 代码示例 ** | 编写可运行的配套代码 |
-| ** 平台开发 ** | 改进 React 学习平台功能 |
+| **内容审核** | 审查教程的技术准确性，提交勘误 |
+| **教程补充** | 添加代码示例、图表、实际案例 |
+| **英文翻译** | 帮助翻译教程，扩大受众覆盖 |
+| **代码示例** | 编写可运行的配套代码 |
+| **平台开发** | 改进 React 学习平台功能 |
 
 ### 贡献流程
 
@@ -169,16 +169,16 @@ Web3 的世界需要你的声音和智慧。无论你是区块链专家还是刚
 - 代码示例可运行
 - 格式与现有教程一致
 
-> 详细贡献说明和章节认领请查看 [比特币技术系列贡献指南](GetStartedWithBitcoin/README.md#- 如何参与贡献)
+> 详细贡献说明和章节认领请查看 [比特币技术系列贡献指南](GetStartedWithBitcoin/README.md#-如何参与贡献)
 
 ---
 
 ## 联系我们
 
 - **Twitter**: [@bhbtc1337](https://twitter.com/bhbtc1337)
-- ** 微信交流群 **: [填表加入](https://forms.gle/QMBwL6LwZyQew1tX8)
+- **微信交流群**: [填表加入](https://forms.gle/QMBwL6LwZyQew1tX8)
 - **GitHub Issues**: [提交问题](https://github.com/beihaili/Get-Started-with-Web3/issues)
-- ** 在线学习 **: [GitHub Pages](https://beihaili.github.io/Get-Started-with-Web3/)
+- **在线学习**: [GitHub Pages](https://beihaili.github.io/Get-Started-with-Web3/)
 
 ## 贡献者
 

@@ -23,11 +23,11 @@
 - [Multi-Node Broadcasting & Practical Experience](#multi-node-broadcasting--practical-experience)
 - [Security Considerations](#security-considerations)
 - [Summary](#summary)
-- [Fee Rate Estimation Strategies](#fee-rate-estimation-strategies)
-- [RBF (Replace-By-Fee) Detailed Example](#rbf-replace-by-fee-detailed-example)
-- [CPFP (Child-Pays-For-Parent) Detailed Example](#cpfp-child-pays-for-parent-detailed-example)
-- [UTXO Consolidation Practical Guide](#utxo-consolidation-practical-guide)
-- [Transaction Acceleration Service Comparison](#transaction-acceleration-service-comparison)
+- [Fee Rate Estimation Strategies](#-fee-rate-estimation-strategies)
+- [RBF (Replace-By-Fee) Detailed Example](#-rbf-replace-by-fee-detailed-example)
+- [CPFP (Child-Pays-For-Parent) Detailed Example](#-cpfp-child-pays-for-parent-detailed-example)
+- [UTXO Consolidation Practical Guide](#-utxo-consolidation-practical-guide)
+- [Transaction Acceleration Service Comparison](#-transaction-acceleration-service-comparison)
 - [FAQ](#faq)
 
 ## Introduction: Why Send Low-Fee Transactions?

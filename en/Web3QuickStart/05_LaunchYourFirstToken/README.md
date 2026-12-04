@@ -62,7 +62,7 @@ Before starting, make sure you have the following:
 3. Make sure to securely back up your seed phrase
 4. Transfer some SOL to your wallet (can be sent from an exchange)
 
-<div align="center"> <img src="./img/phantom 钱包界面.jpg" width = 500 /> </div>
+<div align="center"> <img src="./img/phantom钱包界面.jpg" width="500" /> </div>
 
 > ⚠️ **Important**: The seed phrase is the only way to recover your wallet. Store it safely on paper and keep it in a secure location. Never share your seed phrase with anyone or store it on electronic devices.
 
@@ -72,7 +72,7 @@ Before starting, make sure you have the following:
 
 1. Open your browser and go to [Pump.fun](https://pump.fun/)
 
-   <div align="center"> <img src="./img/pumpfun 主界面.jpg" width = 500 /> </div>
+   <div align="center"> <img src="./img/pumpfun主界面.jpg" width="500" /> </div>
 
 2. Click the "Connect" button in the top-right corner to connect your Phantom wallet
 
@@ -84,7 +84,7 @@ Before starting, make sure you have the following:
 
 1. Click the "Start a new coin" button on the homepage
 
-   <div align="center"> <img src="./img/ 空代币页面.jpg" width = 500 /> </div>
+   <div align="center"> <img src="./img/空代币页面.jpg" width="500" /> </div>
 
 2. You'll be taken to the token creation page
 
@@ -100,7 +100,7 @@ Fill in the following basic token information:
 | Description | Token description | GetStartedWithWeb3 Community Meme |
 | Website / Social Media | Optional links | Twitter, Discord, etc. — here we'll add our repository https://github.com/beihaili |
 
-<div align="center"> <img src="./img/ 创建 token.jpg" width = 500 /> </div>
+<div align="center"> <img src="./img/创建token.jpg" width="500" /> </div>
 
 > 🔔 Note: Fill in the token name, symbol, and description — these are the basic information for your token.
 
@@ -111,7 +111,7 @@ Fill in the following basic token information:
 1. After filling in all the information, click the "Create coin" button
 2. In the confirmation popup, you can choose whether to purchase some tokens at creation time:
 
-<div align="center"> <img src="./img/ 提前购买.jpg" width = 500 /> </div>
+<div align="center"> <img src="./img/提前购买.jpg" width="500" /> </div>
 
 3. We recommend buying some initial meme coins (e.g., 0.2 SOL) so you'll hold a portion of the meme coin you issued.
 4. Review the transaction details, including:
@@ -119,7 +119,7 @@ Fill in the following basic token information:
    - Initial purchase amount (if any)
    - Total cost
 
-<div align="center"> <img src="./img/ 确认交易.jpg" width = 500 /> </div>
+<div align="center"> <img src="./img/确认交易.jpg" width="500" /> </div>
 
 5. Click "Confirm" and approve the transaction in your wallet
 
@@ -127,11 +127,11 @@ Fill in the following basic token information:
 
 After the transaction is confirmed, your token will be launched within seconds. The system will display a success message and provide a link to view your token details.
 
-<div align="center"> <img src="./img/ 交易完成.jpg" width = 500 /> </div>
+<div align="center"> <img src="./img/交易完成.jpg" width="500" /> </div>
 
 Click the "View" button to see your token's detail page.
 
-<div align="center"> <img src="./img/coink 线界面.jpg" width = 500 /> </div>
+<div align="center"> <img src="./img/coink线界面.jpg" width="500" /> </div>
 
 Our WEB3 token contract address is `9f2Xw9HNx37YkXSbCTyV4saW4zwjaaFp9tFHPjtYpump`. This address is a unique identifier that can be used to purchase the meme coin on Pump.fun.
 
@@ -152,15 +152,15 @@ On the token detail page, you can see the following information:
 
 1. Open Pump.fun
 2. Enter your token's contract address in the search box, e.g., our token contract address: `9f2Xw9HNx37YkXSbCTyV4saW4zwjaaFp9tFHPjtYpump`
-<div align="center"> <img src="./img/ 搜索代币.jpg" width = 500 /> </div>
+<div align="center"> <img src="./img/搜索代币.jpg" width="500" /> </div>
 3. Select the quantity and click Buy
-<div align="center"> <img src="./img/ 购买代币.jpg" width = 500 /> </div>
+<div align="center"> <img src="./img/购买代币.jpg" width="500" /> </div>
 
 4. Review the transaction details, including:
    - Amount of SOL to spend
    - Amount of WEB3 tokens to receive
 
-<div align="center"> <img src="./img/ 确认购买.jpg" width = 500 /> </div>
+<div align="center"> <img src="./img/确认购买.jpg" width="500" /> </div>
 
 5. Click "Confirm" and approve the transaction in your wallet
 

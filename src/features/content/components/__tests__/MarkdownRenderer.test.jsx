@@ -139,3 +139,65 @@ describe('MarkdownRenderer interactive components', () => {
     expect(screen.getByRole('heading', { name: 'Gas Fee Calculator' })).toBeInTheDocument();
   });
 });
+
+describe('MarkdownRenderer heading slugs & TOC anchor links', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('assigns GitHub-compatible IDs with duplicate suffixes and scrolls smoothly on #anchor clicks', () => {
+    const markdown = [
+      '- [什么是 DAO](#什么是-dao)',
+      '- [外部文档](https://bhbtc.xyz)',
+      '',
+      '## 什么是 DAO',
+      '',
+      '### 常见问题',
+      '',
+      '### 常见问题',
+    ].join('\n');
+
+    render(<MarkdownRenderer lang="zh" content={markdown} />);
+
+    const daoHeading = screen.getByRole('heading', { level: 2, name: '什么是 DAO' });
+    expect(daoHeading).toHaveAttribute('id', '什么是-dao');
+    expect(daoHeading).toHaveClass('scroll-mt-24');
+
+    const faqHeadings = screen.getAllByRole('heading', { level: 3, name: '常见问题' });
+    expect(faqHeadings[0]).toHaveAttribute('id', '常见问题');
+    expect(faqHeadings[1]).toHaveAttribute('id', '常见问题-1');
+
+    const tocLink = screen.getByRole('link', { name: '什么是 DAO' });
+    expect(tocLink).not.toHaveAttribute('target');
+    expect(decodeURIComponent(tocLink.getAttribute('href') || '')).toBe('#什么是-dao');
+
+    const externalLink = screen.getByRole('link', { name: /外部文档/ });
+    expect(externalLink).toHaveAttribute('target', '_blank');
+
+    const scrollSpy = vi.fn();
+    daoHeading.scrollIntoView = scrollSpy;
+    fireEvent.click(tocLink);
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  });
+
+  it('preserves GitHub consecutive hyphens (& / +) and leading hyphen from emoji headings', () => {
+    const markdown = [
+      '## Multi-Node Broadcasting & Practical Experience',
+      '',
+      '## 🌱 入门阶段 (1-2 个月)',
+    ].join('\n');
+
+    render(<MarkdownRenderer lang="en" content={markdown} />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Multi-Node Broadcasting & Practical Experience',
+      })
+    ).toHaveAttribute('id', 'multi-node-broadcasting--practical-experience');
+    expect(
+      screen.getByRole('heading', { level: 2, name: '🌱 入门阶段 (1-2 个月)' })
+    ).toHaveAttribute('id', '-入门阶段-1-2-个月');
+  });
+});

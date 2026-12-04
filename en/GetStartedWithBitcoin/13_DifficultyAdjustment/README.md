@@ -421,7 +421,6 @@ Every difficulty adjustment is a "deep breath" by the Bitcoin network, regulatin
 
 > 🔗 **Deep dive**:
 > - Difficulty adjustment code examples: [difficulty_examples.py](./difficulty_examples.py)
-> - Historical data analysis: [code_examples/](./code_examples/)
 
 ---
 

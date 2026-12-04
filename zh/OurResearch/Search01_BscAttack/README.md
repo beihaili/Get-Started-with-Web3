@@ -2,15 +2,15 @@
 
 # BSC 链上的攻击：为何发生及其潜在的危害
 
-<img src="https://img.shields.io/badge/ 区块链 - 安全研究 - red" alt="区块链安全研究"/> <img src="https://img.shields.io/badge/BSC - 攻击分析 - orange" alt="BSC 攻击分析"/> <img src="https://img.shields.io/badge/DeFi - 漏洞研究 - blue" alt="DeFi 漏洞研究"/>
+<img src="https://img.shields.io/badge/区块链-安全研究-red" alt="区块链安全研究"/> <img src="https://img.shields.io/badge/BSC-攻击分析-orange" alt="BSC 攻击分析"/> <img src="https://img.shields.io/badge/DeFi-漏洞研究-blue" alt="DeFi 漏洞研究"/>
 
 <strong>👇 需要查看完整互动版本？点击下方链接 👇</strong><br/>
-<a href="./BSC-attack_cn.html"><img src="https://img.shields.io/badge/ 查看 - 完整 HTML 版本 - blue?style=for-the-badge" alt="查看完整 HTML 版本" /></a>
+<a href="./BSC-attack_cn.html"><img src="https://img.shields.io/badge/查看-完整%20HTML%20版本-blue?style=for-the-badge" alt="查看完整 HTML 版本" /></a>
 </div>
 
 ---
 
-> 📜 ** 研究报告摘要 **：本文研究了 BSC 链上发生的攻击原因及其可能造成的危害，全面分析了攻击机制和防范措施，由北航区块链协会研究团队撰写。
+> 📜 **研究报告摘要**：本文研究了 BSC 链上发生的攻击原因及其可能造成的危害，全面分析了攻击机制和防范措施，由北航区块链协会研究团队撰写。
 >
 > 购买 BTC / ETH / USDT 等加密货币推荐 [币安](https://www.binance.com/zh-CN)[注册链接](https://www.bsmkweb.cc/register?ref=39797374)
 
@@ -39,7 +39,7 @@
 BSC 链上的攻击并非偶然事件，而是经过精心策划的作战。攻击者通常会研究目标协议的代码并发现其中的漏洞，然后设计复杂的交易序列来利用这些漏洞，从中获取非法利益。
 </div>
 
-<img src="https://img.shields.io/badge/ 攻击手法 - 多样化 - red" alt="攻击手法多样化"/>
+<img src="https://img.shields.io/badge/攻击手法-多样化-red" alt="攻击手法多样化"/>
 
 BSC 链上的攻击主要利用以下技术路径：
 
@@ -140,9 +140,9 @@ BSC 链上的攻击主要利用以下技术路径：
 
 BSC 与 COSMOS 生态系统的交互日益密切，尤其是通过 IBC (区块链间通信协议) 进行资产跨链转移。我们的研究团队发现了几种针对这种跨链交互的特殊攻击手法：
 
-1. ** 中继信息抓取攻击 ** —— 利用 IBC 协议中的通信延迟进行信息截取。
-2. ** 状态同步不一致攻击 ** —— 利用链间状态同步的时间差异。
-3. ** 跨链权限提升攻击 ** —— 在目标链上获得超出源链授权的权限。
+1. **中继信息抓取攻击** —— 利用 IBC 协议中的通信延迟进行信息截取。
+2. **状态同步不一致攻击** —— 利用链间状态同步的时间差异。
+3. **跨链权限提升攻击** —— 在目标链上获得超出源链授权的权限。
 
 ## 🔐 防范措施
 
@@ -182,17 +182,17 @@ BSC 与 COSMOS 生态系统的交互日益密切，尤其是通过 IBC (区块�
 
 ### 用户安全指南
 
-- ✅ ** 与经过审计的知名协议交互 **：优先使用已经过安全审计的老牌协议。
-- ✅ ** 定期检查授权 **：检查并撤销不必要的合约授权。
-- ✅ ** 小额测试原则 **：在新协议上先使用小额资金测试。
-- ❌ ** 避免热门新项目 **：谨慎对待刚推出的及高利率的产品。
+- ✅ **与经过审计的知名协议交互**：优先使用已经过安全审计的老牌协议。
+- ✅ **定期检查授权**：检查并撤销不必要的合约授权。
+- ✅ **小额测试原则**：在新协议上先使用小额资金测试。
+- ❌ **避免热门新项目**：谨慎对待刚推出的及高利率的产品。
 
 ## 🌐 结论
 
 <div style="padding: 20px; border: 2px solid #6c757d; border-radius: 5px; margin: 20px 0; background-color: #f8f9fa;">
 随着 BSC 生态系统的快速发展，其面临的安全挑战也日益复杂。我们的研究表明，大多数攻击并非技术特异干扰，而是源于基本的合约设计缺陷和业务逻辑漏洞。
 
-这说明 < strong > 区块链安全是一项持续性工作 </strong>，需要全生态系统共同参与：开发者需要采用更严格的安全实践，用户需要提高风险意识，审计机构需要提供更全面的安全评估。
+这说明 <strong> 区块链安全是一项持续性工作 </strong>，需要全生态系统共同参与：开发者需要采用更严格的安全实践，用户需要提高风险意识，审计机构需要提供更全面的安全评估。
 
 只有通过生态系统各方的共同努力，才能构建一个更安全、更倾向用户的 BSC 生态系统。
 </div>

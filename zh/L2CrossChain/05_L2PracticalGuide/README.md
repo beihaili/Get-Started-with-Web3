@@ -1,9 +1,9 @@
 # L2 实操指南
 
-![status](https://img.shields.io/badge/ 状态 - 已完成 - success)
-![author](https://img.shields.io/badge/ 作者 - beihaili-blue)
-![date](https://img.shields.io/badge/ 日期 - 2025--06-orange)
-![difficulty](https://img.shields.io/badge/ 难度 - 中级 - yellow)
+![status](https://img.shields.io/badge/状态-已完成-success)
+![author](https://img.shields.io/badge/作者-beihaili-blue)
+![date](https://img.shields.io/badge/日期-2025--06-orange)
+![difficulty](https://img.shields.io/badge/难度-中级-yellow)
 
 > 💡 学了前面四课的理论，现在该动手实操了。本课手把手教你如何把资产桥接到 L2、配置网络、使用 DeFi，并通过真实的 Gas 费对比帮你做出最优的选链决策。
 >
@@ -17,14 +17,14 @@
 
 ## 目录
 
-- [将资产从以太坊桥接到 L2](# 将资产从以太坊桥接到 - l2)
-- [MetaMask 添加 L2 网络配置](#metamask - 添加 - l2 - 网络配置)
-- [在 L2 上使用 DeFi](# 在 - l2 - 上使用 - defi)
-- [Gas 费对比实测](#gas - 费对比实测)
-- [选链策略](# 选链策略)
-- [L2 上的常见坑和注意事项](#l2 - 上的常见坑和注意事项)
-- [总结](# 总结)
-- [延伸阅读](# 延伸阅读)
+- [将资产从以太坊桥接到 L2](#将资产从以太坊桥接到-l2)
+- [MetaMask 添加 L2 网络配置](#metamask-添加-l2-网络配置)
+- [在 L2 上使用 DeFi](#在-l2-上使用-defi)
+- [Gas 费对比实测](#gas-费对比实测)
+- [选链策略](#选链策略)
+- [L2 上的常见坑和注意事项](#l2-上的常见坑和注意事项)
+- [总结](#总结)
+- [延伸阅读](#延伸阅读)
 
 ## 将资产从以太坊桥接到 L2
 
@@ -32,13 +32,13 @@
 
 ### 使用 Arbitrum 官方桥
 
-** 步骤 1：访问官方桥 **
+**步骤 1：访问官方桥**
 
 打开 [bridge.arbitrum.io](https://bridge.arbitrum.io/)，连接你的 MetaMask 钱包。
 
-> ⚠️ ** 安全提醒 **：务必确认你访问的是官方网址。钓鱼网站是最常见的资产损失原因之一。建议将官方桥网址加入浏览器书签。
+> ⚠️ **安全提醒**：务必确认你访问的是官方网址。钓鱼网站是最常见的资产损失原因之一。建议将官方桥网址加入浏览器书签。
 
-** 步骤 2：选择桥接方向和金额 **
+**步骤 2：选择桥接方向和金额**
 
 ```
 界面操作:
@@ -55,7 +55,7 @@ To: Arbitrum One
   └── 桥接时间：约 10-15 分钟
 ```
 
-** 步骤 3：确认交易 **
+**步骤 3：确认交易**
 
 MetaMask 会弹出交易确认窗口，显示：
 - 交易金额
@@ -64,7 +64,7 @@ MetaMask 会弹出交易确认窗口，显示：
 
 点击确认后，等待以太坊主网确认交易。
 
-** 步骤 4：等待到账 **
+**步骤 4：等待到账**
 
 ```
 桥接进度:
@@ -163,7 +163,7 @@ Braavos 下载: https://braavos.app/
 
 访问 L2 上的 DApp 时，通常会提示你切换到对应网络。点击提示中的 "切换网络" 按钮，MetaMask 会自动添加网络配置。
 
-> ⚠️ ** 安全提醒 **：无论使用哪种方式添加网络，都要验证 RPC URL 和链 ID 是否正确。恶意的 RPC 可以伪造余额信息（虽然无法盗取资产，但会造成混淆）。建议使用官方文档中列出的 RPC 节点。
+> ⚠️ **安全提醒**：无论使用哪种方式添加网络，都要验证 RPC URL 和链 ID 是否正确。恶意的 RPC 可以伪造余额信息（虽然无法盗取资产，但会造成混淆）。建议使用官方文档中列出的 RPC 节点。
 
 ## 在 L2 上使用 DeFi
 
@@ -182,7 +182,7 @@ Braavos 下载: https://braavos.app/
 
 1. 打开 [app.uniswap.org](https://app.uniswap.org/)
 2. 连接 MetaMask
-3. ** 切换到 Arbitrum 网络 **—— 点击右上角的网络选择器，选择 Arbitrum
+3. **切换到 Arbitrum 网络**—— 点击右上角的网络选择器，选择 Arbitrum
 
 ```
 Uniswap 多链支持:
@@ -454,12 +454,12 @@ ZK Rollup (zkSync/StarkNet):
 
 ## 总结
 
-1. ** 官方桥是最安全的桥接方式 **（以 Arbitrum Bridge 为例），L1→L2 约 10 分钟，L2→L1 需要 7 天；第三方桥可以加速但需要信任额外方
-2. **MetaMask 添加 L2 网络 ** 有三种方式：ChainList 一键添加（最简单）、手动配置参数（最可控）、DApp 自动提示（最方便）
+1. **官方桥是最安全的桥接方式**（以 Arbitrum Bridge 为例），L1→L2 约 10 分钟，L2→L1 需要 7 天；第三方桥可以加速但需要信任额外方
+2. **MetaMask 添加 L2 网络** 有三种方式：ChainList 一键添加（最简单）、手动配置参数（最可控）、DApp 自动提示（最方便）
 3. **L2 上使用 DeFi 的体验已接近 Web2**——Uniswap 在 Arbitrum 上交换仅需 $0.01-0.10 Gas 费和几秒钟确认时间
-4. **Gas 费对比 **：L2 相比 L1 降低了 100-500 倍，让小资金用户也能参与 DeFi
-5. ** 选链策略 **：大额 DeFi 选 Arbitrum，小额 / 高频选 Base，长期持有选 L1，开发前沿选 zkSync/StarkNet
-6. ** 注意常见坑 **：包装代币混淆、忘记留 Gas 费、排序器风险、跨链时间预估、RPC 不稳定、Token 授权管理
+4. **Gas 费对比**：L2 相比 L1 降低了 100-500 倍，让小资金用户也能参与 DeFi
+5. **选链策略**：大额 DeFi 选 Arbitrum，小额 / 高频选 Base，长期持有选 L1，开发前沿选 zkSync/StarkNet
+6. **注意常见坑**：包装代币混淆、忘记留 Gas 费、排序器风险、跨链时间预估、RPC 不稳定、Token 授权管理
 
 ## 延伸阅读
 

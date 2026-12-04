@@ -1,9 +1,9 @@
 # 发送第一笔 Web3 交易
 
-![status](https://img.shields.io/badge/ 状态 - 已完成 - success)
-![author](https://img.shields.io/badge/ 作者 - beihaili-blue)
-![date](https://img.shields.io/badge/ 日期 - 2025--06-orange)
-![difficulty](https://img.shields.io/badge/ 难度 - 初级 - brightgreen)
+![status](https://img.shields.io/badge/状态-已完成-success)
+![author](https://img.shields.io/badge/作者-beihaili-blue)
+![date](https://img.shields.io/badge/日期-2025--06-orange)
+![difficulty](https://img.shields.io/badge/难度-初级-brightgreen)
 
 > 💡 自学入门 `Web3` 不是一件容易的事，作为一个刚刚入门 Web3 的新人，梳理一下最简单直观的 `Web3` 小白入门教程。整合开源社区优质资源，为大家从入门到精通 Web3 指路。每周更新 1-3 讲。
 > 
@@ -18,13 +18,13 @@
 
 ## 目录
 
-- [前言](# 前言)
-- [交易是什么](# 交易是什么)
-- [0 成本在测试网上发出第一笔交易](#0 - 成本在测试网上发出第一笔交易)
+- [前言](#前言)
+- [交易是什么](#交易是什么)
+- [0 成本在测试网上发出第一笔交易](#0-成本在测试网上发出第一笔交易)
 - [2026 更新：交易生命周期与安全检查](#2026-更新交易生命周期与安全检查)
-- [（选做）在主网上发出第一笔交易](# 选做在主网上发出第一笔交易)
-- [常见问题](# 常见问题)
-- [总结](# 总结)
+- [（选做）在主网上发出第一笔交易](#选做在主网上发出第一笔交易)
+- [常见问题](#常见问题)
+- [总结](#总结)
 
 ## 前言
 
@@ -42,11 +42,11 @@
 
 首先我们要选择一个合适的测试网络方便发送交易，由于测试网络可以免费领取代币，又不会占用主网宝贵的资源，所以我们选择测试网络进行第一笔交易的发送。打开小狐狸钱包，点击右上角的网络信息。
 
-<div align="center"> <img src="./img/01.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/01.jpg" width="600" /> </div>
 
 选择测试网络，如果跳转到设置页面就在设置页面中打开测试网络选项。
 
-<div align="center"> <img src="./img/02.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/02.jpg" width="600" /> </div>
 
 选择 Sepolia 测试网络。
 
@@ -54,31 +54,31 @@
 
 下一步我们去 [Sepolia 水龙头](https://www.alchemy.com/faucets/ethereum-sepolia) 领取测试代币。登录网站，填入我们的钱包地址，点击 Send me ETH 按钮，等待一会就可以收到测试代币了。
 
-<div align="center"> <img src="./img/03.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/03.jpg" width="600" /> </div>
 
 点击后可以看到水龙头发送代币的交易信息。
 
-<div align="center"> <img src="./img/04.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/04.jpg" width="600" /> </div>
 
 回到钱包中我们可以看到代币余额变化了。
 
-<div align="center"> <img src="./img/05.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/05.jpg" width="600" /> </div>
 
 ### 3. 发送交易
 
 点击小狐狸钱包的「发送」按钮可以看到发送交易的页面，填入接收地址，这里我们方便起见写入发送地址。
 
-<div align="center"> <img src="./img/07.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/07.jpg" width="600" /> </div>
 
 点击确定后来到发送界面，选择发送资产类型、数额、Gas 费用。
 
-<div align="center"> <img src="./img/06.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/06.jpg" width="600" /> </div>
 
 Gas 费用可以根据需要选择低、中、高三种类型，也可以自定义 Gas 费用。Gas 费用越高交易被打包的优先级越高，但是 Gas 费用越高，交易的执行成本也越高。
 
-<div align="center"> <img src="./img/08.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/08.jpg" width="600" /> </div>
 
-<div align="center"> <img src="./img/09.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/09.jpg" width="600" /> </div>
 
 最后点击发送按钮，发送交易。
 
@@ -86,15 +86,15 @@ Gas 费用可以根据需要选择低、中、高三种类型，也可以自定�
 
 发送交易后点击活动即可查询发出的交易。
 
-<div align="center"> <img src="./img/10.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/10.jpg" width="600" /> </div>
 
 目前交易显示待处理，说明交易已经发送出去，但是还没有被验证节点打包上链。
 
-<div align="center"> <img src="./img/11.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/11.jpg" width="600" /> </div>
 
 点击交易可以查看交易详情，交易详情中点击「在区块链浏览器上查看」可以看到更多信息。
 
-<div align="center"> <img src="./img/12.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/12.jpg" width="600" /> </div>
 
 在浏览器中可以看到：
 - 交易哈希
@@ -115,7 +115,7 @@ Gas 费用可以根据需要选择低、中、高三种类型，也可以自定�
 - Other attributes
 - Input data
 
-<div align="center"> <img src="./img/13.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/13.jpg" width="600" /> </div>
 
 ## 2026 更新：交易生命周期与安全检查
 
@@ -145,7 +145,7 @@ Gas 费用可以根据需要选择低、中、高三种类型，也可以自定�
 | `priority fee` | 给验证者的小费 | 拥堵时影响打包优先级 |
 | `nonce` | 该地址发出的交易序号 | 同一个 nonce 只能确认一笔交易 |
 
-### Nonce：为什么交易会“排队”
+### Nonce：为什么交易会 “排队”
 
 以太坊账户的交易必须按 nonce 顺序执行。假设你的地址已经发出 10 笔交易，下一笔交易的 nonce 就是 10。如果 nonce 10 的交易卡住，nonce 11、12 的交易也会排队等待。
 
@@ -230,10 +230,10 @@ Gas 费用是区块链网络的「燃料」，用于补偿矿工或验证者的�
 
 主要区别如下：
 
-1. ** 价值 **：测试网上的代币没有实际价值，而主网代币有真实的经济价值
-2. ** 安全性 **：主网有更多的节点和更强的安全保障
-3. ** 可获得性 **：测试网代币可以免费获取，主网代币需要购买
-4. ** 用途 **：测试网用于开发和测试，主网用于实际交易
+1. **价值**：测试网上的代币没有实际价值，而主网代币有真实的经济价值
+2. **安全性**：主网有更多的节点和更强的安全保障
+3. **可获得性**：测试网代币可以免费获取，主网代币需要购买
+4. **用途**：测试网用于开发和测试，主网用于实际交易
 
 ## 总结
 

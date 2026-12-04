@@ -72,6 +72,18 @@ function createStaticServer(basePath = resolvePrerenderBasePath()) {
   });
 }
 
+export function shouldAllowPrerenderRequest(requestUrl, port = PORT) {
+  const url = String(requestUrl || '');
+  return (
+    url.startsWith(`http://localhost:${port}/`) ||
+    url === `http://localhost:${port}` ||
+    url.startsWith(`http://127.0.0.1:${port}/`) ||
+    url === `http://127.0.0.1:${port}` ||
+    url.startsWith('data:') ||
+    url.startsWith('blob:')
+  );
+}
+
 export async function prerender() {
   const basePath = resolvePrerenderBasePath();
   const routes = getRoutes();
@@ -83,6 +95,12 @@ export async function prerender() {
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();
+  await context.route('**/*', (routeRequest) => {
+    if (shouldAllowPrerenderRequest(routeRequest.request().url(), PORT)) {
+      return routeRequest.continue();
+    }
+    return routeRequest.abort();
+  });
 
   let success = 0;
   let failed = 0;
