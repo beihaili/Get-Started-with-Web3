@@ -15,7 +15,7 @@
 - [Lightning Network: Bitcoin's Payment Highway](#lightning-network-bitcoins-payment-highway)
 - [RGB Protocol: Smart Contracts on Bitcoin](#rgb-protocol-smart-contracts-on-bitcoin)
 - [Atomic Swaps: Trustless Cross-Chain Trading](#atomic-swaps-trustless-cross-chain-trading)
-- [Bitcoin DeFi Ecosystem: From Theory to Practice](#bitcoin-defi-ecosystem-from-theory-to-practice)
+- [Bitcoin DeFi Ecosystem: From Theory to Practice](#bitcoin-defi-ecosystem)
 - [Cross-Chain Bridges: Connecting Multi-Chain Worlds](#cross-chain-bridges-connecting-multi-chain-worlds)
 - [Risk Management: Security in DeFi](#risk-management-security-in-defi)
 - [FAQ](#faq)

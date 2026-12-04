@@ -1,6 +1,6 @@
 # SIWE 与学习身份实验
 
-> Sign-In with Ethereum 不是“随便签一段消息”。ERC-4361 规范化了钱包登录消息应该包含什么，让用户、钱包和 relying party 可以围绕 domain、nonce、expiration 和 replay risk 做出判断。
+> Sign-In with Ethereum 不是 “随便签一段消息”。ERC-4361 规范化了钱包登录消息应该包含什么，让用户、钱包和 relying party 可以围绕 domain、nonce、expiration 和 replay risk 做出判断。
 
 Last reviewed: 2026-06-25
 
@@ -124,7 +124,7 @@ GitHub Pages 不能单独完成生产级 SIWE，因为它没有可信后端。
 
 ## 学习身份与凭证
 
-真正有用的不是“钱包等于账户”，而是：
+真正有用的不是 “钱包等于账户”，而是：
 
 > 学习者可以在特定目的和时间窗口内证明自己控制某个钱包。
 

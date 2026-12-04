@@ -59,6 +59,10 @@
     "width": 1082,
     "height": 607
   },
+  "en/Web3QuickStart/01_FirstWeb3Identity/img/6.jpg": {
+    "width": 815,
+    "height": 479
+  },
   "en/Web3QuickStart/02_FirstWeb3Transaction/img/01.jpg": {
     "width": 823,
     "height": 434
@@ -130,6 +134,50 @@
   "en/Web3QuickStart/03_FirstWeb3Dapp/img/5.png": {
     "width": 2650,
     "height": 1200
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/coink线界面.jpg": {
+    "width": 2047,
+    "height": 1054
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/phantom钱包界面.jpg": {
+    "width": 360,
+    "height": 630
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/pumpfun主界面.jpg": {
+    "width": 2557,
+    "height": 1238
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/交易完成.jpg": {
+    "width": 413,
+    "height": 126
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/创建token.jpg": {
+    "width": 1175,
+    "height": 1193
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/提前购买.jpg": {
+    "width": 406,
+    "height": 402
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/搜索代币.jpg": {
+    "width": 659,
+    "height": 600
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/确认交易.jpg": {
+    "width": 360,
+    "height": 630
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/确认购买.jpg": {
+    "width": 360,
+    "height": 630
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/空代币页面.jpg": {
+    "width": 2534,
+    "height": 1204
+  },
+  "en/Web3QuickStart/05_LaunchYourFirstToken/img/购买代币.jpg": {
+    "width": 389,
+    "height": 440
   },
   "en/Web3Thoughts/03_TheCoolestTransactionOnBitcoin/img/57.jpg": {
     "width": 697,

@@ -18,9 +18,9 @@
 ## Table of Contents
 
 - [Introduction](#introduction)
-- [What Is a Bitcoin Node](#what-is-a-bitcoin-node)
-- [Why Run a Bitcoin Node](#why-run-a-bitcoin-node)
-- [How to Set Up a Bitcoin Node](#how-to-set-up-a-bitcoin-node)
+- [What Is a Bitcoin Node](#what-is-a-bitcoin-full-node)
+- [Why Run a Bitcoin Node](#pros-and-cons-of-running-a-full-node)
+- [How to Set Up a Bitcoin Node](#how-to-run-a-bitcoin-full-node)
 - [FAQ](#faq)
 - [Conclusion](#conclusion)
 

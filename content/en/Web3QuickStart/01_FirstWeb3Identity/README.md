@@ -61,27 +61,27 @@ How many steps does it take to create a `Web3` identity? Just three!
 
 Open the [MetaMask website](https://metamask.io/) in your `Chrome` browser, click `Get Chrome Extension`, then click `Add to Chrome` to install the `MetaMask` browser extension.
 
-<div align="center"> <img src="./img/2.png" width = 600 /> </div>
+<div align="center"> <img src="./img/2.png" width="600" /> </div>
 
-<div align="center"> <img src="./img/3.png" width = 600 /> </div>
+<div align="center"> <img src="./img/3.png" width="600" /> </div>
 
 ### Step 2: Create a MetaMask Account
 
 Click the `MetaMask` browser extension, click "Get Started", click "I Agree", click "Create a Wallet", and set a password to create your `MetaMask` account.
 
-<div align="center"> <img src="./img/4.png" width = 600 /> </div>
+<div align="center"> <img src="./img/4.png" width="600" /> </div>
 
 ### Step 3: Back Up Your MetaMask Account
 
 When you first create an account, you'll be prompted to back up your seed phrase. We recommend finding a quiet place and writing it down on paper, or storing it in a password manager like 1Password. If you choose to copy the seed phrase to your computer, make sure to encrypt it.
 
-<div align="center"> <img src="./img/6.png" width = 600 /> </div>
+<div align="center"> <img src="./img/6.jpg" width="600" /> </div>
 
 ### MetaMask Interface
 
 Congratulations, you now have a `Web3` identity. Let's familiarize ourselves with the `MetaMask` interface.
 
-<div align="center"> <img src="./img/5.png" width = 600 /> </div>
+<div align="center"> <img src="./img/5.png" width="600" /> </div>
 
 - At the top, `Ethereum Mainnet` is the network selector, defaulting to `Ethereum Mainnet`
 - `0x...` is your `MetaMask` account address

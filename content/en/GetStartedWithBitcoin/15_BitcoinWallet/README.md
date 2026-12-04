@@ -19,7 +19,7 @@
 
 - [Introduction](#introduction)
 - [Bitcoin Wallet Basics](#bitcoin-wallet-basics)
-- [Creating Your Own Bitcoin Wallet](#creating-your-own-bitcoin-wallet)
+- [Creating Your Own Bitcoin Wallet](#step-by-step-guide-to-creating-a-bitcoin-wallet)
 - [FAQ](#faq)
 - [Conclusion](#conclusion)
 
@@ -68,31 +68,31 @@ Browser extension wallets are among the most convenient hot wallets, ideal for d
 > ⚠️ **Security checkpoint before installing**: Do not install a wallet from a search ad, random tutorial link, Telegram/Discord DM, or "support" message. Type the official domain manually, verify the browser extension publisher, and start with a separate browser profile if you plan to interact with experimental apps.
 
 1. **Choose a wallet plugin**: Recommended to use widely adopted open-source wallet plugins such as [UniSat](https://unisat.io/). Homepage shown below:
-<div align="center"> <img src="./img/1.png" width = 600 /> </div>
+<div align="center"> <img src="./img/1.png" width="600" /> </div>
 
 2. **Install the plugin**: Visit the plugin's official website and follow the prompts to install it in your browser. Click "connect" at the top right of the homepage to select a wallet — choose UniSat Wallet, or directly select the wallet option on the homepage to download — same result.
-<div align="center"> <img src="./img/2.png" width = 600 /> </div>
+<div align="center"> <img src="./img/2.png" width="600" /> </div>
   Click the fourth item to download the browser extension:
-<div align="center"> <img src="./img/3.png" width = 600 /> </div>
+<div align="center"> <img src="./img/3.png" width="600" /> </div>
   Click "Add to Chrome" at the top right:
-<div align="center"> <img src="./img/4.png" width = 600 /> </div>
+<div align="center"> <img src="./img/4.png" width="600" /> </div>
   Wait patiently for download and installation:
-<div align="center"> <img src="./img/5.png" width = 600 /> </div>
+<div align="center"> <img src="./img/5.png" width="600" /> </div>
 
 3. **Create a new wallet**: After installation, running the plugin will show a prompt:
-<div align="center"> <img src="./img/6.png" width = 600 /> </div>
+<div align="center"> <img src="./img/6.png" width="600" /> </div>
   Open the plugin and select "Create New Wallet." Follow the prompts to set a strong password and carefully save the wallet's mnemonic phrase. After creating the wallet, you'll set a password used to view the private key on this machine.
 
    > ⚠️ **Password vs. seed phrase**: The wallet password only protects this local app installation. Anyone who gets the seed phrase can restore and spend the wallet elsewhere without knowing that password. Never paste the seed phrase into websites, cloud notes, screenshots, AI chat tools, or customer-support forms.
 
 4. **Back up your mnemonic phrase**: The mnemonic phrase is the only way to recover your wallet — it must be kept safe and never lost or exposed. After backing up the mnemonic, the second step will ask you to select a wallet address:
-<div align="center"> <img src="./img/7.png" width = 600 /> </div>
+<div align="center"> <img src="./img/7.png" width="600" /> </div>
   Different address types serve different use cases with different transaction fees. You can start with the default first address type for lower fees. For special scenarios like Ordinals protocol transactions, you'll need a Taproot address — this can be flexibly changed in wallet settings later.
 
    > ✅ **Recovery drill**: Before receiving meaningful funds, create a small test wallet first, write down the seed phrase, restore it on a trusted second device or fresh profile, and confirm the same receiving address appears. This catches backup mistakes before real assets are involved.
 
 5. **Start using it**: After creation, you can use the wallet to generate Bitcoin addresses, and receive and send Bitcoin.
-<div align="center"> <img src="./img/8.png" width = 600 /> </div>
+<div align="center"> <img src="./img/8.png" width="600" /> </div>
 
 ### DIY Cold Wallet from an Old Phone
 

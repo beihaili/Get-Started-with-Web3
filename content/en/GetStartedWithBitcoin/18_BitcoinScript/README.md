@@ -16,8 +16,6 @@
 - [Opcode System Explained](#opcode-system-explained)
 - [Common Script Patterns](#common-script-patterns)
 - [Advanced Script Applications](#advanced-script-applications)
-- [Script Security Analysis](#script-security-analysis)
-- [Workshop: Writing Bitcoin Scripts](#workshop-writing-bitcoin-scripts)
 - [FAQ](#faq)
 - [Conclusion](#conclusion)
 

@@ -32,7 +32,7 @@
       "preferredFirstPath": "manual sponsorship or GitHub Sponsors-supported access before x402 or Stripe"
     }
   },
-  "generatedAt": "2026-12-03T15:19:02.343Z",
+  "generatedAt": "2026-12-04T02:27:25.259Z",
   "repository": {
     "name": "Get-Started-with-Web3",
     "owner": "beihaili",
@@ -1246,7 +1246,7 @@
         }
       ],
       "codeBlockCount": 6,
-      "characterCount": 10729
+      "characterCount": 10579
     },
     {
       "id": "en/module-1/1-1",
@@ -1496,7 +1496,7 @@
         },
         {
           "level": 3,
-          "text": "Nonce：为什么交易会“排队”"
+          "text": "Nonce：为什么交易会 “排队”"
         },
         {
           "level": 3,
@@ -1540,7 +1540,7 @@
         }
       ],
       "codeBlockCount": 2,
-      "characterCount": 6568
+      "characterCount": 6538
     },
     {
       "id": "en/module-1/1-2",
@@ -1794,7 +1794,7 @@
         }
       ],
       "codeBlockCount": 5,
-      "characterCount": 12295
+      "characterCount": 12141
     },
     {
       "id": "en/module-1/1-3",
@@ -2052,7 +2052,7 @@
         }
       ],
       "codeBlockCount": 0,
-      "characterCount": 5811
+      "characterCount": 5768
     },
     {
       "id": "en/module-1/1-4",
@@ -2290,7 +2290,7 @@
         }
       ],
       "codeBlockCount": 0,
-      "characterCount": 5091
+      "characterCount": 5044
     },
     {
       "id": "en/module-1/1-5",
@@ -2421,7 +2421,7 @@
         }
       ],
       "codeBlockCount": 0,
-      "characterCount": 10393
+      "characterCount": 10381
     },
     {
       "id": "zh/module-1/1-6",
@@ -2604,7 +2604,7 @@
         }
       ],
       "codeBlockCount": 21,
-      "characterCount": 8205
+      "characterCount": 8051
     },
     {
       "id": "en/module-1/1-6",
@@ -2970,7 +2970,7 @@
         }
       ],
       "codeBlockCount": 34,
-      "characterCount": 15548
+      "characterCount": 15232
     },
     {
       "id": "en/module-1/1-7",
@@ -3336,7 +3336,7 @@
         }
       ],
       "codeBlockCount": 27,
-      "characterCount": 10049
+      "characterCount": 9847
     },
     {
       "id": "en/module-2/2-1",
@@ -3690,7 +3690,7 @@
         }
       ],
       "codeBlockCount": 0,
-      "characterCount": 12478
+      "characterCount": 12253
     },
     {
       "id": "en/module-2/2-2",
@@ -3861,7 +3861,7 @@
         }
       ],
       "codeBlockCount": 0,
-      "characterCount": 28943
+      "characterCount": 28876
     },
     {
       "id": "zh/module-2/2-3",
@@ -4044,7 +4044,7 @@
         }
       ],
       "codeBlockCount": 27,
-      "characterCount": 8994
+      "characterCount": 8881
     },
     {
       "id": "en/module-2/2-3",
@@ -4390,7 +4390,7 @@
         }
       ],
       "codeBlockCount": 18,
-      "characterCount": 8779
+      "characterCount": 8658
     },
     {
       "id": "en/module-2/2-4",
@@ -4736,7 +4736,7 @@
         }
       ],
       "codeBlockCount": 29,
-      "characterCount": 8803
+      "characterCount": 8718
     },
     {
       "id": "en/module-2/2-5",
@@ -5102,7 +5102,7 @@
         }
       ],
       "codeBlockCount": 35,
-      "characterCount": 8677
+      "characterCount": 8609
     },
     {
       "id": "en/module-2/2-6",
@@ -5468,7 +5468,7 @@
         }
       ],
       "codeBlockCount": 29,
-      "characterCount": 12298
+      "characterCount": 12148
     },
     {
       "id": "en/module-2/2-7",
@@ -5834,7 +5834,7 @@
         }
       ],
       "codeBlockCount": 20,
-      "characterCount": 11279
+      "characterCount": 11050
     },
     {
       "id": "en/module-2/2-8",
@@ -6200,7 +6200,7 @@
         }
       ],
       "codeBlockCount": 8,
-      "characterCount": 10314
+      "characterCount": 10231
     },
     {
       "id": "en/module-3/3-1",
@@ -6383,7 +6383,7 @@
         }
       ],
       "codeBlockCount": 8,
-      "characterCount": 18623
+      "characterCount": 18644
     },
     {
       "id": "zh/module-3/3-2",
@@ -6566,7 +6566,7 @@
         }
       ],
       "codeBlockCount": 20,
-      "characterCount": 15133
+      "characterCount": 14880
     },
     {
       "id": "en/module-3/3-2",
@@ -6932,7 +6932,7 @@
         }
       ],
       "codeBlockCount": 9,
-      "characterCount": 7994
+      "characterCount": 7774
     },
     {
       "id": "en/module-3/3-3",
@@ -7006,6 +7006,14 @@
           "text": "5. Network layer attacks"
         },
         {
+          "level": 3,
+          "text": "Protection mechanism"
+        },
+        {
+          "level": 2,
+          "text": "Multi-layer protection system"
+        },
+        {
           "level": 2,
           "text": "Defense Mechanisms: The Village's Security System"
         },
@@ -7062,6 +7070,10 @@
           "text": "Quantum computing threat"
         },
         {
+          "level": 3,
+          "text": "Emerging threats"
+        },
+        {
           "level": 2,
           "text": "Frequently Asked Questions"
         },
@@ -7103,7 +7115,7 @@
         }
       ],
       "codeBlockCount": 8,
-      "characterCount": 19742
+      "characterCount": 19743
     },
     {
       "id": "zh/module-3/3-4",
@@ -7270,7 +7282,7 @@
         }
       ],
       "codeBlockCount": 12,
-      "characterCount": 7066
+      "characterCount": 6881
     },
     {
       "id": "en/module-3/3-4",
@@ -7572,7 +7584,7 @@
         }
       ],
       "codeBlockCount": 11,
-      "characterCount": 9242
+      "characterCount": 9070
     },
     {
       "id": "en/module-3/3-5",
@@ -7707,7 +7719,7 @@
         }
       ],
       "codeBlockCount": 11,
-      "characterCount": 16345
+      "characterCount": 16280
     },
     {
       "id": "zh/module-3/3-6",
@@ -7822,7 +7834,7 @@
         }
       ],
       "codeBlockCount": 9,
-      "characterCount": 13449
+      "characterCount": 13331
     },
     {
       "id": "en/module-3/3-6",
@@ -7933,7 +7945,7 @@
         }
       ],
       "codeBlockCount": 9,
-      "characterCount": 17741
+      "characterCount": 17679
     },
     {
       "id": "zh/module-4/4-1",
@@ -8116,7 +8128,7 @@
         }
       ],
       "codeBlockCount": 5,
-      "characterCount": 12152
+      "characterCount": 11978
     },
     {
       "id": "en/module-4/4-1",
@@ -8299,7 +8311,7 @@
         }
       ],
       "codeBlockCount": 5,
-      "characterCount": 25309
+      "characterCount": 25324
     },
     {
       "id": "zh/module-4/4-2",
@@ -8482,7 +8494,7 @@
         }
       ],
       "codeBlockCount": 24,
-      "characterCount": 10608
+      "characterCount": 10444
     },
     {
       "id": "en/module-4/4-2",
@@ -8776,7 +8788,7 @@
         },
         {
           "level": 3,
-          "text": "Cluster mempool：从祖先/后代限制到交易簇"
+          "text": "Cluster mempool：从祖先 / 后代限制到交易簇"
         },
         {
           "level": 3,
@@ -8848,7 +8860,7 @@
         }
       ],
       "codeBlockCount": 17,
-      "characterCount": 15369
+      "characterCount": 15180
     },
     {
       "id": "en/module-4/4-3",
@@ -9031,7 +9043,7 @@
         }
       ],
       "codeBlockCount": 9,
-      "characterCount": 14790
+      "characterCount": 14795
     },
     {
       "id": "zh/module-4/4-4",
@@ -9050,7 +9062,7 @@
         "githubUrl": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/18_BitcoinScript/README.MD",
         "siteUrl": "https://bhbtc.xyz/zh/learn/module-4/4-4"
       },
-      "excerpt": "第 18 讲：Bitcoin Script 脚本系统 💡 想象比特币是一台自动贩卖机，你不仅可以投币买东西，还可以设置各种条件：「只有两个人同时插钥匙才能打开」、「只有在特定时间才能使用」、「必须输入正确密码」。这就是比特币脚本的魅力 —— 让数字货币变得可编程。 购买 BTC / ETH / USDT 等加密货币推荐 币安注册链接 目录 前言：比特币的可编程货币基因 Script 语言设计哲学 操作码系统详解 常见脚本模式 高级脚本应用 脚本安全性分析 实战演练：编写 Bitcoin 脚本 常见问题 结语 前言：比特币的可编程货币基因 很多人认为比特币只是「数字现金」，但实际上比特币从诞生之初就具备了可编程性。 Bitcoin Script 是比特币内置的脚本语言，它让比特币不仅仅是转账工具，更是可编程的数字合约平台。 现实世界的类比： 支票 ：可以设置收款人、金额、有效期。 信托 ：可以设置复杂的资金释放条件。 保险箱 ：",
+      "excerpt": "第 18 讲：Bitcoin Script 脚本系统 💡 想象比特币是一台自动贩卖机，你不仅可以投币买东西，还可以设置各种条件：「只有两个人同时插钥匙才能打开」、「只有在特定时间才能使用」、「必须输入正确密码」。这就是比特币脚本的魅力 —— 让数字货币变得可编程。 购买 BTC / ETH / USDT 等加密货币推荐 币安注册链接 目录 前言：比特币的可编程货币基因 Script 语言设计哲学 操作码系统详解 常见脚本模式 高级脚本应用 实战演练：编写 Bitcoin 脚本 常见问题 结语 前言：比特币的可编程货币基因 很多人认为比特币只是「数字现金」，但实际上比特币从诞生之初就具备了可编程性。 Bitcoin Script 是比特币内置的脚本语言，它让比特币不仅仅是转账工具，更是可编程的数字合约平台。 现实世界的类比： 支票 ：可以设置收款人、金额、有效期。 信托 ：可以设置复杂的资金释放条件。 保险箱 ：可以设置多把钥匙",
       "headings": [
         {
           "level": 1,
@@ -9170,7 +9182,7 @@
         }
       ],
       "codeBlockCount": 9,
-      "characterCount": 23356
+      "characterCount": 23117
     },
     {
       "id": "en/module-4/4-4",
@@ -9305,7 +9317,7 @@
         }
       ],
       "codeBlockCount": 16,
-      "characterCount": 19974
+      "characterCount": 19845
     },
     {
       "id": "zh/module-4/4-5",
@@ -9488,7 +9500,7 @@
         }
       ],
       "codeBlockCount": 45,
-      "characterCount": 15100
+      "characterCount": 15017
     },
     {
       "id": "en/module-4/4-5",
@@ -9655,7 +9667,7 @@
         }
       ],
       "codeBlockCount": 3,
-      "characterCount": 13272
+      "characterCount": 13196
     },
     {
       "id": "zh/module-4/4-6",
@@ -9838,7 +9850,7 @@
         }
       ],
       "codeBlockCount": 51,
-      "characterCount": 10986
+      "characterCount": 10929
     },
     {
       "id": "en/module-4/4-6",
@@ -10021,7 +10033,7 @@
         }
       ],
       "codeBlockCount": 14,
-      "characterCount": 9661
+      "characterCount": 9663
     },
     {
       "id": "zh/module-4/4-7",
@@ -10204,7 +10216,7 @@
         }
       ],
       "codeBlockCount": 13,
-      "characterCount": 34602
+      "characterCount": 34214
     },
     {
       "id": "en/module-4/4-7",
@@ -10367,7 +10379,7 @@
         }
       ],
       "codeBlockCount": 6,
-      "characterCount": 13788
+      "characterCount": 13764
     },
     {
       "id": "zh/module-5/5-1",
@@ -10466,7 +10478,7 @@
         }
       ],
       "codeBlockCount": 1,
-      "characterCount": 3200
+      "characterCount": 3152
     },
     {
       "id": "en/module-5/5-1",
@@ -10640,7 +10652,7 @@
         }
       ],
       "codeBlockCount": 1,
-      "characterCount": 2813
+      "characterCount": 2789
     },
     {
       "id": "en/module-5/5-2",
@@ -10794,7 +10806,7 @@
         }
       ],
       "codeBlockCount": 0,
-      "characterCount": 4814
+      "characterCount": 4789
     },
     {
       "id": "en/module-5/5-3",
@@ -11056,7 +11068,7 @@
         }
       ],
       "codeBlockCount": 3,
-      "characterCount": 12971
+      "characterCount": 12813
     },
     {
       "id": "en/module-6/6-1",
@@ -11239,7 +11251,7 @@
         }
       ],
       "codeBlockCount": 3,
-      "characterCount": 20955
+      "characterCount": 20985
     },
     {
       "id": "zh/module-6/6-2",
@@ -11422,7 +11434,7 @@
         }
       ],
       "codeBlockCount": 20,
-      "characterCount": 17546
+      "characterCount": 17326
     },
     {
       "id": "en/module-6/6-2",
@@ -11605,7 +11617,7 @@
         }
       ],
       "codeBlockCount": 20,
-      "characterCount": 25872
+      "characterCount": 25902
     },
     {
       "id": "zh/module-6/6-3",
@@ -11784,7 +11796,7 @@
         }
       ],
       "codeBlockCount": 8,
-      "characterCount": 9179
+      "characterCount": 9025
     },
     {
       "id": "en/module-6/6-3",
@@ -12146,7 +12158,7 @@
         }
       ],
       "codeBlockCount": 34,
-      "characterCount": 21605
+      "characterCount": 21284
     },
     {
       "id": "en/module-6/6-4",
@@ -12512,7 +12524,7 @@
         }
       ],
       "codeBlockCount": 22,
-      "characterCount": 28345
+      "characterCount": 27916
     },
     {
       "id": "en/module-6/6-5",
@@ -12878,7 +12890,7 @@
         }
       ],
       "codeBlockCount": 26,
-      "characterCount": 19670
+      "characterCount": 19300
     },
     {
       "id": "en/module-6/6-6",
@@ -13244,7 +13256,7 @@
         }
       ],
       "codeBlockCount": 24,
-      "characterCount": 19335
+      "characterCount": 19168
     },
     {
       "id": "en/module-7/7-1",
@@ -13502,7 +13514,7 @@
         }
       ],
       "codeBlockCount": 17,
-      "characterCount": 16986
+      "characterCount": 16903
     },
     {
       "id": "en/module-7/7-2",
@@ -13776,7 +13788,7 @@
         }
       ],
       "codeBlockCount": 23,
-      "characterCount": 12352
+      "characterCount": 12252
     },
     {
       "id": "en/module-7/7-3",
@@ -14074,7 +14086,7 @@
         }
       ],
       "codeBlockCount": 18,
-      "characterCount": 18527
+      "characterCount": 18339
     },
     {
       "id": "en/module-7/7-4",
@@ -14272,7 +14284,7 @@
         }
       ],
       "codeBlockCount": 5,
-      "characterCount": 5541
+      "characterCount": 5548
     },
     {
       "id": "en/module-7/7-5",
@@ -14366,7 +14378,7 @@
         "githubUrl": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/Web3BuilderLab/06_SIWEAndLearningIdentity/README.md",
         "siteUrl": "https://bhbtc.xyz/zh/learn/module-7/7-6"
       },
-      "excerpt": "SIWE 与学习身份实验 Sign In with Ethereum 不是“随便签一段消息”。ERC 4361 规范化了钱包登录消息应该包含什么，让用户、钱包和 relying party 可以围绕 domain、nonce、expiration 和 replay risk 做出判断。 Last reviewed: 2026 06 25 目录 为什么学习平台需要 SIWE ERC 4361 标准化了什么 消息字段 Nonce 与重放风险 Domain、URI 与钓鱼风险 为什么静态站点不是生产级认证 动手实验 学习身份与凭证 学习检查清单 延伸阅读 为什么学习平台需要 SIWE 钱包地址可以代表一个学习者，但连接钱包仍然不是登录会话。 SIWE 回答的是一个更窄的问题： 这个钱包是否为这个 relying party、这个时间窗口、这条认证消息完成了签名？ 这对学习身份很重要。未来的课程平台可能希望学习者在领取徽章、证书或 ve",
+      "excerpt": "SIWE 与学习身份实验 Sign In with Ethereum 不是 “随便签一段消息”。ERC 4361 规范化了钱包登录消息应该包含什么，让用户、钱包和 relying party 可以围绕 domain、nonce、expiration 和 replay risk 做出判断。 Last reviewed: 2026 06 25 目录 为什么学习平台需要 SIWE ERC 4361 标准化了什么 消息字段 Nonce 与重放风险 Domain、URI 与钓鱼风险 为什么静态站点不是生产级认证 动手实验 学习身份与凭证 学习检查清单 延伸阅读 为什么学习平台需要 SIWE 钱包地址可以代表一个学习者，但连接钱包仍然不是登录会话。 SIWE 回答的是一个更窄的问题： 这个钱包是否为这个 relying party、这个时间窗口、这条认证消息完成了签名？ 这对学习身份很重要。未来的课程平台可能希望学习者在领取徽章、证书或 v",
       "headings": [
         {
           "level": 1,
@@ -14418,7 +14430,7 @@
         }
       ],
       "codeBlockCount": 0,
-      "characterCount": 3676
+      "characterCount": 3678
     },
     {
       "id": "en/module-7/7-6",
@@ -14612,7 +14624,7 @@
         }
       ],
       "codeBlockCount": 3,
-      "characterCount": 7277
+      "characterCount": 7059
     },
     {
       "id": "en/module-8/8-1",
@@ -14838,7 +14850,7 @@
         }
       ],
       "codeBlockCount": 14,
-      "characterCount": 8073
+      "characterCount": 7877
     },
     {
       "id": "en/module-8/8-2",
@@ -15084,7 +15096,7 @@
         }
       ],
       "codeBlockCount": 18,
-      "characterCount": 9344
+      "characterCount": 9135
     },
     {
       "id": "en/module-8/8-3",
@@ -15378,7 +15390,7 @@
         }
       ],
       "codeBlockCount": 9,
-      "characterCount": 10576
+      "characterCount": 10387
     },
     {
       "id": "en/module-8/8-4",
@@ -15668,7 +15680,7 @@
         }
       ],
       "codeBlockCount": 19,
-      "characterCount": 9671
+      "characterCount": 9478
     },
     {
       "id": "en/module-8/8-5",
@@ -15942,7 +15954,7 @@
         }
       ],
       "codeBlockCount": 5,
-      "characterCount": 6564
+      "characterCount": 6472
     },
     {
       "id": "en/module-9/9-1",
@@ -16148,7 +16160,7 @@
         }
       ],
       "codeBlockCount": 9,
-      "characterCount": 7964
+      "characterCount": 7869
     },
     {
       "id": "en/module-9/9-2",
@@ -16438,7 +16450,7 @@
         }
       ],
       "codeBlockCount": 7,
-      "characterCount": 11411
+      "characterCount": 11321
     },
     {
       "id": "en/module-9/9-3",
@@ -16768,7 +16780,7 @@
         }
       ],
       "codeBlockCount": 15,
-      "characterCount": 10015
+      "characterCount": 9900
     },
     {
       "id": "en/module-9/9-4",
@@ -17086,7 +17098,7 @@
         }
       ],
       "codeBlockCount": 22,
-      "characterCount": 8836
+      "characterCount": 8775
     },
     {
       "id": "en/module-9/9-5",
@@ -17268,7 +17280,7 @@
         "githubUrl": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/L2CrossChain/06_BridgeRiskSimulator/README.md",
         "siteUrl": "https://bhbtc.xyz/zh/learn/module-9/9-6"
       },
-      "excerpt": "L2 与跨链桥风险模拟器 跨链桥不是一个简单的“转账按钮”。它背后是一组 finality 假设、合约、验证者、Relayer、流动性提供者、消息格式和失败路径。本实验帮助你在移动真实价值前先比较这些假设。 Last reviewed: 2026 06 25 目录 为什么桥风险需要模拟器 四个核心问题 跨链路径类型 Finality 不等于 UI 确认 消息传递与失败模式 动手实验 凭证边界 检查清单 延伸阅读 为什么桥风险需要模拟器 很多学习者比较跨链桥时，首先看速度和费用。这有用，但远远不够。 一条跨链路径还隐藏着这些问题： 哪条链或哪个合约是信任锚？ 谁能验证源链事件真实发生？ 这条路径多久之后才算 final？ 如果排序器、Relayer、验证者、流动性提供者或桥合约失败，会发生什么？ 应用只是跳转到桥，还是把桥接流程嵌入自己的产品，并解释跨链消息？ /labs/l2 risk 模拟器把这些问题变成一个小型风险模型。它不",
+      "excerpt": "L2 与跨链桥风险模拟器 跨链桥不是一个简单的 “转账按钮”。它背后是一组 finality 假设、合约、验证者、Relayer、流动性提供者、消息格式和失败路径。本实验帮助你在移动真实价值前先比较这些假设。 Last reviewed: 2026 06 25 目录 为什么桥风险需要模拟器 四个核心问题 跨链路径类型 Finality 不等于 UI 确认 消息传递与失败模式 动手实验 凭证边界 检查清单 延伸阅读 为什么桥风险需要模拟器 很多学习者比较跨链桥时，首先看速度和费用。这有用，但远远不够。 一条跨链路径还隐藏着这些问题： 哪条链或哪个合约是信任锚？ 谁能验证源链事件真实发生？ 这条路径多久之后才算 final？ 如果排序器、Relayer、验证者、流动性提供者或桥合约失败，会发生什么？ 应用只是跳转到桥，还是把桥接流程嵌入自己的产品，并解释跨链消息？ /labs/l2 risk 模拟器把这些问题变成一个小型风险模型。它",
       "headings": [
         {
           "level": 1,
@@ -17316,7 +17328,7 @@
         }
       ],
       "codeBlockCount": 0,
-      "characterCount": 3058
+      "characterCount": 3066
     },
     {
       "id": "en/module-9/9-6",
@@ -17526,7 +17538,7 @@
         }
       ],
       "codeBlockCount": 1,
-      "characterCount": 6459
+      "characterCount": 6323
     },
     {
       "id": "en/module-10/10-1",
@@ -17852,7 +17864,7 @@
         }
       ],
       "codeBlockCount": 8,
-      "characterCount": 9613
+      "characterCount": 9375
     },
     {
       "id": "en/module-10/10-2",
@@ -18218,7 +18230,7 @@
         }
       ],
       "codeBlockCount": 5,
-      "characterCount": 9731
+      "characterCount": 9567
     },
     {
       "id": "en/module-10/10-3",
@@ -18584,7 +18596,7 @@
         }
       ],
       "codeBlockCount": 3,
-      "characterCount": 9246
+      "characterCount": 9072
     },
     {
       "id": "en/module-10/10-4",
@@ -18950,7 +18962,7 @@
         }
       ],
       "codeBlockCount": 13,
-      "characterCount": 10838
+      "characterCount": 10678
     },
     {
       "id": "en/module-10/10-5",
@@ -19152,7 +19164,7 @@
         "githubUrl": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/EthereumSmartAccounts/01_EthereumAfterPectra/README.md",
         "siteUrl": "https://bhbtc.xyz/zh/learn/module-11/11-1"
       },
-      "excerpt": "Pectra 与 Fusaka 后的以太坊 以太坊已经不再只是“一条智能合约公链”。它正在变成一个以 L1 为安全和结算层、以 Rollup 为主要执行层、以智能账户改善用户体验的模块化网络。本课从 Pectra 和 Fusaka 两次升级出发，解释 2026 年学习以太坊时必须重新建立的技术地图。 目录 为什么以太坊仍在升级 从 Dencun 到 Pectra 再到 Fusaka Pectra 改变了什么 Fusaka 改变了什么 对普通用户的影响 对开发者的影响 对 L2 和 Rollup 的影响 学习检查清单 总结 延伸阅读 为什么以太坊仍在升级 如果你只把以太坊理解成“能部署智能合约的链”，会很难解释为什么它还要持续升级。更准确的理解是： 以太坊 L1 负责最小化、可信中立、抗审查的结算和数据可用性；大量用户操作逐步迁移到 L2、钱包和应用层。 这意味着以太坊升级的重点不再只是“让 L1 每秒处理更多普通交易”，而是同时",
+      "excerpt": "Pectra 与 Fusaka 后的以太坊 以太坊已经不再只是 “一条智能合约公链”。它正在变成一个以 L1 为安全和结算层、以 Rollup 为主要执行层、以智能账户改善用户体验的模块化网络。本课从 Pectra 和 Fusaka 两次升级出发，解释 2026 年学习以太坊时必须重新建立的技术地图。 目录 为什么以太坊仍在升级 从 Dencun 到 Pectra 再到 Fusaka Pectra 改变了什么 Fusaka 改变了什么 对普通用户的影响 对开发者的影响 对 L2 和 Rollup 的影响 学习检查清单 总结 延伸阅读 为什么以太坊仍在升级 如果你只把以太坊理解成 “能部署智能合约的链”，会很难解释为什么它还要持续升级。更准确的理解是： 以太坊 L1 负责最小化、可信中立、抗审查的结算和数据可用性；大量用户操作逐步迁移到 L2、钱包和应用层。 这意味着以太坊升级的重点不再只是 “让 L1 每秒处理更多普通交易”，而",
       "headings": [
         {
           "level": 1,
@@ -19212,7 +19224,7 @@
         },
         {
           "level": 3,
-          "text": "你的 ETH 不需要“升级”"
+          "text": "你的 ETH 不需要 “升级”"
         },
         {
           "level": 3,
@@ -19256,7 +19268,7 @@
         }
       ],
       "codeBlockCount": 5,
-      "characterCount": 7111
+      "characterCount": 7129
     },
     {
       "id": "en/module-11/11-1",
@@ -19398,7 +19410,7 @@
         "githubUrl": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/EthereumSmartAccounts/02_AccountAbstractionAndSmartWallets/README.md",
         "siteUrl": "https://bhbtc.xyz/zh/learn/module-11/11-2"
       },
-      "excerpt": "账户抽象与智能钱包 Web3 最大的用户体验问题，不是“没有足够多的 DApp”，而是普通账户太难用：助记词难保管、Gas 难理解、授权难判断、交易步骤太多。账户抽象试图把钱包从“私钥签名工具”升级为“可编程账户系统”。 目录 为什么普通钱包体验不好 EOA、合约账户和智能账户 ERC 4337 的工作流 EIP 7702 带来的变化 Paymaster、Bundler 和 Session Key Passkey 与社交恢复 智能账户的新风险 新手实践路线 学习检查清单 总结 延伸阅读 为什么普通钱包体验不好 传统 EOA 钱包的设计非常纯粹： 这种模型安全、简单、可验证，但对普通用户很不友好： 问题 用户感受 典型后果 助记词备份困难 12 或 24 个英文单词像天书 截图、云盘保存、被盗 必须持有原生 Gas 想用 USDC 却还要先买 ETH 新用户第一步就卡住 操作步骤多 授权一次、交易一次、再确认一次 用户误签或中途放",
+      "excerpt": "账户抽象与智能钱包 Web3 最大的用户体验问题，不是 “没有足够多的 DApp”，而是普通账户太难用：助记词难保管、Gas 难理解、授权难判断、交易步骤太多。账户抽象试图把钱包从 “私钥签名工具” 升级为 “可编程账户系统”。 目录 为什么普通钱包体验不好 EOA、合约账户和智能账户 ERC 4337 的工作流 EIP 7702 带来的变化 Paymaster、Bundler 和 Session Key Passkey 与社交恢复 智能账户的新风险 新手实践路线 学习检查清单 总结 延伸阅读 为什么普通钱包体验不好 传统 EOA 钱包的设计非常纯粹： 这种模型安全、简单、可验证，但对普通用户很不友好： 问题 用户感受 典型后果 助记词备份困难 12 或 24 个英文单词像天书 截图、云盘保存、被盗 必须持有原生 Gas 想用 USDC 却还要先买 ETH 新用户第一步就卡住 操作步骤多 授权一次、交易一次、再确认一次 用户误签",
       "headings": [
         {
           "level": 1,
@@ -19458,7 +19470,7 @@
         },
         {
           "level": 3,
-          "text": "它不等于“随便签一次就安全”"
+          "text": "它不等于 “随便签一次就安全”"
         },
         {
           "level": 2,
@@ -19498,7 +19510,7 @@
         },
         {
           "level": 3,
-          "text": "2. “免费 Gas”可能诱导误签"
+          "text": "2. “免费 Gas” 可能诱导误签"
         },
         {
           "level": 3,
@@ -19542,7 +19554,7 @@
         }
       ],
       "codeBlockCount": 4,
-      "characterCount": 7549
+      "characterCount": 7569
     },
     {
       "id": "en/module-11/11-2",
@@ -19776,7 +19788,7 @@
         }
       ],
       "codeBlockCount": 0,
-      "characterCount": 4041
+      "characterCount": 4048
     },
     {
       "id": "en/module-11/11-3",
