@@ -41,11 +41,11 @@ A transaction is an action executed on the blockchain. It can be a transfer or a
 
 First, we need to choose a suitable test network for sending our transaction. Since test networks offer free tokens and don't consume valuable mainnet resources, we'll use a test network for our first transaction. Open MetaMask and click the network information in the upper-right corner.
 
-<div align="center"> <img src="./img/01.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/01.jpg" width="600" /> </div>
 
 Select a test network. If you're redirected to the settings page, enable the test networks option in settings.
 
-<div align="center"> <img src="./img/02.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/02.jpg" width="600" /> </div>
 
 Select the Sepolia test network.
 
@@ -53,31 +53,31 @@ Select the Sepolia test network.
 
 Next, go to the [Sepolia Faucet](https://www.alchemy.com/faucets/ethereum-sepolia) to claim test tokens. Log in to the website, enter your wallet address, and click the "Send me ETH" button. After a short wait, you'll receive your test tokens.
 
-<div align="center"> <img src="./img/03.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/03.jpg" width="600" /> </div>
 
 After clicking, you can see the transaction information for the faucet sending tokens.
 
-<div align="center"> <img src="./img/04.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/04.jpg" width="600" /> </div>
 
 Back in your wallet, you can see that the token balance has changed.
 
-<div align="center"> <img src="./img/05.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/05.jpg" width="600" /> </div>
 
 ### 3. Send a Transaction
 
 Click the "Send" button in MetaMask to open the transaction page. Enter a recipient address — for convenience, we'll use our own sending address.
 
-<div align="center"> <img src="./img/07.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/07.jpg" width="600" /> </div>
 
 After clicking confirm, you'll reach the send screen where you can select the asset type, amount, and gas fee.
 
-<div align="center"> <img src="./img/06.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/06.jpg" width="600" /> </div>
 
 Gas fees can be set to Low, Medium, or High, or you can customize the gas fee. Higher gas fees mean higher priority for your transaction to be included in a block, but they also mean higher execution costs.
 
-<div align="center"> <img src="./img/08.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/08.jpg" width="600" /> </div>
 
-<div align="center"> <img src="./img/09.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/09.jpg" width="600" /> </div>
 
 Finally, click the Send button to submit the transaction.
 
@@ -85,15 +85,15 @@ Finally, click the Send button to submit the transaction.
 
 After sending the transaction, click on Activity to view your sent transactions.
 
-<div align="center"> <img src="./img/10.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/10.jpg" width="600" /> </div>
 
 The transaction currently shows as Pending, meaning it has been broadcast to the network but hasn't been included in a block by validators yet.
 
-<div align="center"> <img src="./img/11.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/11.jpg" width="600" /> </div>
 
 Click on the transaction to view its details. In the transaction details, click "View on block explorer" for more information.
 
-<div align="center"> <img src="./img/12.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/12.jpg" width="600" /> </div>
 
 In the block explorer, you can see:
 - Transaction hash
@@ -114,7 +114,7 @@ Click "Show more details" for additional information, including:
 - Other attributes
 - Input data
 
-<div align="center"> <img src="./img/13.jpg" width = 600 /> </div>
+<div align="center"> <img src="./img/13.jpg" width="600" /> </div>
 
 ## (Optional) Send Your First Transaction on Mainnet
 

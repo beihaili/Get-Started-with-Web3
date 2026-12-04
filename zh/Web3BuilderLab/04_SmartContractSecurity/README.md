@@ -1,9 +1,9 @@
 # 智能合约安全实战
 
-![status](https://img.shields.io/badge/ 状态 - 已完成 - success)
-![author](https://img.shields.io/badge/ 作者 - beihaili-blue)
-![date](https://img.shields.io/badge/ 日期 - 2025--06-orange)
-![difficulty](https://img.shields.io/badge/ 难度 - 高级 - red)
+![status](https://img.shields.io/badge/状态-已完成-success)
+![author](https://img.shields.io/badge/作者-beihaili-blue)
+![date](https://img.shields.io/badge/日期-2025--06-orange)
+![difficulty](https://img.shields.io/badge/难度-高级-red)
 
 > 💡 智能合约一旦部署就无法修改，而它管理的往往是真金白银。一个小小的漏洞可能导致数百万美元的损失。本课将带你深入了解真实世界中最常见的智能合约漏洞，学会如何编写安全的 Solidity 代码，并掌握基本的审计方法与工具。欢迎关注作者 [Twitter](https://twitter.com/bhbtc1337)、加入 [交流群](https://forms.gle/QMBwL6LwZyQew1tX8)、或在 [GitHub](https://github.com/beihaili/Get-Started-with-Web3) 上贡献内容。
 >
@@ -11,17 +11,17 @@
 
 ## 目录
 
-- [前言](# 前言)
-- [常见漏洞类型](# 常见漏洞类型)
-  - [重入攻击 (Reentrancy)](# 重入攻击 - reentrancy)
-  - [整数溢出与下溢 (Integer Overflow/Underflow)](# 整数溢出与下溢 - integer-overflowunderflow)
-  - [权限控制漏洞](# 权限控制漏洞)
-  - [其他常见漏洞](# 其他常见漏洞)
-- [安全开发最佳实践](# 安全开发最佳实践)
-- [自动化审计工具](# 自动化审计工具)
-- [如何阅读审计报告](# 如何阅读审计报告)
-- [总结](# 总结)
-- [延伸阅读](# 延伸阅读)
+- [前言](#前言)
+- [常见漏洞类型](#常见漏洞类型)
+  - [重入攻击 (Reentrancy)](#重入攻击-reentrancy)
+  - [整数溢出与下溢 (Integer Overflow/Underflow)](#整数溢出与下溢-integer-overflowunderflow)
+  - [权限控制漏洞](#权限控制漏洞)
+  - [其他常见漏洞](#其他常见漏洞)
+- [安全开发最佳实践](#安全开发最佳实践)
+- [自动化审计工具](#自动化审计工具)
+- [如何阅读审计报告](#如何阅读审计报告)
+- [总结](#总结)
+- [延伸阅读](#延伸阅读)
 
 ## 前言
 
@@ -39,16 +39,16 @@
 | Ronin Bridge | 2022 年 | ~6.2 亿美元 | 私钥泄露 |
 | Euler Finance | 2023 年 | ~1.97 亿美元 | 逻辑漏洞 |
 
-据统计，自 DeFi 兴起以来，因智能合约漏洞和安全事件造成的累计损失已超过 ** 数十亿美元 **。
+据统计，自 DeFi 兴起以来，因智能合约漏洞和安全事件造成的累计损失已超过 **数十亿美元**。
 
 ### 本课目标
 
 学完本课，你将能够：
 
-1. ** 识别 ** 最常见的智能合约漏洞类型
-2. ** 编写 ** 遵循安全最佳实践的 Solidity 代码
-3. ** 使用 ** Slither、Mythril 等自动化工具进行初步审计
-4. ** 阅读 ** 专业安全审计报告并理解其中的发现
+1. **识别** 最常见的智能合约漏洞类型
+2. **编写** 遵循安全最佳实践的 Solidity 代码
+3. **使用** Slither、Mythril 等自动化工具进行初步审计
+4. **阅读** 专业安全审计报告并理解其中的发现
 
 ## 常见漏洞类型
 
@@ -56,9 +56,9 @@
 
 重入攻击是智能合约历史上最著名、最具破坏力的漏洞类型。2016 年 The DAO 事件中，攻击者利用重入漏洞盗走了约 6000 万美元的 ETH，最终导致以太坊社区分裂，硬分叉出了 Ethereum Classic (ETC)。
 
-** 原理：** 当合约 A 向合约 B 发送 ETH 时，会触发合约 B 的 `receive ()` 或 `fallback ()` 函数。如果合约 A 在发送 ETH ** 之后 ** 才更新状态（比如扣减余额），那么合约 B 可以在回调函数中 ** 再次调用 ** 合约 A 的提款函数 —— 此时余额还没被扣减，于是可以反复提款。
+**原理：** 当合约 A 向合约 B 发送 ETH 时，会触发合约 B 的 `receive ()` 或 `fallback ()` 函数。如果合约 A 在发送 ETH **之后** 才更新状态（比如扣减余额），那么合约 B 可以在回调函数中 **再次调用** 合约 A 的提款函数 —— 此时余额还没被扣减，于是可以反复提款。
 
-** 漏洞代码示例：**
+**漏洞代码示例：**
 
 ```solidity
 // SPDX-License-Identifier: MIT
@@ -67,21 +67,21 @@ pragma solidity ^0.8.20;
 /// @title 有重入漏洞的保险库合约
 /// @notice 这是一个反面教材，请勿在生产环境使用
 contract VulnerableVault {
-    mapping (address => uint256) public balances;
+    mapping(address => uint256) public balances;
 
     /// @notice 用户存入 ETH
-    function deposit () external payable {
+    function deposit() external payable {
         balances [msg.sender] += msg.value;
     }
 
     /// @notice 用户提取全部余额 —— 存在重入漏洞！
-    function withdraw () external {
+    function withdraw() external {
         uint256 amount = balances [msg.sender];
-        require (amount > 0, "No balance");
+        require(amount > 0, "No balance");
 
         // 危险：先发送 ETH，再更新状态
         (bool success, ) = msg.sender.call {value: amount}("");
-        require (success, "Transfer failed");
+        require(success, "Transfer failed");
 
         // 此行在回调中被绕过 —— 攻击者反复调用 withdraw ()
         // 时，balances 还没被清零
@@ -90,15 +90,15 @@ contract VulnerableVault {
 }
 ```
 
-** 攻击合约：**
+**攻击合约：**
 
 ```solidity
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 interface IVulnerableVault {
-    function deposit () external payable;
-    function withdraw () external;
+    function deposit() external payable;
+    function withdraw() external;
 }
 
 /// @title 重入攻击合约
@@ -106,34 +106,34 @@ contract Attacker {
     IVulnerableVault public vault;
     address public owner;
 
-    constructor (address _vault) {
-        vault = IVulnerableVault (_vault);
+    constructor(address _vault) {
+        vault = IVulnerableVault(_vault);
         owner = msg.sender;
     }
 
     /// @notice 发起攻击：先存入 1 ETH，然后提款触发重入
-    function attack () external payable {
-        require (msg.value >= 1 ether, "Need at least 1 ETH");
+    function attack() external payable {
+        require(msg.value >= 1 ether, "Need at least 1 ETH");
         vault.deposit {value: 1 ether}();
-        vault.withdraw ();
+        vault.withdraw();
     }
 
     /// @notice 每次收到 ETH 时自动触发，反复调用 withdraw
-    receive () external payable {
-        if (address (vault).balance >= 1 ether) {
-            vault.withdraw (); // 重入！此时 balances 尚未清零
+    receive() external payable {
+        if (address(vault).balance >= 1 ether) {
+            vault.withdraw(); // 重入！此时 balances 尚未清零
         }
     }
 
     /// @notice 攻击者取回所有盗取的资金
-    function collectStolenFunds () external {
-        require (msg.sender == owner);
-        payable (owner).transfer (address (this).balance);
+    function collectStolenFunds() external {
+        require(msg.sender == owner);
+        payable(owner).transfer(address(this).balance);
     }
 }
 ```
 
-** 修复后的安全代码：**
+**修复后的安全代码：**
 
 ```solidity
 // SPDX-License-Identifier: MIT
@@ -144,30 +144,30 @@ import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 /// @title 安全的保险库合约
 /// @notice 使用 Checks-Effects-Interactions 模式 + ReentrancyGuard
 contract SecureVault is ReentrancyGuard {
-    mapping (address => uint256) public balances;
+    mapping(address => uint256) public balances;
 
-    function deposit () external payable {
+    function deposit() external payable {
         balances [msg.sender] += msg.value;
     }
 
     /// @notice 安全的提款函数
-    function withdraw () external nonReentrant {
+    function withdraw() external nonReentrant {
         uint256 amount = balances [msg.sender];
-        require (amount > 0, "No balance");          // Checks: 检查条件
+        require(amount > 0, "No balance");          // Checks: 检查条件
 
         balances [msg.sender] = 0;                   // Effects: 先更新状态
 
         (bool success, ) = msg.sender.call {value: amount}(""); // Interactions: 最后外部调用
-        require (success, "Transfer failed");
+        require(success, "Transfer failed");
     }
 }
 ```
 
-** 防御要点：**
+**防御要点：**
 
-1. **Checks-Effects-Interactions 模式 **：先检查条件 → 再更新状态 → 最后进行外部调用
-2. ** 使用 OpenZeppelin ReentrancyGuard**：通过 `nonReentrant` 修饰符添加互斥锁
-3. ** 避免使用 `call` 发送大额资金时不加保护 **
+1. **Checks-Effects-Interactions 模式**：先检查条件 → 再更新状态 → 最后进行外部调用
+2. **使用 OpenZeppelin ReentrancyGuard**：通过 `nonReentrant` 修饰符添加互斥锁
+3. **避免使用 `call` 发送大额资金时不加保护**
 
 ### 整数溢出与下溢 (Integer Overflow/Underflow)
 
@@ -182,19 +182,19 @@ pragma solidity ^0.7.6; // 注意：0.8 之前的版本
 /// @title 有整数溢出漏洞的代币合约
 /// @notice 这是反面教材，展示 0.8 之前的危险行为
 contract VulnerableToken {
-    mapping (address => uint256) public balances;
+    mapping(address => uint256) public balances;
     uint256 public totalSupply;
 
-    constructor (uint256 _initialSupply) {
+    constructor(uint256 _initialSupply) {
         balances [msg.sender] = _initialSupply;
         totalSupply = _initialSupply;
     }
 
     /// @notice 转账函数 —— 存在下溢漏洞
-    function transfer (address _to, uint256 _value) public {
+    function transfer(address _to, uint256 _value) public {
         // 在 0.8 之前，如果 balances [msg.sender] = 0 而 _value = 1，
         // 那么 0 - 1 不会 revert，而是变成 2^256 - 1（一个天文数字）
-        require (balances [msg.sender] - _value >= 0); // 这个检查永远为 true！
+        require(balances [msg.sender] - _value >= 0); // 这个检查永远为 true！
         balances [msg.sender] -= _value;  // 下溢：余额变成超大数字
         balances [_to] += _value;
     }
@@ -212,35 +212,35 @@ import "@openzeppelin/contracts/math/SafeMath.sol";
 contract SafeToken {
     using SafeMath for uint256;
 
-    mapping (address => uint256) public balances;
+    mapping(address => uint256) public balances;
 
-    function transfer (address _to, uint256 _value) public {
+    function transfer(address _to, uint256 _value) public {
         // SafeMath 会在溢出时自动 revert
-        balances [msg.sender] = balances [msg.sender].sub (_value);
-        balances [_to] = balances [_to].add (_value);
+        balances [msg.sender] = balances [msg.sender].sub(_value);
+        balances [_to] = balances [_to].add(_value);
     }
 }
 ```
 
 **Solidity 0.8+ 的改进：**
 
-从 Solidity 0.8 开始，编译器 ** 默认 ** 会检查所有算术运算的溢出，溢出时自动 `revert`。但要注意 `unchecked` 块：
+从 Solidity 0.8 开始，编译器 **默认** 会检查所有算术运算的溢出，溢出时自动 `revert`。但要注意 `unchecked` 块：
 
 ```solidity
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 contract ModernToken {
-    mapping (address => uint256) public balances;
+    mapping(address => uint256) public balances;
 
-    function transfer (address _to, uint256 _value) public {
+    function transfer(address _to, uint256 _value) public {
         // 0.8+ 默认安全：如果余额不足会自动 revert
         balances [msg.sender] -= _value;
         balances [_to] += _value;
     }
 
     /// @notice unchecked 块会跳过溢出检查 —— 使用时必须格外小心
-    function riskyIncrement (uint256 x) public pure returns (uint256) {
+    function riskyIncrement(uint256 x) public pure returns (uint256) {
         unchecked {
             return x + 1; // 如果 x = type (uint256).max，会溢出为 0！
         }
@@ -248,8 +248,8 @@ contract ModernToken {
 }
 ```
 
-** 注意事项：**
-- Solidity 0.8+ 的 `unchecked` 块通常用于节省 gas（比如循环计数器 `i++`），但 ** 绝不能 ** 对用户输入的数据使用 `unchecked`
+**注意事项：**
+- Solidity 0.8+ 的 `unchecked` 块通常用于节省 gas（比如循环计数器 `i++`），但 **绝不能** 对用户输入的数据使用 `unchecked`
 - 审计时要特别关注 `unchecked` 块中的算术运算
 - 如果项目中混合使用 0.7 和 0.8 版本的合约，要格外注意版本差异
 
@@ -257,9 +257,9 @@ contract ModernToken {
 
 权限控制是智能合约安全的基石。如果关键函数缺少适当的访问控制，任何人都可以调用管理员才能执行的操作，比如铸造代币、转移资金、暂停合约等。
 
-**2017 年 Parity 钱包事件：** 由于初始化函数缺少访问控制，攻击者调用了多签钱包库合约的 `initWallet ()` 函数让自己成为了所有者，然后将库合约自毁（`selfdestruct`），导致所有依赖该库的钱包中的 ETH ** 永久锁死 **，损失约 1.5 亿美元。
+**2017 年 Parity 钱包事件：** 由于初始化函数缺少访问控制，攻击者调用了多签钱包库合约的 `initWallet ()` 函数让自己成为了所有者，然后将库合约自毁（`selfdestruct`），导致所有依赖该库的钱包中的 ETH **永久锁死**，损失约 1.5 亿美元。
 
-** 漏洞代码 —— 缺少权限检查：**
+**漏洞代码 —— 缺少权限检查：**
 
 ```solidity
 // SPDX-License-Identifier: MIT
@@ -267,22 +267,22 @@ pragma solidity ^0.8.20;
 
 /// @title 有权限漏洞的代币合约
 contract VulnerableAdmin {
-    mapping (address => uint256) public balances;
+    mapping(address => uint256) public balances;
     address public owner;
 
-    constructor () {
+    constructor() {
         owner = msg.sender;
     }
 
     /// @notice 铸造新代币 —— 任何人都能调用！
-    function mint (address _to, uint256 _amount) external {
+    function mint(address _to, uint256 _amount) external {
         // 缺少 onlyOwner 检查 —— 这是一个严重漏洞
         balances [_to] += _amount;
     }
 
     /// @notice 紧急提取所有资金 —— 同样没有权限控制
-    function emergencyWithdraw () external {
-        payable (msg.sender).transfer (address (this).balance);
+    function emergencyWithdraw() external {
+        payable(msg.sender).transfer(address(this).balance);
     }
 }
 ```
@@ -299,15 +299,15 @@ pragma solidity ^0.8.20;
 contract TxOriginVictim {
     address public owner;
 
-    constructor () {
+    constructor() {
         owner = msg.sender;
     }
 
     /// @notice 危险！使用 tx.origin 进行身份验证
-    function transferOwnership (address _newOwner) external {
+    function transferOwnership(address _newOwner) external {
         // 如果 owner 调用了恶意合约，恶意合约再调用此函数，
         //tx.origin 仍然是 owner，检查会通过！
-        require (tx.origin == owner, "Not owner");
+        require(tx.origin == owner, "Not owner");
         owner = _newOwner;
     }
 }
@@ -317,21 +317,21 @@ contract TxOriginAttacker {
     TxOriginVictim public victim;
     address public attacker;
 
-    constructor (address _victim) {
-        victim = TxOriginVictim (_victim);
+    constructor(address _victim) {
+        victim = TxOriginVictim(_victim);
         attacker = msg.sender;
     }
 
     /// @notice 当 owner 向此合约发送 ETH 时触发攻击
-    receive () external payable {
+    receive() external payable {
         //tx.origin 是 owner（因为 owner 发起了这笔交易）
         //msg.sender 是本合约（但 victim 检查的是 tx.origin）
-        victim.transferOwnership (attacker);
+        victim.transferOwnership(attacker);
     }
 }
 ```
 
-** 修复后的安全代码：**
+**修复后的安全代码：**
 
 ```solidity
 // SPDX-License-Identifier: MIT
@@ -342,39 +342,39 @@ import "@openzeppelin/contracts/access/AccessControl.sol";
 
 /// @title 使用 OpenZeppelin 的安全权限管理
 contract SecureAdmin is AccessControl {
-    bytes32 public constant MINTER_ROLE = keccak256 ("MINTER_ROLE");
-    bytes32 public constant PAUSER_ROLE = keccak256 ("PAUSER_ROLE");
+    bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
+    bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
 
-    mapping (address => uint256) public balances;
+    mapping(address => uint256) public balances;
 
-    constructor (address admin) {
-        _grantRole (DEFAULT_ADMIN_ROLE, admin);
-        _grantRole (MINTER_ROLE, admin);
+    constructor(address admin) {
+        _grantRole(DEFAULT_ADMIN_ROLE, admin);
+        _grantRole(MINTER_ROLE, admin);
     }
 
     /// @notice 只有 MINTER_ROLE 可以铸造
-    function mint (address _to, uint256 _amount) external onlyRole (MINTER_ROLE) {
+    function mint(address _to, uint256 _amount) external onlyRole(MINTER_ROLE) {
         balances [_to] += _amount;
     }
 
     /// @notice 只有管理员可以紧急提取
-    function emergencyWithdraw () external onlyRole (DEFAULT_ADMIN_ROLE) {
-        payable (msg.sender).transfer (address (this).balance);
+    function emergencyWithdraw() external onlyRole(DEFAULT_ADMIN_ROLE) {
+        payable(msg.sender).transfer(address(this).balance);
     }
 }
 ```
 
-** 权限控制的核心原则：**
+**权限控制的核心原则：**
 - 永远使用 `msg.sender` 而不是 `tx.origin` 做身份验证
 - 使用 OpenZeppelin 的 `Ownable` 或 `AccessControl` 进行角色管理
 - 关键操作（铸币、暂停、升级、资金提取）必须有严格的权限守卫
-- 考虑使用 ** 多签 (Multisig)** 和 ** 时间锁 (Timelock)** 保护最高权限
+- 考虑使用 **多签 (Multisig)** 和 **时间锁 (Timelock)** 保护最高权限
 
 ### 其他常见漏洞
 
 除了上述三大经典漏洞，还有几类在 DeFi 中频繁出现的攻击向量：
 
-** 前端运行 / MEV (Front-running)：**
+**前端运行 / MEV (Front-running)：**
 
 在以太坊中，用户的交易在被打包进区块之前会先进入公开的交易池（mempool）。矿工或 MEV Bot 可以看到你的交易内容，然后在你的交易之前插入自己的交易获利。
 
@@ -390,7 +390,7 @@ MEV Bot 卖出获利 → "三明治攻击" 完成
 
 防御手段：使用 Flashbots Protect、设置合理的 slippage tolerance、或使用 commit-reveal 方案。
 
-** 闪电贷攻击 (Flash Loan Attack)：**
+**闪电贷攻击 (Flash Loan Attack)：**
 
 闪电贷是 DeFi 独有的创新 —— 在一笔交易中借入巨额资金、执行操作、然后归还，全程无需抵押。攻击者利用闪电贷瞬间获得巨大的资金杠杆，操纵市场价格或利用协议逻辑漏洞获利。
 
@@ -402,7 +402,7 @@ MEV Bot 卖出获利 → "三明治攻击" 完成
 5. 攻击者净赚差价
 ```
 
-** 预言机操纵 (Oracle Manipulation)：**
+**预言机操纵 (Oracle Manipulation)：**
 
 许多 DeFi 协议依赖预言机获取外部价格数据。如果协议直接使用单一 DEX 的即时价格（现货价格）作为预言机，攻击者可以通过闪电贷操纵该 DEX 的价格来欺骗协议。
 
@@ -414,17 +414,17 @@ MEV Bot 卖出获利 → "三明治攻击" 完成
 
 ### 1. 最小权限原则
 
-每个函数、每个角色只应拥有完成其任务所需的 ** 最小权限 **。管理员的权力越大，合约被攻击后的损失就越大。
+每个函数、每个角色只应拥有完成其任务所需的 **最小权限**。管理员的权力越大，合约被攻击后的损失就越大。
 
 ### 2. Checks-Effects-Interactions 模式
 
 这是 Solidity 开发中最重要的设计模式：
 
 ```solidity
-function safeOperation () external {
+function safeOperation() external {
     // 1. Checks —— 所有条件检查放在最前面
-    require (balances [msg.sender] >= amount, "Insufficient balance");
-    require (amount > 0, "Amount must be positive");
+    require(balances [msg.sender] >= amount, "Insufficient balance");
+    require(amount > 0, "Amount must be positive");
 
     // 2. Effects —— 更新所有状态变量
     balances [msg.sender] -= amount;
@@ -432,13 +432,13 @@ function safeOperation () external {
 
     // 3. Interactions —— 最后才进行外部调用
     (bool success, ) = msg.sender.call {value: amount}("");
-    require (success, "Transfer failed");
+    require(success, "Transfer failed");
 }
 ```
 
 ### 3. 使用经过审计的开源库
 
-** 不要重新发明轮子。** OpenZeppelin Contracts 是行业标准，经过多轮审计和社区验证：
+**不要重新发明轮子。** OpenZeppelin Contracts 是行业标准，经过多轮审计和社区验证：
 
 - `ReentrancyGuard` — 防重入
 - `Ownable` / `AccessControl` — 权限管理
@@ -459,7 +459,7 @@ function safeOperation () external {
 
 每次提交合约代码时，对照以下清单逐项检查：
 
-- [ ] 所有外部调用都在状态更新 ** 之后 ** 吗？（Checks-Effects-Interactions）
+- [ ] 所有外部调用都在状态更新 **之后** 吗？（Checks-Effects-Interactions）
 - [ ] 关键函数是否有适当的访问控制修饰符？
 - [ ] 是否使用了 `tx.origin` 做身份验证？（应该用 `msg.sender`）
 - [ ] `unchecked` 块中是否有用户可控的输入？
@@ -478,7 +478,7 @@ function safeOperation () external {
 
 Slither 是由 Trail of Bits 开发的 Solidity 静态分析框架，速度快、误报率低，是最常用的审计工具之一。
 
-** 安装与运行：**
+**安装与运行：**
 
 ```bash
 # 安装 Slither
@@ -494,7 +494,7 @@ slither .
 slither . --filter-paths "node_modules" --exclude-informational --exclude-low
 ```
 
-** 输出解读示例：**
+**输出解读示例：**
 
 ```
 MyContract.withdraw (uint256) (contracts/MyContract.sol#45-52)
@@ -531,7 +531,7 @@ myth analyze contracts/MyContract.sol --solv 0.8.20
 myth analyze contracts/MyContract.sol --execution-timeout 300
 ```
 
-Mythril 会尝试构造 ** 真实的攻击路径 **：如果它发现一条可以导致资金损失的交易序列，会直接输出该序列。
+Mythril 会尝试构造 **真实的攻击路径**：如果它发现一条可以导致资金损失的交易序列，会直接输出该序列。
 
 ### Foundry Fuzz Testing — 模糊测试
 
@@ -546,49 +546,49 @@ import "../src/SecureVault.sol";
 
 contract SecureVaultFuzzTest is Test {
     SecureVault vault;
-    address user = address (0x1);
+    address user = address(0x1);
 
-    function setUp () public {
-        vault = new SecureVault ();
+    function setUp() public {
+        vault = new SecureVault();
     }
 
     /// @notice Fuzz 测试：存入任意金额后，余额应该正确
-    function testFuzz_DepositUpdatesBalance (uint96 amount) public {
-        vm.assume (amount > 0); // 排除零值
-        vm.deal (user, amount);
-        vm.prank (user);
+    function testFuzz_DepositUpdatesBalance(uint96 amount) public {
+        vm.assume(amount > 0); // 排除零值
+        vm.deal(user, amount);
+        vm.prank(user);
         vault.deposit {value: amount}();
-        assertEq (vault.balances (user), amount);
+        assertEq(vault.balances(user), amount);
     }
 
     /// @notice Fuzz 测试：不能提取超过余额的金额
-    function testFuzz_CannotWithdrawMoreThanBalance (uint96 depositAmt) public {
-        vm.assume (depositAmt > 0);
-        vm.deal (user, depositAmt);
-        vm.prank (user);
+    function testFuzz_CannotWithdrawMoreThanBalance(uint96 depositAmt) public {
+        vm.assume(depositAmt > 0);
+        vm.deal(user, depositAmt);
+        vm.prank(user);
         vault.deposit {value: depositAmt}();
 
         // 余额正确
-        assertEq (vault.balances (user), depositAmt);
+        assertEq(vault.balances(user), depositAmt);
 
         // 提取后余额归零
-        vm.prank (user);
-        vault.withdraw ();
-        assertEq (vault.balances (user), 0);
+        vm.prank(user);
+        vault.withdraw();
+        assertEq(vault.balances(user), 0);
     }
 
     /// @notice Fuzz 测试：没有存款的用户不能提取
-    function testFuzz_NoBalanceCannotWithdraw (address randomUser) public {
-        vm.assume (randomUser != address (0));
-        vm.assume (vault.balances (randomUser) == 0);
-        vm.prank (randomUser);
-        vm.expectRevert ("No balance");
-        vault.withdraw ();
+    function testFuzz_NoBalanceCannotWithdraw(address randomUser) public {
+        vm.assume(randomUser != address(0));
+        vm.assume(vault.balances(randomUser) == 0);
+        vm.prank(randomUser);
+        vm.expectRevert("No balance");
+        vault.withdraw();
     }
 }
 ```
 
-** 运行 fuzz test：**
+**运行 fuzz test：**
 
 ```bash
 # 运行所有 fuzz 测试（默认 256 轮随机输入）
@@ -613,7 +613,7 @@ forge test --match-contract SecureVaultFuzzTest -vvvv
 | 最佳使用场景 | CI/CD 集成，快速扫描 | 深度分析关键合约 | 开发阶段持续测试 |
 | 安装 | `pip install slither-analyzer` | `pip install mythril` | 内置于 Foundry |
 
-** 最佳实践：** 三种工具结合使用。开发时用 Foundry fuzz testing 持续测试，提交前用 Slither 快速扫描，关键合约上线前用 Mythril 做深度分析。
+**最佳实践：** 三种工具结合使用。开发时用 Foundry fuzz testing 持续测试，提交前用 Slither 快速扫描，关键合约上线前用 Mythril 做深度分析。
 
 ## 如何阅读审计报告
 
@@ -672,21 +672,21 @@ forge test --match-contract SecureVaultFuzzTest -vvvv
     - 添加 OpenZeppelin ReentrancyGuard 的 nonReentrant 修饰符
 ```
 
-** 阅读审计报告时的关键问题：**
+**阅读审计报告时的关键问题：**
 
 1. **Critical 和 High 级别的发现是否都已修复？** 如果还有未修复的高危问题，应极其谨慎
-2. ** 审计覆盖了全部合约代码吗？** 注意审计范围之外的合约
-3. ** 审计之后代码是否有改动？** 审计报告只对特定 commit 有效
-4. ** 审计机构的声誉如何？** Trail of Bits、OpenZeppelin、Consensys Diligence、Spearbit 等是业内知名机构
+2. **审计覆盖了全部合约代码吗？** 注意审计范围之外的合约
+3. **审计之后代码是否有改动？** 审计报告只对特定 commit 有效
+4. **审计机构的声誉如何？** Trail of Bits、OpenZeppelin、Consensys Diligence、Spearbit 等是业内知名机构
 
 ## 总结
 
-智能合约安全不是可选的附加项，而是 Web3 开发的 ** 核心要求 **。回顾本课的关键要点：
+智能合约安全不是可选的附加项，而是 Web3 开发的 **核心要求**。回顾本课的关键要点：
 
 ### 核心漏洞类型
-- ** 重入攻击 **：永远遵循 Checks-Effects-Interactions 模式，关键函数加 `nonReentrant`
-- ** 整数溢出 **：使用 Solidity 0.8+，谨慎使用 `unchecked` 块
-- ** 权限控制 **：使用 `msg.sender` 而非 `tx.origin`，善用 OpenZeppelin AccessControl
+- **重入攻击**：永远遵循 Checks-Effects-Interactions 模式，关键函数加 `nonReentrant`
+- **整数溢出**：使用 Solidity 0.8+，谨慎使用 `unchecked` 块
+- **权限控制**：使用 `msg.sender` 而非 `tx.origin`，善用 OpenZeppelin AccessControl
 
 ### 安全开发流程
 - 使用经过审计的 OpenZeppelin 库，不要重复造轮子
@@ -696,7 +696,7 @@ forge test --match-contract SecureVaultFuzzTest -vvvv
 - 上线前请专业团队进行安全审计
 
 ### 安全意识
-- 智能合约安全是一个 ** 持续学习 ** 的过程 —— 新的攻击向量不断出现
+- 智能合约安全是一个 **持续学习** 的过程 —— 新的攻击向量不断出现
 - 参与 CTF 竞赛（如 Damn Vulnerable DeFi）是提升实战能力的最好方式
 - 阅读 Rekt.news 上的真实攻击分析，从历史中学习
 

@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import { ExternalLink, ChevronRight, Copy, Check } from 'lucide-react';
 import { GasFeeCalculator, MerkleTreeBuilder } from '../../../components/interactive';
+import { createHeadingSlugger } from '../../../config/markdownSlug';
 import { useClipboard } from '../../../hooks/useClipboard';
 
 /**
@@ -52,6 +53,30 @@ const extractNodeText = (node) => {
   return '';
 };
 
+const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+
+const rehypeHeadingIds = () => (tree) => {
+  const slugify = createHeadingSlugger();
+
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'element' && HEADING_TAGS.has(node.tagName)) {
+      const properties = node.properties || (node.properties = {});
+      if (!properties.id) {
+        const slug = slugify(extractNodeText(node));
+        if (slug) {
+          properties.id = slug;
+        }
+      }
+    }
+    if (Array.isArray(node.children)) {
+      node.children.forEach(visit);
+    }
+  };
+
+  visit(tree);
+};
+
 const normalizeImageMetadataKey = (src, imageMetadataBase) => {
   if (!src || src.startsWith('http') || src.startsWith('/')) {
     return null;
@@ -79,34 +104,52 @@ const MarkdownRendererInner = ({
 
     return {
       // 标题
-      h1: ({ children }) => (
-        <h1 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white mt-12 mb-8 border-b border-slate-200 dark:border-slate-800 pb-4">
+      h1: ({ id, children }) => (
+        <h1
+          id={id}
+          className="scroll-mt-24 text-3xl md:text-4xl font-black text-slate-900 dark:text-white mt-12 mb-8 border-b border-slate-200 dark:border-slate-800 pb-4"
+        >
           {children}
         </h1>
       ),
-      h2: ({ children }) => (
-        <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mt-10 mb-6">
+      h2: ({ id, children }) => (
+        <h2
+          id={id}
+          className="scroll-mt-24 text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mt-10 mb-6"
+        >
           {children}
         </h2>
       ),
-      h3: ({ children }) => (
-        <h3 className="text-xl md:text-2xl font-bold text-cyan-700 dark:text-cyan-400 mt-8 mb-4 flex items-center gap-2">
+      h3: ({ id, children }) => (
+        <h3
+          id={id}
+          className="scroll-mt-24 text-xl md:text-2xl font-bold text-cyan-700 dark:text-cyan-400 mt-8 mb-4 flex items-center gap-2"
+        >
           <ChevronRight className="w-5 h-5 shrink-0" />
           {children}
         </h3>
       ),
-      h4: ({ children }) => (
-        <h4 className="text-lg md:text-xl font-bold text-cyan-800 dark:text-cyan-200 mt-6 mb-3 pl-4 border-l-2 border-cyan-500/50 dark:border-cyan-500/30">
+      h4: ({ id, children }) => (
+        <h4
+          id={id}
+          className="scroll-mt-24 text-lg md:text-xl font-bold text-cyan-800 dark:text-cyan-200 mt-6 mb-3 pl-4 border-l-2 border-cyan-500/50 dark:border-cyan-500/30"
+        >
           {children}
         </h4>
       ),
-      h5: ({ children }) => (
-        <h5 className="text-base md:text-lg font-bold text-slate-800 dark:text-slate-200 mt-4 mb-2">
+      h5: ({ id, children }) => (
+        <h5
+          id={id}
+          className="scroll-mt-24 text-base md:text-lg font-bold text-slate-800 dark:text-slate-200 mt-4 mb-2"
+        >
           {children}
         </h5>
       ),
-      h6: ({ children }) => (
-        <h6 className="text-sm font-bold text-slate-700 dark:text-slate-300 mt-3 mb-1">
+      h6: ({ id, children }) => (
+        <h6
+          id={id}
+          className="scroll-mt-24 text-sm font-bold text-slate-700 dark:text-slate-300 mt-3 mb-1"
+        >
           {children}
         </h6>
       ),
@@ -138,16 +181,49 @@ const MarkdownRendererInner = ({
       },
 
       // 链接
-      a: ({ href, children }) => (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-cyan-700 dark:text-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-300 underline underline-offset-4 decoration-cyan-600/40 dark:decoration-cyan-500/30 transition-colors inline-flex items-center gap-1"
-        >
-          {children} <ExternalLink className="w-3 h-3" />
-        </a>
-      ),
+      a: ({ href, children }) => {
+        if (href?.startsWith('#')) {
+          const handleAnchorClick = (event) => {
+            const rawId = href.slice(1);
+            if (!rawId) return;
+            let decodedId = rawId;
+            try {
+              decodedId = decodeURIComponent(rawId);
+            } catch {
+              decodedId = rawId;
+            }
+            const target = document.getElementById(decodedId) || document.getElementById(rawId);
+            if (target) {
+              event.preventDefault();
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              if (typeof window !== 'undefined' && window.history?.replaceState) {
+                window.history.replaceState(null, '', `#${encodeURIComponent(decodedId)}`);
+              }
+            }
+          };
+
+          return (
+            <a
+              href={href}
+              onClick={handleAnchorClick}
+              className="text-cyan-700 dark:text-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-300 underline underline-offset-4 decoration-cyan-600/40 dark:decoration-cyan-500/30 transition-colors"
+            >
+              {children}
+            </a>
+          );
+        }
+
+        return (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-cyan-700 dark:text-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-300 underline underline-offset-4 decoration-cyan-600/40 dark:decoration-cyan-500/30 transition-colors inline-flex items-center gap-1"
+          >
+            {children} <ExternalLink className="w-3 h-3" />
+          </a>
+        );
+      },
 
       // 图片
       img: ({
@@ -301,7 +377,11 @@ const MarkdownRendererInner = ({
 
   return (
     <div className="font-sans text-base text-slate-700 dark:text-slate-300 markdown-content">
-      <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]} components={components}>
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeRaw, rehypeHeadingIds]}
+        components={components}
+      >
         {content}
       </Markdown>
     </div>

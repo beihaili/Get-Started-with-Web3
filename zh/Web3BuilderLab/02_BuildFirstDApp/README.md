@@ -1,9 +1,9 @@
 # 构建你的第一个 DApp
 
-![status](https://img.shields.io/badge/ 状态 - 已完成 - success)
-![author](https://img.shields.io/badge/ 作者 - beihaili-blue)
-![date](https://img.shields.io/badge/ 日期 - 2025--06-orange)
-![difficulty](https://img.shields.io/badge/ 难度 - 中级 - yellow)
+![status](https://img.shields.io/badge/状态-已完成-success)
+![author](https://img.shields.io/badge/作者-beihaili-blue)
+![date](https://img.shields.io/badge/日期-2025--06-orange)
+![difficulty](https://img.shields.io/badge/难度-中级-yellow)
 
 > 💡 DApp（去中心化应用）是 Web3 世界的核心载体。与传统 Web 应用不同，DApp 的后端逻辑运行在区块链上，用户通过钱包与智能合约直接交互，无需信任中间人。本课将带你从零开始，用 React + wagmi 构建一个能连接钱包、读取链上数据的完整 DApp。
 
@@ -17,17 +17,17 @@
 
 ## 目录
 
-- [前言](# 前言)
-- [DApp 架构概述](#dapp - 架构概述)
-- [创建项目](# 创建项目)
-- [配置 wagmi](# 配置 - wagmi)
-- [包装应用](# 包装应用)
-- [实现钱包连接](# 实现钱包连接)
-- [读取智能合约数据（进阶）](# 读取智能合约数据进阶)
-- [动手实战](# 动手实战)
-- [常见问题](# 常见问题)
-- [总结](# 总结)
-- [延伸阅读](# 延伸阅读)
+- [前言](#前言)
+- [DApp 架构概述](#dapp-架构概述)
+- [创建项目](#创建项目)
+- [配置 wagmi](#配置-wagmi)
+- [包装应用](#包装应用)
+- [实现钱包连接](#实现钱包连接)
+- [读取智能合约数据（进阶）](#读取智能合约数据进阶)
+- [动手实战](#-动手实战)
+- [常见问题](#常见问题)
+- [总结](#总结)
+- [延伸阅读](#延伸阅读)
 
 ## 前言
 
@@ -35,7 +35,7 @@
 
 DApp（Decentralized Application）即去中心化应用。它和你平时使用的微信、淘宝等传统 Web 应用有一个根本性的区别：
 
-** 传统 Web 应用：**
+**传统 Web 应用：**
 ```
 用户 → 前端界面 → 后端服务器 → 数据库
           ↑
@@ -66,7 +66,7 @@ DApp（Decentralized Application）即去中心化应用。它和你平时使用
 3. 实现钱包连接、断开、余额查询等核心功能。
 4. 读取链上智能合约数据（以 USDT 的 totalSupply 为例）。
 
-** 前置知识：**
+**前置知识：**
 - 完成「Web3 快速入门」模块，了解钱包和区块链基础。
 - 具备基本的 React 和 JavaScript 开发经验。
 - 已安装 MetaMask 钱包并连接到以太坊主网或测试网。
@@ -112,7 +112,7 @@ DApp（Decentralized Application）即去中心化应用。它和你平时使用
 | **viem** | 底层以太坊交互库（wagmi 的基础） | 就像 axios 之于 HTTP |
 | **@tanstack/react-query** | 异步状态管理和缓存 | 管理链上数据的请求、缓存、刷新 |
 
-** 为什么选择 wagmi 而不是 ethers.js？**
+**为什么选择 wagmi 而不是 ethers.js？**
 
 - wagmi 提供了声明式的 React Hooks，代码更简洁。
 - 内置连接状态管理、自动重连、多链切换。
@@ -169,21 +169,21 @@ import { injected, walletConnect } from 'wagmi/connectors';
  * - connectors: 钱包连接方式
  * - transports: 与区块链通信的方式
  */
-export const config = createConfig ({
+export const config = createConfig({
   chains: [mainnet, sepolia],
   connectors: [
     //injected 连接器：自动检测浏览器中安装的钱包（如 MetaMask）
-    injected (),
+    injected(),
     // WalletConnect：通过扫码连接移动端钱包（需要 projectId）
     // 前往 https://cloud.walletconnect.com/ 免费获取 projectId
-    walletConnect ({
+    walletConnect({
       projectId: 'YOUR_WALLETCONNECT_PROJECT_ID',
     }),
   ],
   transports: {
     // 每条链需要配置独立的 transport（通信方式）
-    [mainnet.id]: http (),   // 使用默认的公共 RPC
-    [sepolia.id]: http (),   // 测试网也用默认 RPC
+    [mainnet.id]: http(),   // 使用默认的公共 RPC
+    [sepolia.id]: http(),   // 测试网也用默认 RPC
   },
 });
 ```
@@ -215,7 +215,7 @@ Transport 决定了 DApp 如何与区块链节点通信：
 import { http } from 'wagmi';
 
 // 使用 Alchemy 提供的 RPC
-http ('https://eth-mainnet.g.alchemy.com/v2/YOUR_ALCHEMY_KEY')
+http('https://eth-mainnet.g.alchemy.com/v2/YOUR_ALCHEMY_KEY')
 ```
 
 ## 包装应用
@@ -233,9 +233,9 @@ import App from './App';
 import './index.css';
 
 // 创建 React Query 客户端实例，用于管理链上数据的缓存
-const queryClient = new QueryClient ();
+const queryClient = new QueryClient();
 
-ReactDOM.createRoot (document.getElementById ('root')).render (
+ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {/* WagmiProvider 提供区块链连接配置 */}
     <WagmiProvider config={config}>
@@ -250,7 +250,7 @@ ReactDOM.createRoot (document.getElementById ('root')).render (
 
 ### 为什么需要 Provider 模式？
 
-如果你用过 React，应该对 Context 不陌生。Provider 模式的核心思想是：** 把共享状态放在组件树的顶层，任何子组件都可以直接访问，而不需要层层传递 props。**
+如果你用过 React，应该对 Context 不陌生。Provider 模式的核心思想是：**把共享状态放在组件树的顶层，任何子组件都可以直接访问，而不需要层层传递 props。**
 
 在 DApp 中，「当前连接的钱包地址」「当前所在的链」这些信息几乎每个组件都可能用到。如果不用 Provider，你需要把这些数据从顶层一路传下去 —— 这就是所谓的 "prop drilling" 问题。
 
@@ -266,19 +266,19 @@ ReactDOM.createRoot (document.getElementById ('root')).render (
 //src/App.jsx
 import { useAccount, useConnect, useDisconnect, useBalance } from 'wagmi';
 
-function App () {
+function App() {
   //useAccount: 获取当前钱包连接状态和地址
-  const { address, isConnected, chain } = useAccount ();
+  const { address, isConnected, chain } = useAccount();
 
   //useConnect: 获取可用的连接器，并提供连接方法
-  const { connectors, connect, isPending } = useConnect ();
+  const { connectors, connect, isPending } = useConnect();
 
   //useDisconnect: 提供断开连接的方法
-  const { disconnect } = useDisconnect ();
+  const { disconnect } = useDisconnect();
 
   //useBalance: 查询指定地址的 ETH 余额
   // 只有在连接状态下才查询，避免无效请求
-  const { data: balance } = useBalance ({
+  const { data: balance } = useBalance({
     address: address,
     query: { enabled: isConnected },
   });
@@ -290,10 +290,10 @@ function App () {
         <h1>🌐 My First DApp</h1>
         <p > 请选择一个钱包进行连接：</p>
 
-        {connectors.map ((connector) => (
+        {connectors.map((connector) => (
           <button
             key={connector.uid}
-            onClick={() => connect ({ connector })}
+            onClick={() => connect({ connector })}
             disabled={isPending}
             style={{
               display: 'block',
@@ -346,7 +346,7 @@ function App () {
 
       {/* 断开连接按钮 */}
       <button
-        onClick={() => disconnect ()}
+        onClick={() => disconnect()}
         style={{
           width: '100%',
           padding: '12px',
@@ -386,10 +386,10 @@ npm run dev
 
 打开浏览器访问 `http://localhost:5173`，你将看到：
 
-1. ** 未连接状态 **：页面显示所有可用的钱包连接器按钮（如 "MetaMask"、"WalletConnect"）。
-2. ** 点击 MetaMask**：MetaMask 弹出授权窗口，要求你确认连接。
-3. ** 连接成功 **：页面显示你的钱包地址、当前网络名称和 ETH 余额。
-4. ** 点击「断开连接」**：回到未连接状态。
+1. **未连接状态**：页面显示所有可用的钱包连接器按钮（如 "MetaMask"、"WalletConnect"）。
+2. **点击 MetaMask**：MetaMask 弹出授权窗口，要求你确认连接。
+3. **连接成功**：页面显示你的钱包地址、当前网络名称和 ETH 余额。
+4. **点击「断开连接」**：回到未连接状态。
 
 这就是一个最基础的 DApp 了 —— 仅用几十行代码，你就实现了钱包连接和链上数据读取。
 
@@ -407,8 +407,8 @@ ABI（Application Binary Interface）是智能合约的接口描述，告诉前�
 
 **ABI 从哪里获取？**
 - **Etherscan**：在合约页面的 "Contract" → "ABI" 标签下复制。
-- **npm 包 **：一些知名合约（如 ERC-20）有标准化的 ABI 包。
-- ** 编译产物 **：如果你自己写的合约，编译后会自动生成 ABI。
+- **npm 包**：一些知名合约（如 ERC-20）有标准化的 ABI 包。
+- **编译产物**：如果你自己写的合约，编译后会自动生成 ABI。
 
 对于读取 `totalSupply`，我们只需要 ABI 中关于该函数的定义：
 
@@ -464,23 +464,23 @@ const erc20Abi = [
   },
 ];
 
-function ContractReader () {
+function ContractReader() {
   // 读取 USDT 总发行量
-  const { data: totalSupply, isLoading: isLoadingSupply } = useReadContract ({
+  const { data: totalSupply, isLoading: isLoadingSupply } = useReadContract({
     address: USDT_ADDRESS,
     abi: erc20Abi,
     functionName: 'totalSupply',
   });
 
   // 读取 USDT 代币符号
-  const { data: symbol, isLoading: isLoadingSymbol } = useReadContract ({
+  const { data: symbol, isLoading: isLoadingSymbol } = useReadContract({
     address: USDT_ADDRESS,
     abi: erc20Abi,
     functionName: 'symbol',
   });
 
   // 读取 USDT 的小数位数
-  const { data: decimals, isLoading: isLoadingDecimals } = useReadContract ({
+  const { data: decimals, isLoading: isLoadingDecimals } = useReadContract({
     address: USDT_ADDRESS,
     abi: erc20Abi,
     functionName: 'decimals',
@@ -496,7 +496,7 @@ function ContractReader () {
       marginTop: '16px',
     }}>
       <h3>📊 链上合约数据 </h3>
-      <p><strong > 合约：</strong> USDT (Tether)</p>
+      <p><strong > 合约：</strong> USDT(Tether)</p>
       <p>
         <strong > 合约地址：</strong>{' '}
         <a
@@ -505,7 +505,7 @@ function ContractReader () {
           rel="noopener noreferrer"
           style={{ fontSize: '13px' }}
         >
-          {USDT_ADDRESS.slice (0, 10)}...{USDT_ADDRESS.slice (-8)}
+          {USDT_ADDRESS.slice(0, 10)}...{USDT_ADDRESS.slice(-8)}
         </a>
       </p>
 
@@ -517,7 +517,7 @@ function ContractReader () {
             <strong > 代币符号：</strong> {symbol}
           </p>
           <p>
-            <strong > 小数位数：</strong> {decimals?.toString ()}
+            <strong > 小数位数：</strong> {decimals?.toString()}
           </p>
           <p>
             <strong > 总发行量：</strong>{' '}
@@ -551,7 +551,7 @@ import ContractReader from './ContractReader';
 `useReadContract` 是 wagmi 中最常用的合约读取 hook，核心参数如下：
 
 ```javascript
-const { data, isLoading, isError, error, refetch } = useReadContract ({
+const { data, isLoading, isError, error, refetch } = useReadContract({
   address: '0x...',          // 合约地址
   abi: [...],                // 合约 ABI
   functionName: 'balanceOf', // 要调用的函数名
@@ -570,7 +570,7 @@ const { data, isLoading, isError, error, refetch } = useReadContract ({
 
 本课配有 Lab 实战环境，你可以在浏览器中直接编写和运行代码。
 
-** 实战任务：**
+**实战任务：**
 1. 搭建完整的 DApp 项目并连接 MetaMask 钱包。
 2. 显示当前连接的钱包地址和 ETH 余额。
 3. 读取任意 ERC-20 合约的 `name`、`symbol` 和 `totalSupply`。
@@ -581,9 +581,9 @@ const { data, isLoading, isError, error, refetch } = useReadContract ({
 
 ### ❓ 点击连接按钮后 MetaMask 没有弹出窗口？
 
-** 原因：** `injected ()` 连接器需要检测到 `window.ethereum` 对象。如果 MetaMask 未安装或被其他钱包插件覆盖，可能无法弹出。
+**原因：** `injected ()` 连接器需要检测到 `window.ethereum` 对象。如果 MetaMask 未安装或被其他钱包插件覆盖，可能无法弹出。
 
-** 解决方案：**
+**解决方案：**
 - 确认 MetaMask 浏览器插件已安装并启用。
 - 检查是否有多个钱包插件冲突（Rabby、Coinbase Wallet 等可能覆盖 `window.ethereum`）。
 - 在 MetaMask 设置中确认当前网站未被阻止。
@@ -602,12 +602,12 @@ wagmi 已经内置了链变更的自动处理。当用户在 MetaMask 中切换�
 ```javascript
 import { mainnet, sepolia, polygon } from 'wagmi/chains';
 
-export const config = createConfig ({
+export const config = createConfig({
   chains: [mainnet, sepolia, polygon],
   transports: {
-    [mainnet.id]: http (),
-    [sepolia.id]: http (),
-    [polygon.id]: http (),
+    [mainnet.id]: http(),
+    [sepolia.id]: http(),
+    [polygon.id]: http(),
   },
   //...
 });
@@ -647,8 +647,8 @@ vercel
 
 ```javascript
 transports: {
-  [mainnet.id]: http ('https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY'),
-  [sepolia.id]: http ('https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY'),
+  [mainnet.id]: http('https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY'),
+  [sepolia.id]: http('https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY'),
 },
 ```
 
@@ -668,9 +668,9 @@ transports: {
 - 使用 `useReadContract` 读取智能合约数据。
 
 ### 🔑 核心理念
-- ** 声明式交互 **：用 React Hooks 描述「要什么数据」，而不是手动管理异步请求流程。
-- ** 合约即 API**：ABI 就是合约的接口文档，`useReadContract` 就是调用合约的 `fetch`。
-- ** 钱包即身份 **：不再需要账号密码，钱包地址就是用户的唯一身份标识。
+- **声明式交互**：用 React Hooks 描述「要什么数据」，而不是手动管理异步请求流程。
+- **合约即 API**：ABI 就是合约的接口文档，`useReadContract` 就是调用合约的 `fetch`。
+- **钱包即身份**：不再需要账号密码，钱包地址就是用户的唯一身份标识。
 
 下一步，你可以尝试：
 - 调用合约的写入函数（`useWriteContract`），发起链上交易。

@@ -216,9 +216,9 @@ Hijacking: Your node → ISP → Attacker → Fake network
 - **Hardcoded Nodes**: Trusted node addresses built into the client.
 - **Encrypted connection**: BIP 324 provides end-to-end encryption.
 
-###Protection mechanism
+### Protection mechanism
 
-##Multi-layer protection system
+## Multi-layer protection system
 ```bash
 Application Layer: Wallet security, private key management  
 Protocol Layer: Digital signatures, hash verification  
@@ -268,11 +268,11 @@ Every transaction undergoes rigorous security checks:
 
 - 🔐 **Use a hardware wallet to store large sums of money**.
 - 📝 **Secure backup of mnemonic phrases** (offline storage).
-- 🔄 ** Regularly update your wallet software**.
+- 🔄 **Regularly update your wallet software**.
 - 🌐 **Use trusted full node connections**.
 - 👥 **Multi-signature is used for large transfers**.
 - 🚫 **Never screenshot or share your private key online**.
-- ✅ ** Carefully verify the receiving address before transferring money.**
+- ✅ **Carefully verify the receiving address before transferring money.**
 
 💎 Cold Storage Setup Guide:
 
@@ -397,7 +397,7 @@ bitcoind -daemon \
 - Pay attention to the NIST post-quantum cryptography standard.
 - Support the protocol upgrade proposal.
 
-###Emerging threats
+### Emerging threats
 **AI-enhanced attacks:**
 
 - Intelligent social engineering attacks.

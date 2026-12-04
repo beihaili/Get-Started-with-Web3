@@ -45,8 +45,8 @@
 * [第 21 讲：DeFi 跨链](GetStartedWithBitcoin/21_DeFiCrossChain/README.md)
 
 ## 其它学习资源整理
-* [以太坊学习指南](其它学习资源整理 / Etherum/README.md)
-* [DeFi 学习指南](其它学习资源整理 / DeFi/README.md)
+* [以太坊学习指南](其它学习资源整理/Etherum/README.md)
+* [DeFi 学习指南](其它学习资源整理/DeFi/README.md)
 
 ## Web3 思考
 * [Web3 原则](Web3Thoughts/01_Principles/README.md)

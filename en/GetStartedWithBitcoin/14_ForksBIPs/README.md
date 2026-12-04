@@ -12,11 +12,11 @@
 ## Table of Contents
 
 - [Introduction: Why Does the Village Need Rule Changes?](#introduction-why-does-the-village-need-rule-changes)
-- [Fork Types: Soft Reform vs. Hard Reform](#fork-types-soft-reform-vs-hard-reform)
-- [BIP Proposals: The Democratic Decision Process](#bip-proposals-the-democratic-decision-process)
-- [Classic Cases: Village Reform History](#classic-cases-village-reform-history)
-- [Activation Mechanisms: Ensuring Reform Success](#activation-mechanisms-ensuring-reform-success)
-- [Hands-on Practice: Analyzing Fork Impact](#hands-on-practice-analyzing-fork-impact)
+- [Fork Types: Soft Reform vs. Hard Reform](#fork-types-explained)
+- [BIP Proposals: The Democratic Decision Process](#bip-proposal-process)
+- [Classic Cases: Village Reform History](#historical-fork-cases)
+- [Activation Mechanisms: Ensuring Reform Success](#soft-fork-activation-mechanisms)
+- [Hands-on Practice: Analyzing Fork Impact](#practical-exercise-proposal-evaluation-framework)
 - [FAQ](#faq)
 
 ## Introduction: Why Does the Village Need Rule Changes?

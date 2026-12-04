@@ -14,7 +14,7 @@
 - [Introduction: Why Engrave on Satoshis?](#introduction-why-engrave-on-satoshis)
 - [Ordinals Protocol Fundamentals](#ordinals-protocol-fundamentals)
 - [Inscriptions Technical Details](#inscriptions-technical-details)
-- [Taproot Script Path Storage](#taproot-script-path-storage)
+- [Taproot Script Path Storage](#-why-taproot-for-data-storage)
 - [Digital Asset Applications](#digital-asset-applications)
 - [BRC-20 Token Standard](#brc-20-token-standard)
 - [Hands-on: Creating an Inscription](#hands-on-creating-an-inscription)

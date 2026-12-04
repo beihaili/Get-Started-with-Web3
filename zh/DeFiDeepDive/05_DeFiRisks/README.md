@@ -1,9 +1,9 @@
 # DeFi 风险与安全
 
-![status](https://img.shields.io/badge/% E7%8A% B6% E6%80%81-% E5% B7% B2% E5% AE%8C% E6%88%90-success)
-![author](https://img.shields.io/badge/% E4% BD%9C% E8%80%85-beihaili-blue)
-![date](https://img.shields.io/badge/% E6%97% A5% E6%9C%9F-2025--06-orange)
-![difficulty](https://img.shields.io/badge/% E9%9A% BE% E5% BA% A6-% E4% B8% AD% E7% BA% A7-yellow)
+![status](https://img.shields.io/badge/状态-已完成-success)
+![author](https://img.shields.io/badge/作者-beihaili-blue)
+![date](https://img.shields.io/badge/日期-2025--06-orange)
+![difficulty](https://img.shields.io/badge/难度-中级-yellow)
 
 > 💡 DeFi 给你前所未有的金融自由，同时也把安全责任完全交到了你手上。本课将系统性地梳理 DeFi 领域的主要风险类型，结合真实攻击案例，帮助你建立完整的风险认知框架和个人安全实践体系。
 >
@@ -17,22 +17,22 @@
 
 ## 目录
 
-- [DeFi 风险全景图](#defi - 风险全景图)
-- [智能合约风险](# 智能合约风险)
-- [闪电贷攻击案例](# 闪电贷攻击案例)
-- [预言机操纵攻击](# 预言机操纵攻击)
-- [跑路风险：Rug Pull](# 跑路风险 rug-pull)
-- [其他常见风险](# 其他常见风险)
-- [如何评估 DeFi 协议安全性](# 如何评估 - defi - 协议安全性)
-- [个人安全实践清单](# 个人安全实践清单)
-- [总结](# 总结)
-- [延伸阅读](# 延伸阅读)
+- [DeFi 风险全景图](#defi-风险全景图)
+- [智能合约风险](#智能合约风险)
+- [闪电贷攻击案例](#闪电贷攻击案例)
+- [预言机操纵攻击](#预言机操纵攻击)
+- [跑路风险：Rug Pull](#跑路风险rug-pull)
+- [其他常见风险](#其他常见风险)
+- [如何评估 DeFi 协议安全性](#如何评估-defi-协议安全性)
+- [个人安全实践清单](#个人安全实践清单)
+- [总结](#总结)
+- [延伸阅读](#延伸阅读)
 
 ---
 
 ## DeFi 风险全景图
 
-根据 Chainalysis 和 DeFi Llama 的数据，2021-2024 年 DeFi 领域因黑客攻击和欺诈造成的损失超过 **$100 亿 **。
+根据 Chainalysis 和 DeFi Llama 的数据，2021-2024 年 DeFi 领域因黑客攻击和欺诈造成的损失超过 **$100 亿**。
 
 ```
 DeFi 风险分类：
@@ -63,13 +63,13 @@ DeFi 风险分类：
 ```solidity
 // 漏洞代码示意
 contract VulnerableVault {
-    mapping (address => uint256) public balances;
+    mapping(address => uint256) public balances;
 
-    function withdraw () external {
+    function withdraw() external {
         uint256 amount = balances [msg.sender];
         // 先转账（此时攻击者合约的 receive/fallback 被触发）
         (bool success, ) = msg.sender.call {value: amount}("");
-        require (success);
+        require(success);
         // 后更新余额 —— 但攻击者在上面转账时已经重新调用了 withdraw！
         balances [msg.sender] = 0;  // 太晚了！
     }
@@ -79,28 +79,28 @@ contract VulnerableVault {
 contract Attacker {
     VulnerableVault vault;
 
-    function attack () external payable {
+    function attack() external payable {
         vault.deposit {value: 1 ether}();
-        vault.withdraw ();
+        vault.withdraw();
     }
 
     // 在收到 ETH 时被自动触发
-    receive () external payable {
-        if (address (vault).balance >= 1 ether) {
-            vault.withdraw ();  // 再次调用 withdraw！余额还没更新！
+    receive() external payable {
+        if (address(vault).balance >= 1 ether) {
+            vault.withdraw();  // 再次调用 withdraw！余额还没更新！
         }
     }
 }
 ```
 
-** 防御方式 **：使用 "检查 - 生效 - 交互"（Checks-Effects-Interactions）模式，或使用 OpenZeppelin 的 `ReentrancyGuard`。
+**防御方式**：使用 "检查 - 生效 - 交互"（Checks-Effects-Interactions）模式，或使用 OpenZeppelin 的 `ReentrancyGuard`。
 
 ### 真实案例：Euler Finance 攻击（2023 年 3 月）
 
-- ** 损失 **：$1.97 亿
-- ** 漏洞 **：捐赠函数（donateToReserves）和清算逻辑的交互存在缺陷
-- ** 过程 **：攻击者利用闪电贷 + 捐赠功能制造了一个 "坏账" 仓位，然后自己清算这个仓位获利
-- ** 结局 **：攻击者在协议团队和社区的谈判压力下，最终归还了所有资金。这是 DeFi 历史上最大的 "归还" 事件
+- **损失**：$1.97 亿
+- **漏洞**：捐赠函数（donateToReserves）和清算逻辑的交互存在缺陷
+- **过程**：攻击者利用闪电贷 + 捐赠功能制造了一个 "坏账" 仓位，然后自己清算这个仓位获利
+- **结局**：攻击者在协议团队和社区的谈判压力下，最终归还了所有资金。这是 DeFi 历史上最大的 "归还" 事件
 
 ### 后门与特权函数
 
@@ -112,20 +112,20 @@ contract DangerousToken {
     address public owner;
 
     // 管理员可以随时铸造任意数量的代币
-    function mint (address to, uint256 amount) external {
-        require (msg.sender == owner);
-        _mint (to, amount);  // 无限印钞机
+    function mint(address to, uint256 amount) external {
+        require(msg.sender == owner);
+        _mint(to, amount);  // 无限印钞机
     }
 
     // 管理员可以阻止任何人转账
-    function pause () external {
-        require (msg.sender == owner);
+    function pause() external {
+        require(msg.sender == owner);
         _paused = true;  // 所有人的资金被锁定
     }
 
     // 管理员可以修改关键参数
-    function setFee (uint256 newFee) external {
-        require (msg.sender == owner);
+    function setFee(uint256 newFee) external {
+        require(msg.sender == owner);
         fee = newFee;  // 可以设成 100%，吞掉所有交易金额
     }
 }
@@ -135,7 +135,7 @@ contract DangerousToken {
 
 ## 闪电贷攻击案例
 
-闪电贷让攻击者可以在 ** 零成本 ** 的情况下借出数亿美元来操纵市场。
+闪电贷让攻击者可以在 **零成本** 的情况下借出数亿美元来操纵市场。
 
 ### 案例一：bZx 攻击（2020 年 2 月）
 
@@ -158,8 +158,8 @@ contract DangerousToken {
 
 ### 案例二：Pancake Bunny 攻击（2021 年 5 月）
 
-- ** 损失 **：$4,500 万
-- ** 手法 **：
+- **损失**：$4,500 万
+- **手法**：
   1. 闪电贷借出大量 BNB
   2. 通过 PancakeSwap 操纵 BUNNY/BNB 池的价格
   3. 在被操纵的价格下获取大量 BUNNY
@@ -183,7 +183,7 @@ DeFi 中通过闪电贷：
 
 ## 预言机操纵攻击
 
-DeFi 协议需要知道资产的 "外部价格"（如 ETH 的美元价格），而这些价格数据由 ** 预言机（Oracle）** 提供。如果预言机数据被操纵，协议的所有基于价格的计算都会出错。
+DeFi 协议需要知道资产的 "外部价格"（如 ETH 的美元价格），而这些价格数据由 **预言机（Oracle）** 提供。如果预言机数据被操纵，协议的所有基于价格的计算都会出错。
 
 ### 预言机的类型
 
@@ -243,7 +243,7 @@ Rug Pull（"抽地毯"）是指项目方在筹集了大量资金后突然带着�
 
 ### 常见的 Rug Pull 类型
 
-**1. 流动性抽取 **
+**1. 流动性抽取**
 
 ```
 过程：
@@ -255,7 +255,7 @@ Rug Pull（"抽地毯"）是指项目方在筹集了大量资金后突然带着�
 6. SCAM 价格归零，买入者血本无归
 ```
 
-**2. 铸造无限代币 **
+**2. 铸造无限代币**
 
 ```
 过程：
@@ -266,7 +266,7 @@ Rug Pull（"抽地毯"）是指项目方在筹集了大量资金后突然带着�
 5. 价格崩盘
 ```
 
-**3. 假项目 **
+**3. 假项目**
 
 ```
 过程：
@@ -306,7 +306,7 @@ Rug Pull（"抽地毯"）是指项目方在筹集了大量资金后突然带着�
 
 矿工 / 验证者可以通过重新排列交易顺序来获取额外利润。
 
-** 三明治攻击（Sandwich Attack）**：
+**三明治攻击（Sandwich Attack）**：
 ```
 原始交易：用户想用 USDC 买 ETH
 
@@ -319,7 +319,7 @@ Rug Pull（"抽地毯"）是指项目方在筹集了大量资金后突然带着�
 攻击者利润：价差收入 - Gas 费
 ```
 
-** 防护 **：使用 Flashbots Protect RPC 或设置较低的滑点容忍度。
+**防护**：使用 Flashbots Protect RPC 或设置较低的滑点容忍度。
 
 ### 跨链桥风险
 
@@ -473,11 +473,11 @@ Rug Pull（"抽地毯"）是指项目方在筹集了大量资金后突然带着�
 
 ## 总结
 
-1. **DeFi 风险是多层次的 **：技术漏洞、经济攻击、治理风险和操作失误都可能导致资金损失，2021-2024 年累计损失超 $100 亿
-2. ** 闪电贷和预言机操纵 ** 是最常见的攻击向量，几乎零成本就能发起数亿美元规模的攻击
-3. **Rug Pull 仍然是散户最大的威胁 **，学会识别红旗信号是保护自己的第一步
-4. ** 评估协议安全性需要系统化方法 **：审计报告、代码质量、运营安全、经济模型和团队背景缺一不可
-5. ** 个人安全实践的核心 **：分散资金、小额测试、最小化授权、保护私钥 —— 这些看似简单的习惯能避免绝大多数损失
+1. **DeFi 风险是多层次的**：技术漏洞、经济攻击、治理风险和操作失误都可能导致资金损失，2021-2024 年累计损失超 $100 亿
+2. **闪电贷和预言机操纵** 是最常见的攻击向量，几乎零成本就能发起数亿美元规模的攻击
+3. **Rug Pull 仍然是散户最大的威胁**，学会识别红旗信号是保护自己的第一步
+4. **评估协议安全性需要系统化方法**：审计报告、代码质量、运营安全、经济模型和团队背景缺一不可
+5. **个人安全实践的核心**：分散资金、小额测试、最小化授权、保护私钥 —— 这些看似简单的习惯能避免绝大多数损失
 
 记住 DeFi 世界的一条金律：**"Not your keys, not your coins"（不是你的密钥，就不是你的资产）。** 但更重要的是：**"DYOR — Do Your Own Research"（做好自己的研究）。**
 

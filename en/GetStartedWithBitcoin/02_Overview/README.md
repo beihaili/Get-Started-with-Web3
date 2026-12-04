@@ -400,8 +400,6 @@ Learning about Bitcoin is a necessary journey for every Web3 beginner. Bitcoin b
 
 Bitcoin's design philosophy is simple and elegant, yet it solves a fundamental challenge in the history of human finance. As Satoshi Nakamoto inscribed in the first block: "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks" — Bitcoin's creation was a rebellion against the flaws of centralized financial systems, a revolution granting ordinary people financial autonomy.
 
-<div align="center"> <img src="./img/1.png" width = 600 /> </div>
-
 ---
 
 <div align="center">
