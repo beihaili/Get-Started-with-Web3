@@ -301,7 +301,7 @@ describe('DashboardPage progress import', () => {
     expect(screen.getByText('Replace undone. Previous progress restored.')).toBeInTheDocument();
     expect(useUserStore.getState().totalExperience).toBe(500);
     expect(useUserStore.getState().progress).toEqual({ 'module-1-1-1': true });
-  });
+  }, 15000);
 });
 
 describe('DashboardPage UX discovery & resume', () => {

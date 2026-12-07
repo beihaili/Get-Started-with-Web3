@@ -33,6 +33,7 @@ export const I18N_SECTIONS = [
   'siweLab',
   'accountAbstractionLab',
   'l2RiskLab',
+  'protocolDecoderLab',
 ];
 
 const eagerI18nResources = {

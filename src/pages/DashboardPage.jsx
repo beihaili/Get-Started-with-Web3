@@ -17,6 +17,7 @@ import {
   Cpu,
   ShieldAlert,
   Sparkles,
+  Terminal,
 } from 'lucide-react';
 import { useUserStore } from '../store/useUserStore';
 import { useSearchStore } from '../store/useSearchStore';
@@ -69,6 +70,14 @@ const INTERACTIVE_LABS = [
     descKey: 'dashboard.labL2Desc',
     icon: ShieldAlert,
     accent: 'text-rose-500 dark:text-rose-400 bg-rose-500/10',
+  },
+  {
+    id: 'protocol-decoder',
+    path: 'labs/protocol-decoder',
+    titleKey: 'dashboard.labProtocolDecoderTitle',
+    descKey: 'dashboard.labProtocolDecoderDesc',
+    icon: Terminal,
+    accent: 'text-emerald-500 dark:text-emerald-400 bg-emerald-500/10',
   },
 ];
 

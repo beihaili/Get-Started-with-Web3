@@ -17,6 +17,11 @@ import {
   readLesson,
   searchContent,
 } from './ai-content-core.mjs';
+import {
+  decodeBitcoinScript,
+  decodeEvmCalldata,
+  inspectWeb3Address,
+} from '../src/utils/protocolDecoder.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,11 +68,11 @@ export async function createWeb3McpServer() {
   const server = new McpServer(
     {
       name: 'get-started-with-web3',
-      version: '1.0.0',
+      version: '2.0.0',
     },
     {
       instructions:
-        'Read-only Web3 learning content server. Use citations from returned results when answering.',
+        'Read-only Web3 learning content and offline protocol decoding server. Use citations from returned lessons and highlight security risk flags when explaining decoded transactions or addresses.',
     }
   );
 
@@ -202,6 +207,80 @@ export async function createWeb3McpServer() {
         { tools },
         `Found ${tools.length} future monetizable tool(s). Payment metadata is advisory only in local MCP.`
       );
+    }
+  );
+
+  server.registerTool(
+    'decode_evm_calldata',
+    {
+      title: 'Decode EVM Calldata',
+      description:
+        'Decode raw EVM transaction calldata offline (4-byte selector, ABI parameters, and approval/burn security warnings).',
+      inputSchema: {
+        calldata: z
+          .string()
+          .min(1)
+          .describe('Hex-encoded EVM transaction calldata (with or without 0x prefix).'),
+      },
+      annotations: toolAnnotations(),
+      _meta: { x402: { enabled: false } },
+    },
+    async ({ calldata }) => {
+      const result = decodeEvmCalldata(calldata);
+      const summary = result.ok
+        ? result.recognized
+          ? `Decoded ${result.signature} (${result.standard}) — riskLevel: ${result.riskLevel}.`
+          : `Unrecognized selector ${result.selector} (${result.wordCount} ABI words) — riskLevel: ${result.riskLevel}.`
+        : `Calldata decode failed: ${result.error}`;
+      return jsonResult(result, summary);
+    }
+  );
+
+  server.registerTool(
+    'decode_bitcoin_script',
+    {
+      title: 'Decode Bitcoin Script',
+      description:
+        'Disassemble raw hex Bitcoin Script (scriptPubKey, OP_RETURN, or coinbase) offline into opcodes, template type, and ASCII payloads.',
+      inputSchema: {
+        scriptHex: z
+          .string()
+          .min(1)
+          .describe('Hex-encoded Bitcoin script bytes (with or without 0x prefix).'),
+      },
+      annotations: toolAnnotations(),
+      _meta: { x402: { enabled: false } },
+    },
+    async ({ scriptHex }) => {
+      const result = decodeBitcoinScript(scriptHex);
+      const summary = result.ok
+        ? `Decoded ${result.scriptType} (${result.byteLength} bytes): ${result.asm}`
+        : `Bitcoin script decode failed: ${result.error}`;
+      return jsonResult(result, summary);
+    }
+  );
+
+  server.registerTool(
+    'inspect_web3_address',
+    {
+      title: 'Inspect Web3 Address',
+      description:
+        'Classify and validate Bitcoin (Bech32/Bech32m checksum verified, Base58) or EVM addresses offline with security warnings.',
+      inputSchema: {
+        address: z
+          .string()
+          .min(1)
+          .describe('Bitcoin (1..., 3..., bc1q..., bc1p..., tb1...) or EVM (0x...) address.'),
+      },
+      annotations: toolAnnotations(),
+      _meta: { x402: { enabled: false } },
+    },
+    async ({ address }) => {
+      const result = inspectWeb3Address(address);
+      const summary = result.ok
+        ? `${result.valid ? 'Valid' : 'Invalid'} ${result.ecosystem} address (${result.addressType}).`
+        : `Address inspection failed: ${result.error}`;
+      return jsonResult(result, summary);
     }
   );
 

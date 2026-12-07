@@ -4,7 +4,7 @@ This repository exposes bilingual Web3 learning content for AI agents.
 
 Source: https://github.com/beihaili/Get-Started-with-Web3
 Homepage: https://bhbtc.xyz/
-Generated: 2026-12-04T01:55:31.664Z
+Generated: 2026-12-07T11:25:51.903Z
 
 ## Artifacts
 - Artifact contract: v1.0.0 (stable)
@@ -39,6 +39,9 @@ Generated: 2026-12-04T01:55:31.664Z
 - lookup_web3_glossary: Search concise glossary entries for Web3 concepts. (local-read-only; free)
 - compose_web3_context: Build a bounded context pack with citations for a topic. (local-read-only; free)
 - list_monetizable_tools: List future x402-ready paid tool metadata. Local MCP does not enforce payment. (local-read-only; free)
+- decode_evm_calldata: Offline read-only EVM 4-byte selector and ABI word decoder with security risk flags (unlimited approvals, setApprovalForAll, burn addresses). (local-read-only; free)
+- decode_bitcoin_script: Offline read-only Bitcoin Script disassembler that classifies P2PKH/P2SH/P2WPKH/P2WSH/P2TR/OP_RETURN and extracts ASCII payloads. (local-read-only; free)
+- inspect_web3_address: Offline read-only Bitcoin (Bech32/Bech32m checksum verified, Base58) and EVM address classifier with burn/checksum warnings. (local-read-only; free)
 - generate_personalized_web3_plan: Future paid remote tool that turns learner goals and background into a tailored Web3 study plan. (future-hosted-metadata; future x402 $0.25 on base)
 - audit_learning_answer: Future paid remote tool that reviews a learner answer against repository lessons with cited corrections. (future-hosted-metadata; future x402 $0.1 on base)
 

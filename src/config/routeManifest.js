@@ -80,6 +80,12 @@ export const STATIC_ROUTES = [
     i18nSections: ['l2RiskLab'],
     legacyRedirect: true,
   },
+  {
+    id: 'protocolDecoderLab',
+    path: 'labs/protocol-decoder',
+    i18nSections: ['protocolDecoderLab'],
+    legacyRedirect: true,
+  },
 ];
 
 export const DYNAMIC_ROUTES = [

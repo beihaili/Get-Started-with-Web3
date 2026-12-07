@@ -142,6 +142,33 @@ const TOOL_CATALOG = [
     x402: { enabled: false },
   },
   {
+    name: 'decode_evm_calldata',
+    title: 'Decode EVM Calldata',
+    description:
+      'Offline read-only EVM 4-byte selector and ABI word decoder with security risk flags (unlimited approvals, setApprovalForAll, burn addresses).',
+    availability: 'local-read-only',
+    localMcp: { exposed: true, readOnly: true, free: true },
+    x402: { enabled: false },
+  },
+  {
+    name: 'decode_bitcoin_script',
+    title: 'Decode Bitcoin Script',
+    description:
+      'Offline read-only Bitcoin Script disassembler that classifies P2PKH/P2SH/P2WPKH/P2WSH/P2TR/OP_RETURN and extracts ASCII payloads.',
+    availability: 'local-read-only',
+    localMcp: { exposed: true, readOnly: true, free: true },
+    x402: { enabled: false },
+  },
+  {
+    name: 'inspect_web3_address',
+    title: 'Inspect Web3 Address',
+    description:
+      'Offline read-only Bitcoin (Bech32/Bech32m checksum verified, Base58) and EVM address classifier with burn/checksum warnings.',
+    availability: 'local-read-only',
+    localMcp: { exposed: true, readOnly: true, free: true },
+    x402: { enabled: false },
+  },
+  {
     name: 'generate_personalized_web3_plan',
     title: 'Generate Personalized Web3 Plan',
     description:

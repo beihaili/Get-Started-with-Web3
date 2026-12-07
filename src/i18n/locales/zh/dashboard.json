@@ -26,6 +26,8 @@
   "labAaDesc": "交互式拆解 ERC-4337 UserOperation",
   "labL2Title": "L2 与跨链桥风险模拟器",
   "labL2Desc": "评估 Rollup 阶段与跨链桥信任假设",
+  "labProtocolDecoderTitle": "Web3 协议解码实验室",
+  "labProtocolDecoderDesc": "离线拆解 EVM Calldata 风险、Bitcoin Script 与多链地址",
   "exportProgress": "导出进度",
   "exportStarted": "进度导出已开始。",
   "importProgress": "导入进度",

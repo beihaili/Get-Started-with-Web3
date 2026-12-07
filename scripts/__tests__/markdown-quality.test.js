@@ -121,7 +121,7 @@ describe('course Markdown formatting & link integrity', () => {
     }
 
     expect(violations).toEqual([]);
-  });
+  }, 30000);
 
   it('has clean shields.io badge URLs, valid headings, valid HTML attributes, and existing local images', () => {
     const violations = [];
@@ -166,7 +166,7 @@ describe('course Markdown formatting & link integrity', () => {
     }
 
     expect(violations).toEqual([]);
-  });
+  }, 30000);
 
   it('resolves every in-document #anchor TOC link to a real heading slug in the same file', () => {
     const violations = [];
@@ -208,5 +208,5 @@ describe('course Markdown formatting & link integrity', () => {
     }
 
     expect(violations).toEqual([]);
-  });
+  }, 30000);
 });

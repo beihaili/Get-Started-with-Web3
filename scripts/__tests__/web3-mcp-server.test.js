@@ -42,6 +42,9 @@ describe('web3 MCP server', () => {
         'read_web3_lesson',
         'compose_web3_context',
         'list_monetizable_tools',
+        'decode_evm_calldata',
+        'decode_bitcoin_script',
+        'inspect_web3_address',
       ])
     );
 
@@ -73,5 +76,36 @@ describe('web3 MCP server', () => {
     });
     expect(lesson.isError).not.toBe(true);
     expect(lesson.structuredContent.content).toContain('RPC');
+
+    const decodedCall = await client.callTool({
+      name: 'decode_evm_calldata',
+      arguments: {
+        calldata:
+          '0x095ea7b30000000000000000000000001111111254fb6c44bac0bed2854e76f90643097dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+      },
+    });
+    expect(decodedCall.isError).not.toBe(true);
+    expect(decodedCall.structuredContent.functionName).toBe('approve');
+    expect(decodedCall.structuredContent.riskLevel).toBe('high');
+
+    const decodedScript = await client.callTool({
+      name: 'decode_bitcoin_script',
+      arguments: {
+        scriptHex: '6a0d48656c6c6f20426974636f696e',
+      },
+    });
+    expect(decodedScript.isError).not.toBe(true);
+    expect(decodedScript.structuredContent.scriptType).toBe('OP_RETURN');
+    expect(decodedScript.structuredContent.extractedAscii).toContain('Hello Bitcoin');
+
+    const inspectedAddr = await client.callTool({
+      name: 'inspect_web3_address',
+      arguments: {
+        address: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
+      },
+    });
+    expect(inspectedAddr.isError).not.toBe(true);
+    expect(inspectedAddr.structuredContent.valid).toBe(true);
+    expect(inspectedAddr.structuredContent.checksumVerified).toBe(true);
   }, 20000);
 });

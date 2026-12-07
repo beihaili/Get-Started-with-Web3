@@ -26,6 +26,8 @@
   "labAaDesc": "Step through ERC-4337 UserOperations",
   "labL2Title": "L2 & Bridge Risk Lab",
   "labL2Desc": "Evaluate Rollup stages and bridge trust",
+  "labProtocolDecoderTitle": "Protocol Decoder Lab",
+  "labProtocolDecoderDesc": "Decode EVM calldata risks, Bitcoin Script, and multi-chain addresses offline",
   "exportProgress": "Export progress",
   "exportStarted": "Progress export started.",
   "importProgress": "Import progress",
