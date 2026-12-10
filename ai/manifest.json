@@ -32,7 +32,7 @@
       "preferredFirstPath": "manual sponsorship or GitHub Sponsors-supported access before x402 or Stripe"
     }
   },
-  "generatedAt": "2026-12-04T02:27:25.259Z",
+  "generatedAt": "2026-12-10T13:17:05.171Z",
   "repository": {
     "name": "Get-Started-with-Web3",
     "owner": "beihaili",
@@ -48,7 +48,7 @@
     "modules": 11,
     "lessons": 124,
     "glossaryEntries": 63,
-    "tools": 8,
+    "tools": 11,
     "futurePaidTools": 2
   },
   "artifacts": {
@@ -154,6 +154,48 @@
       "name": "list_monetizable_tools",
       "title": "List Monetizable Tools",
       "description": "List future x402-ready paid tool metadata. Local MCP does not enforce payment.",
+      "availability": "local-read-only",
+      "localMcp": {
+        "exposed": true,
+        "readOnly": true,
+        "free": true
+      },
+      "x402": {
+        "enabled": false
+      }
+    },
+    {
+      "name": "decode_evm_calldata",
+      "title": "Decode EVM Calldata",
+      "description": "Offline read-only EVM 4-byte selector and ABI word decoder with security risk flags (unlimited approvals, setApprovalForAll, burn addresses).",
+      "availability": "local-read-only",
+      "localMcp": {
+        "exposed": true,
+        "readOnly": true,
+        "free": true
+      },
+      "x402": {
+        "enabled": false
+      }
+    },
+    {
+      "name": "decode_bitcoin_script",
+      "title": "Decode Bitcoin Script",
+      "description": "Offline read-only Bitcoin Script disassembler that classifies P2PKH/P2SH/P2WPKH/P2WSH/P2TR/OP_RETURN and extracts ASCII payloads.",
+      "availability": "local-read-only",
+      "localMcp": {
+        "exposed": true,
+        "readOnly": true,
+        "free": true
+      },
+      "x402": {
+        "enabled": false
+      }
+    },
+    {
+      "name": "inspect_web3_address",
+      "title": "Inspect Web3 Address",
+      "description": "Offline read-only Bitcoin (Bech32/Bech32m checksum verified, Base58) and EVM address classifier with burn/checksum warnings.",
       "availability": "local-read-only",
       "localMcp": {
         "exposed": true,
