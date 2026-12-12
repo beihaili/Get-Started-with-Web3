@@ -77,6 +77,7 @@ Public AI entrypoints:
 - [llms.txt](https://beihaili.github.io/Get-Started-with-Web3/llms.txt)
 - [AI manifest](https://beihaili.github.io/Get-Started-with-Web3/ai/manifest.json)
 - [AI content index](https://beihaili.github.io/Get-Started-with-Web3/ai/content-index.json)
+- [Chain.Love](https://chain.love/) — Discover and compare Web3 infrastructure services, including RPC providers, indexers, explorers, bridges, and wallets.
 
 ## Course Map
 
