@@ -1,12 +1,12 @@
-/* global process */
-
+import process from 'node:process';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { createSwVersionPlugin } from './scripts/sw-version.mjs';
 
 const basePath = process.env.VITE_BASE_PATH || '/';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), createSwVersionPlugin()],
   base: basePath,
   build: {
     sourcemap: false,

@@ -1,27 +1,15 @@
-/**
- * Gemini API 纯客户端封装（无本地存储隐式耦合）
- */
-
 const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_GEMINI_MODEL}:generateContent`;
 
 function resolveApiKey(explicitApiKey) {
-  const candidate =
-    explicitApiKey ||
-    (typeof import.meta !== 'undefined' ? import.meta.env?.VITE_GEMINI_API_KEY : '') ||
-    '';
-  return String(candidate).trim();
+  if (typeof explicitApiKey !== 'string') {
+    return '';
+  }
+  return explicitApiKey.trim();
 }
 
-/**
- * 调用 Gemini 生成内容
- * @param {string} prompt - 用户提示
- * @param {string} systemInstruction - 系统指令
- * @param {boolean} jsonMode - 是否返回 JSON 格式
- * @param {{ apiKey?: string }} options - 显式传入的 API Key
- * @returns {Promise<string>}
- */
 export async function callGemini(prompt, systemInstruction = '', jsonMode = false, options = {}) {
-  const apiKey = resolveApiKey(options.apiKey);
+  const apiKey = resolveApiKey(options?.apiKey);
 
   if (!apiKey) {
     const missingKeyError = new Error('Missing Gemini API key');
@@ -38,20 +26,32 @@ export async function callGemini(prompt, systemInstruction = '', jsonMode = fals
       },
     };
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_GEMINI_MODEL}:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      }
-    );
+    const response = await fetch(GEMINI_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify(payload),
+    });
 
-    const data = await response.json();
-    if (data.error) {
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      if (!response.ok) {
+        throw new Error(`Gemini API request failed (${response.status})`);
+      }
+      throw new Error('Invalid JSON response from Gemini API');
+    }
+
+    if (data?.error?.message) {
       throw new Error(data.error.message);
     }
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
+    if (!response.ok) {
+      throw new Error(`Gemini API request failed (${response.status})`);
+    }
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response';
   } catch (error) {
     console.error('Gemini API Error:', error);
     throw error;

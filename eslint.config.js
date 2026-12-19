@@ -17,6 +17,20 @@ export default [
   },
   js.configs.recommended,
   {
+    files: ['public/sw.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'script',
+      globals: {
+        ...globals.serviceworker,
+        ...globals.es2021,
+      },
+    },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    },
+  },
+  {
     files: ['api/**/*.js', 'server/**/*.{js,mjs}', 'scripts/**/*.{js,mjs}'],
     languageOptions: {
       ecmaVersion: 'latest',
@@ -38,8 +52,15 @@ export default [
         {
           patterns: [
             {
-              group: ['**/src/pages/**', '**/src/components/**', '**/src/store/**', '**/src/features/**', '**/src/routes/**'],
-              message: 'Node scripts and server modules may only share pure config modules from src/config/*.',
+              group: [
+                '**/src/pages/**',
+                '**/src/components/**',
+                '**/src/store/**',
+                '**/src/features/**',
+                '**/src/routes/**',
+              ],
+              message:
+                'Node scripts and server modules may only share pure config modules from src/config/*.',
             },
           ],
         },
@@ -91,7 +112,15 @@ export default [
         {
           patterns: [
             {
-              group: ['../store/**', '../components/**', '../features/**', '../pages/**', '../routes/**', '../hooks/**', '../i18n/**'],
+              group: [
+                '../store/**',
+                '../components/**',
+                '../features/**',
+                '../pages/**',
+                '../routes/**',
+                '../hooks/**',
+                '../i18n/**',
+              ],
               message: 'Layer 0 (src/config) must remain pure and must not depend on upper layers.',
             },
           ],
@@ -107,8 +136,15 @@ export default [
         {
           patterns: [
             {
-              group: ['../store/**', '../components/**', '../features/**', '../pages/**', '../routes/**'],
-              message: 'Layer 1 (src/utils & src/hooks) must not depend on stores, features, components, or pages.',
+              group: [
+                '../store/**',
+                '../components/**',
+                '../features/**',
+                '../pages/**',
+                '../routes/**',
+              ],
+              message:
+                'Layer 1 (src/utils & src/hooks) must not depend on stores, features, components, or pages.',
             },
           ],
         },
@@ -124,7 +160,8 @@ export default [
           patterns: [
             {
               group: ['../components/**', '../pages/**', '../routes/**'],
-              message: 'Layer 2 (src/store) must remain decoupled from UI components, pages, and routes.',
+              message:
+                'Layer 2 (src/store) must remain decoupled from UI components, pages, and routes.',
             },
           ],
         },
@@ -140,8 +177,15 @@ export default [
         {
           patterns: [
             {
-              group: ['**/pages/**', '../pages/**', '../../pages/**', '../../../pages/**', '**/routes/**'],
-              message: 'Layer 3 (components & features) must never import upward from pages or routes.',
+              group: [
+                '**/pages/**',
+                '../pages/**',
+                '../../pages/**',
+                '../../../pages/**',
+                '**/routes/**',
+              ],
+              message:
+                'Layer 3 (components & features) must never import upward from pages or routes.',
             },
           ],
         },

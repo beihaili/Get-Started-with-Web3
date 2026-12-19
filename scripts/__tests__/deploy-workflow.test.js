@@ -38,4 +38,15 @@ describe('deploy workflow PR feedback', () => {
     expect(workflow).toContain('run: npm run ai:verify');
     expect(workflow).toContain('run: npm run build');
   });
+
+  it('forbids injecting secret-bearing VITE_* variables into the static build', async () => {
+    const workflow = await readFile(path.join(projectRoot, '.github/workflows/deploy.yml'), 'utf8');
+
+    expect(workflow).not.toContain('VITE_GEMINI_API_KEY');
+    expect(workflow).not.toContain('secrets.GEMINI_API_KEY');
+    expect(workflow).not.toMatch(/^\s*VITE_[A-Z0-9_]+\s*:.*\$\{\{\s*secrets\./im);
+    expect(workflow).not.toMatch(
+      /^\s*VITE_[A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE)[A-Z0-9_]*\s*:/im
+    );
+  });
 });

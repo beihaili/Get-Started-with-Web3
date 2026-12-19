@@ -24,7 +24,18 @@ describe('AiTutor', () => {
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     await i18n.changeLanguage('zh');
+  });
+
+  it('stays in BYOK key setup mode even if VITE_GEMINI_API_KEY is present in env', () => {
+    vi.stubEnv('VITE_GEMINI_API_KEY', 'AIza-build-time-leaked-key');
+    render(<AiTutor lessonContext="UTXO model overview" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'AI Tutor' }));
+
+    expect(screen.getByText(/Enter a Gemini API Key to enable AI Tutor/i)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Ask me anything...')).not.toBeInTheDocument();
   });
 
   it('shows inline API key setup instead of alert and lets users save a local key', async () => {

@@ -201,3 +201,169 @@ describe('MarkdownRenderer heading slugs & TOC anchor links', () => {
     ).toHaveAttribute('id', '-入门阶段-1-2-个月');
   });
 });
+
+describe('MarkdownRenderer XSS sanitization whitelist', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('strips script, style, iframe, svg tags and inline event handlers while keeping safe content', () => {
+    const payload = [
+      '<script>window.__xssScript = true;</script>',
+      '<style>body { display: none; }</style>',
+      '<iframe src="https://evil.example/embed"></iframe>',
+      '<svg onload="window.__xssSvg = true"><circle r="10" /></svg>',
+      '<img src="./img/safe.png" alt="Safe diagram" width="480" height="270" class="lesson-diagram" onerror="window.__xssImg = true" onload="window.__xssLoad = true" />',
+      '<a href="https://bhbtc.xyz" onclick="window.__xssClick = true">Safe Link</a>',
+      '<a href="javascript:alert(1)">Bad JS Link</a>',
+      '<a href="  JAVASCRIPT:alert(2)">Bad Uppercase JS Link</a>',
+      '<img src="javascript:alert(3)" alt="Bad JS Image" />',
+      '<img src="data:image/svg+xml,<svg onload=alert(4)>" alt="Bad Data Image" />',
+      '<div id="clobber-target" onmouseover="window.__xssHover = true">Safe Text</div>',
+    ].join('\n\n');
+
+    const { container } = render(
+      <MarkdownRenderer basePath="/content/zh/lesson/" content={payload} />
+    );
+
+    expect(container.querySelector('script')).toBeNull();
+    expect(container.querySelector('style')).toBeNull();
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(container.querySelector('svg[onload]')).toBeNull();
+    expect(container.textContent).not.toContain('window.__xssScript');
+    expect(container.textContent).not.toContain('display: none');
+
+    const safeImg = screen.getByRole('img', { name: 'Safe diagram' });
+    expect(safeImg).toHaveAttribute('src', '/content/zh/lesson/img/safe.png');
+    expect(safeImg).toHaveAttribute('width', '480');
+    expect(safeImg).toHaveAttribute('height', '270');
+    expect(safeImg).toHaveClass('lesson-diagram');
+    expect(safeImg).not.toHaveAttribute('onerror');
+    expect(safeImg).not.toHaveAttribute('onload');
+
+    const safeLink = screen.getByRole('link', { name: /Safe Link/ });
+    expect(safeLink).toHaveAttribute('href', 'https://bhbtc.xyz');
+    expect(safeLink).not.toHaveAttribute('onclick');
+
+    const badJsLink = screen.getByText('Bad JS Link').closest('a');
+    expect(badJsLink).not.toHaveAttribute('href');
+    const badUpperLink = screen.getByText('Bad Uppercase JS Link').closest('a');
+    expect(badUpperLink).not.toHaveAttribute('href');
+
+    const badJsImg = screen.getByRole('img', { name: 'Bad JS Image' });
+    expect(badJsImg).not.toHaveAttribute('src');
+    const badDataImg = screen.getByRole('img', { name: 'Bad Data Image' });
+    expect(badDataImg).not.toHaveAttribute('src');
+
+    const safeDiv = screen.getByText('Safe Text');
+    expect(safeDiv).not.toHaveAttribute('onmouseover');
+    expect(safeDiv).not.toHaveAttribute('id');
+
+    const html = container.innerHTML;
+    expect(html).not.toMatch(/\son[a-z]+\s*=/i);
+    expect(html).not.toMatch(/javascript:/i);
+  });
+
+  it('preserves interactive custom elements, HTML tables, and heading ids alongside sanitized payloads', async () => {
+    const markdown = [
+      '## <script>alert(1)</script>Safe Heading',
+      '',
+      '<h3 id="custom-anchor" onclick="alert(2)">Explicit Anchor Heading</h3>',
+      '',
+      '<merkle-tree-builder onclick="alert(3)"></merkle-tree-builder>',
+      '',
+      '<gas-fee-calculator onerror="alert(4)"></gas-fee-calculator>',
+      '',
+      '<table><thead><tr><th scope="col">Layer</th><th scope="col" colspan="2">Details</th></tr></thead><tbody><tr><td>L1</td><td>Bitcoin</td><td>UTXO</td></tr></tbody></table>',
+    ].join('\n');
+
+    const { container } = render(<MarkdownRenderer lang="en" content={markdown} />);
+
+    const safeHeading = screen.getByRole('heading', { level: 2, name: 'Safe Heading' });
+    expect(safeHeading).toHaveAttribute('id', 'safe-heading');
+
+    const explicitHeading = screen.getByRole('heading', {
+      level: 3,
+      name: 'Explicit Anchor Heading',
+    });
+    expect(explicitHeading).toHaveAttribute('id', 'custom-anchor');
+    expect(explicitHeading).not.toHaveAttribute('onclick');
+
+    expect(await screen.findByRole('heading', { name: 'Merkle Tree Builder' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Gas Fee Calculator' })).toBeInTheDocument();
+
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Layer' })).toHaveAttribute('scope', 'col');
+    expect(screen.getByRole('columnheader', { name: 'Details' })).toHaveAttribute('colspan', '2');
+    expect(screen.getByText('UTXO')).toBeInTheDocument();
+    expect(container.querySelector('script')).toBeNull();
+    expect(container.innerHTML).not.toMatch(/\son[a-z]+\s*=/i);
+  });
+
+  it('blocks picture/source srcset XSS vectors and ./scheme image bypasses when basePath is empty', () => {
+    const payload = [
+      '<picture><source srcset="javascript:alert(1)" /><source srcset="data:image/svg+xml,<svg onload=alert(2)>" /><img src="./img/safe.png" alt="Picture Fallback" /></picture>',
+      '<img src="./data:image/svg+xml,<svg onload=alert(3)>" alt="Dot Slash Data" />',
+      '<img src="./javascript:alert(4)" alt="Dot Slash JS" />',
+      '<img src="./   javascript:alert(5)" alt="Dot Slash Spaced JS" />',
+    ].join('\n\n');
+
+    const { container } = render(<MarkdownRenderer content={payload} />);
+
+    expect(container.querySelector('picture')).toBeNull();
+    expect(container.querySelector('source')).toBeNull();
+
+    const fallbackImg = screen.getByRole('img', { name: 'Picture Fallback' });
+    expect(fallbackImg).toHaveAttribute('src', 'img/safe.png');
+
+    expect(screen.getByRole('img', { name: 'Dot Slash Data' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'Dot Slash JS' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'Dot Slash Spaced JS' })).not.toHaveAttribute('src');
+
+    expect(container.innerHTML).not.toMatch(/javascript:/i);
+    expect(container.innerHTML).not.toMatch(/data:image\/svg\+xml/i);
+  });
+
+  it('preserves GFM and HTML table column alignment via style textAlign without dead align attributes', () => {
+    const markdown = [
+      '| Default | Left | Center | Right |',
+      '| --- | :--- | :---: | ---: |',
+      '| d | l | c | r |',
+      '',
+      '<table><thead><tr><th align="center" style="color: red">HTML H</th></tr></thead><tbody><tr><td align="right" style="background: yellow">HTML D</td></tr></tbody></table>',
+    ].join('\n');
+
+    render(<MarkdownRenderer lang="en" content={markdown} />);
+
+    const defaultTh = screen.getByRole('columnheader', { name: 'Default' });
+    const leftTh = screen.getByRole('columnheader', { name: 'Left' });
+    const centerTh = screen.getByRole('columnheader', { name: 'Center' });
+    const rightTh = screen.getByRole('columnheader', { name: 'Right' });
+
+    expect(defaultTh).toHaveClass('text-left');
+    expect(defaultTh).not.toHaveAttribute('align');
+    expect(defaultTh.style.textAlign).toBe('');
+
+    expect(leftTh.style.textAlign).toBe('left');
+    expect(leftTh).not.toHaveAttribute('align');
+
+    expect(centerTh.style.textAlign).toBe('center');
+    expect(centerTh).not.toHaveClass('text-left');
+    expect(centerTh).not.toHaveAttribute('align');
+
+    expect(rightTh.style.textAlign).toBe('right');
+    expect(rightTh).not.toHaveClass('text-left');
+    expect(rightTh).not.toHaveAttribute('align');
+
+    expect(screen.getByRole('cell', { name: 'c' }).style.textAlign).toBe('center');
+    expect(screen.getByRole('cell', { name: 'r' }).style.textAlign).toBe('right');
+
+    const htmlTh = screen.getByRole('columnheader', { name: 'HTML H' });
+    const htmlTd = screen.getByRole('cell', { name: 'HTML D' });
+    expect(htmlTh.style.textAlign).toBe('center');
+    expect(htmlTh.style.color).toBe('');
+    expect(htmlTd.style.textAlign).toBe('right');
+    expect(htmlTd.style.background).toBe('');
+  });
+});

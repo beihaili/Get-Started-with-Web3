@@ -56,7 +56,6 @@ jobs:
       - name: Build Application 🔨
         run: npm run build
         env:
-          VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           VITE_SITE_BASE_URL: https://bhbtc.xyz
           SITE_BASE_URL: https://bhbtc.xyz
           VITE_BASE_PATH: /

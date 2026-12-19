@@ -4,10 +4,6 @@ import { BrainCircuit, X, Send, Loader2, KeyRound, ExternalLink } from 'lucide-r
 import { callGemini } from '../../utils/geminiApi';
 import { useAppStore } from '../../store/useAppStore';
 
-/**
- * AI助教组件
- * 支持浏览器本地保存 Gemini API Key 或读取环境变量 VITE_GEMINI_API_KEY
- */
 const AiTutor = ({ lessonContext = '' }) => {
   const { t } = useTranslation();
   const geminiApiKey = useAppStore((s) => s.geminiApiKey);
@@ -25,9 +21,7 @@ const AiTutor = ({ lessonContext = '' }) => {
   const keyInputRef = useRef(null);
   const messagesContainerRef = useRef(null);
 
-  const envApiKey =
-    (typeof import.meta !== 'undefined' ? import.meta.env?.VITE_GEMINI_API_KEY : '') || '';
-  const hasApiKey = Boolean(geminiApiKey || String(envApiKey).trim());
+  const hasApiKey = Boolean(String(geminiApiKey || '').trim());
   const showingKeySetup = !hasApiKey || showKeySettings;
 
   useEffect(() => {
@@ -144,7 +138,7 @@ const AiTutor = ({ lessonContext = '' }) => {
           <h3 className="font-bold text-slate-900 dark:text-white">{t('ai.title')}</h3>
         </div>
         <div className="flex items-center gap-1">
-          {Boolean(geminiApiKey) && (
+          {hasApiKey && (
             <button
               type="button"
               onClick={() => setShowKeySettings((prev) => !prev)}
@@ -175,7 +169,7 @@ const AiTutor = ({ lessonContext = '' }) => {
             <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               {t('ai.setupKeyHint')}
             </p>
-            {Boolean(geminiApiKey) && (
+            {hasApiKey && (
               <p className="text-xs text-green-700 dark:text-green-400">{t('ai.keySavedStatus')}</p>
             )}
             <a
@@ -208,7 +202,7 @@ const AiTutor = ({ lessonContext = '' }) => {
               </button>
             </form>
 
-            {Boolean(geminiApiKey) && (
+            {hasApiKey && (
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                 <button
                   type="button"

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import { ExternalLink, ChevronRight, Copy, Check } from 'lucide-react';
 import { GasFeeCalculator, MerkleTreeBuilder } from '../../../components/interactive';
 import { createHeadingSlugger } from '../../../config/markdownSlug';
@@ -54,6 +55,66 @@ const extractNodeText = (node) => {
 };
 
 const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+const TABLE_TEXT_ALIGNS = new Set(['left', 'center', 'right']);
+const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const HTTP_URL_PATTERN = /^https?:\/\//i;
+
+const getSafeTableTextAlign = (style) => {
+  const align = style?.textAlign;
+  if (typeof align !== 'string') return undefined;
+  const normalized = align.toLowerCase();
+  return TABLE_TEXT_ALIGNS.has(normalized) ? normalized : undefined;
+};
+
+const GLOBAL_SAFE_ATTRIBUTES = (defaultSchema.attributes?.['*'] || []).filter(
+  (attr) =>
+    !['id', 'name', 'action', 'method', 'encType', 'formAction', 'useMap', 'isMap'].includes(attr)
+);
+
+const HEADING_SAFE_ID = ['id', /^[^\s"'<>`]+$/];
+
+const SAFE_DEFAULT_ATTRIBUTES = Object.fromEntries(
+  Object.entries(defaultSchema.attributes || {}).filter(
+    ([tag]) => tag !== 'picture' && tag !== 'source'
+  )
+);
+
+const MARKDOWN_SANITIZE_SCHEMA = {
+  ...defaultSchema,
+  strip: ['script', 'style'],
+  clobber: ['ariaDescribedBy', 'ariaLabelledBy', 'name'],
+  tagNames: [
+    ...(defaultSchema.tagNames || []).filter((tag) => tag !== 'picture' && tag !== 'source'),
+    'merkle-tree-builder',
+    'gas-fee-calculator',
+  ],
+  protocols: {
+    cite: ['http', 'https'],
+    href: ['http', 'https', 'mailto'],
+    longDesc: ['http', 'https'],
+    src: ['http', 'https'],
+  },
+  attributes: {
+    ...SAFE_DEFAULT_ATTRIBUTES,
+    '*': GLOBAL_SAFE_ATTRIBUTES,
+    h1: [...(defaultSchema.attributes?.h1 || []), HEADING_SAFE_ID],
+    h2: [...(defaultSchema.attributes?.h2 || []), HEADING_SAFE_ID],
+    h3: [...(defaultSchema.attributes?.h3 || []), HEADING_SAFE_ID],
+    h4: [...(defaultSchema.attributes?.h4 || []), HEADING_SAFE_ID],
+    h5: [...(defaultSchema.attributes?.h5 || []), HEADING_SAFE_ID],
+    h6: [...(defaultSchema.attributes?.h6 || []), HEADING_SAFE_ID],
+    img: [
+      ...(defaultSchema.attributes?.img || []),
+      ['className', /^[a-zA-Z0-9_-]+$/],
+      ['loading', 'lazy', 'eager'],
+      ['decoding', 'async', 'sync', 'auto'],
+    ],
+    th: [...(defaultSchema.attributes?.th || []), 'align', 'colSpan', 'rowSpan', 'scope'],
+    td: [...(defaultSchema.attributes?.td || []), 'align', 'colSpan', 'rowSpan', 'headers'],
+    'merkle-tree-builder': [],
+    'gas-fee-calculator': [],
+  },
+};
 
 const rehypeHeadingIds = () => (tree) => {
   const slugify = createHeadingSlugger();
@@ -77,6 +138,9 @@ const rehypeHeadingIds = () => (tree) => {
   visit(tree);
 };
 
+const REMARK_PLUGINS = [remarkGfm];
+const REHYPE_PLUGINS = [rehypeRaw, [rehypeSanitize, MARKDOWN_SANITIZE_SCHEMA], rehypeHeadingIds];
+
 const normalizeImageMetadataKey = (src, imageMetadataBase) => {
   if (!src || src.startsWith('http') || src.startsWith('/')) {
     return null;
@@ -95,11 +159,20 @@ const MarkdownRendererInner = ({
   lang = 'en',
 }) => {
   const components = useMemo(() => {
-    // 处理图片路径
     const resolveImageSrc = (src) => {
-      if (!src) return src;
-      if (src.startsWith('http')) return src;
-      return basePath + src.replace('./', '');
+      if (!src) return undefined;
+      const trimmedSrc = src.trim();
+      if (!trimmedSrc) return undefined;
+      if (HTTP_URL_PATTERN.test(trimmedSrc)) return trimmedSrc;
+      const resolved = `${basePath}${trimmedSrc.replace(/^\.\//, '')}`;
+      const normalizedResolved = resolved.trim();
+      if (
+        URL_SCHEME_PATTERN.test(normalizedResolved) &&
+        !HTTP_URL_PATTERN.test(normalizedResolved)
+      ) {
+        return undefined;
+      }
+      return resolved;
     };
 
     return {
@@ -353,16 +426,37 @@ const MarkdownRendererInner = ({
         </tbody>
       ),
       tr: ({ children }) => <tr>{children}</tr>,
-      th: ({ children }) => (
-        <th className="px-4 py-3 text-left text-slate-900 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700">
-          {children}
-        </th>
-      ),
-      td: ({ children }) => (
-        <td className="px-4 py-3 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
-          {children}
-        </td>
-      ),
+      th: ({ children, style, colSpan, rowSpan, scope }) => {
+        const textAlign = getSafeTableTextAlign(style);
+        return (
+          <th
+            colSpan={colSpan}
+            rowSpan={rowSpan}
+            scope={scope}
+            style={textAlign ? { textAlign } : undefined}
+            className={mergeClassNames(
+              'px-4 py-3 text-slate-900 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700',
+              !textAlign && 'text-left'
+            )}
+          >
+            {children}
+          </th>
+        );
+      },
+      td: ({ children, style, colSpan, rowSpan, headers }) => {
+        const textAlign = getSafeTableTextAlign(style);
+        return (
+          <td
+            colSpan={colSpan}
+            rowSpan={rowSpan}
+            headers={headers}
+            style={textAlign ? { textAlign } : undefined}
+            className="px-4 py-3 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800"
+          >
+            {children}
+          </td>
+        );
+      },
 
       // 水平线
       hr: () => <hr className="my-8 border-slate-200 dark:border-slate-800" />,
@@ -378,8 +472,8 @@ const MarkdownRendererInner = ({
   return (
     <div className="font-sans text-base text-slate-700 dark:text-slate-300 markdown-content">
       <Markdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw, rehypeHeadingIds]}
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={REHYPE_PLUGINS}
         components={components}
       >
         {content}
