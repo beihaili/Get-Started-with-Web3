@@ -56,8 +56,37 @@ const extractNodeText = (node) => {
 
 const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 const TABLE_TEXT_ALIGNS = new Set(['left', 'center', 'right']);
+const CONTROL_CHAR_PATTERN = /\p{Cc}+/gu;
 const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 const HTTP_URL_PATTERN = /^https?:\/\//i;
+const ALLOWED_IMAGE_PROTOCOLS = new Set(['http:', 'https:']);
+
+const hasAllowedImageProtocol = (url) => {
+  if (URL_SCHEME_PATTERN.test(url) && !HTTP_URL_PATTERN.test(url)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(url, 'https://example.invalid/');
+    return ALLOWED_IMAGE_PROTOCOLS.has(parsed.protocol);
+  } catch {
+    return false;
+  }
+};
+
+const resolveImageSrc = (src, basePath = '') => {
+  if (typeof src !== 'string') return undefined;
+  const cleanedSrc = src.replace(CONTROL_CHAR_PATTERN, '').trim();
+  if (!cleanedSrc) return undefined;
+  if (HTTP_URL_PATTERN.test(cleanedSrc)) {
+    return hasAllowedImageProtocol(cleanedSrc) ? cleanedSrc : undefined;
+  }
+  const relativePath = cleanedSrc.replace(/^(?:\.\/\s*)+/, '').trim();
+  if (!relativePath || !hasAllowedImageProtocol(relativePath)) {
+    return undefined;
+  }
+  const resolved = `${basePath}${relativePath}`;
+  return hasAllowedImageProtocol(resolved) ? resolved : undefined;
+};
 
 const getSafeTableTextAlign = (style) => {
   const align = style?.textAlign;
@@ -91,7 +120,6 @@ const MARKDOWN_SANITIZE_SCHEMA = {
   protocols: {
     cite: ['http', 'https'],
     href: ['http', 'https', 'mailto'],
-    longDesc: ['http', 'https'],
     src: ['http', 'https'],
   },
   attributes: {
@@ -104,7 +132,7 @@ const MARKDOWN_SANITIZE_SCHEMA = {
     h5: [...(defaultSchema.attributes?.h5 || []), HEADING_SAFE_ID],
     h6: [...(defaultSchema.attributes?.h6 || []), HEADING_SAFE_ID],
     img: [
-      ...(defaultSchema.attributes?.img || []),
+      ...(defaultSchema.attributes?.img || []).filter((attr) => attr !== 'longDesc'),
       ['className', /^[a-zA-Z0-9_-]+$/],
       ['loading', 'lazy', 'eager'],
       ['decoding', 'async', 'sync', 'auto'],
@@ -159,22 +187,6 @@ const MarkdownRendererInner = ({
   lang = 'en',
 }) => {
   const components = useMemo(() => {
-    const resolveImageSrc = (src) => {
-      if (!src) return undefined;
-      const trimmedSrc = src.trim();
-      if (!trimmedSrc) return undefined;
-      if (HTTP_URL_PATTERN.test(trimmedSrc)) return trimmedSrc;
-      const resolved = `${basePath}${trimmedSrc.replace(/^\.\//, '')}`;
-      const normalizedResolved = resolved.trim();
-      if (
-        URL_SCHEME_PATTERN.test(normalizedResolved) &&
-        !HTTP_URL_PATTERN.test(normalizedResolved)
-      ) {
-        return undefined;
-      }
-      return resolved;
-    };
-
     return {
       // 标题
       h1: ({ id, children }) => (
@@ -321,7 +333,7 @@ const MarkdownRendererInner = ({
           <span className="inline-flex m-1 align-middle">
             <img
               {...props}
-              src={resolveImageSrc(src)}
+              src={resolveImageSrc(src, basePath)}
               alt={alt || 'Image'}
               loading={loading || 'lazy'}
               decoding={decoding || 'async'}

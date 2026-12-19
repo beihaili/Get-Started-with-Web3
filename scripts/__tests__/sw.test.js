@@ -508,6 +508,86 @@ describe('Service Worker fetch boundary and routing strategies', () => {
     expect(harness.cacheStore.get('web3-starter-cacheable').get(varySafeUrl).body).toBe('# Static');
   });
 
+  it('never caches 200 text/html or xhtml SPA fallback responses for /content/ while keeping valid markdown and /index.html cacheable', async () => {
+    const rawSw = await readFile(swFilePath, 'utf8');
+    const builtSw = injectSwCacheVersion(rawSw, 'web3-starter-spa-guard');
+    const missingLessonUrl = 'https://bhbtc.xyz/content/zh/missing/README.md';
+    const metadataUrl = 'https://bhbtc.xyz/content/image-metadata.json';
+    const cachedLessonUrl = 'https://bhbtc.xyz/content/zh/lesson/README.md';
+    const indexUrl = 'https://bhbtc.xyz/index.html';
+    const spaFallbackBody = '<!doctype html><div id="root"></div>';
+
+    const harness = createSwHarness(builtSw, {
+      initialCaches: {
+        'web3-starter-spa-guard': {
+          [cachedLessonUrl]: createMockResponse('# Valid Cached Lesson', {
+            headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
+          }),
+        },
+      },
+    });
+
+    harness.fetchMock.mockResolvedValueOnce(
+      createMockResponse(spaFallbackBody, {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      })
+    );
+    const missHtml = harness.dispatchFetch(missingLessonUrl);
+    const missHtmlResponse = await missHtml.responsePromise;
+    expect(missHtmlResponse.status).toBe(200);
+    expect(missHtmlResponse.body).toBe(spaFallbackBody);
+    await Promise.all(missHtml.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-spa-guard')?.has(missingLessonUrl)).toBe(false);
+
+    harness.fetchMock.mockResolvedValueOnce(
+      createMockResponse('<html></html>', {
+        headers: { 'Content-Type': 'application/xhtml+xml; charset=utf-8' },
+      })
+    );
+    const missXhtml = harness.dispatchFetch(metadataUrl);
+    expect((await missXhtml.responsePromise).status).toBe(200);
+    await Promise.all(missXhtml.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-spa-guard')?.has(metadataUrl)).toBe(false);
+
+    harness.fetchMock.mockResolvedValueOnce(
+      createMockResponse(spaFallbackBody, {
+        headers: { 'Content-Type': 'TEXT/HTML; charset=UTF-8' },
+      })
+    );
+    const revalidateHtml = harness.dispatchFetch(cachedLessonUrl);
+    expect((await revalidateHtml.responsePromise).body).toBe('# Valid Cached Lesson');
+    await Promise.all(revalidateHtml.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-spa-guard').get(cachedLessonUrl).body).toBe(
+      '# Valid Cached Lesson'
+    );
+
+    harness.fetchMock.mockResolvedValueOnce(
+      createMockResponse('# Updated Lesson', {
+        headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
+      })
+    );
+    const revalidateValid = harness.dispatchFetch(cachedLessonUrl);
+    expect((await revalidateValid.responsePromise).body).toBe('# Valid Cached Lesson');
+    await Promise.all(revalidateValid.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-spa-guard').get(cachedLessonUrl).body).toBe(
+      '# Updated Lesson'
+    );
+
+    harness.fetchMock.mockResolvedValueOnce(
+      createMockResponse('<!doctype html><html><body>SPA</body></html>', {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      })
+    );
+    const indexFetch = harness.dispatchFetch(indexUrl);
+    expect((await indexFetch.responsePromise).body).toBe(
+      '<!doctype html><html><body>SPA</body></html>'
+    );
+    await Promise.all(indexFetch.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-spa-guard').get(indexUrl).body).toBe(
+      '<!doctype html><html><body>SPA</body></html>'
+    );
+  });
+
   it('returns the live network response even when cache.put or caches.open throws QuotaExceededError', async () => {
     const rawSw = await readFile(swFilePath, 'utf8');
     const builtSw = injectSwCacheVersion(rawSw, 'web3-starter-quota');

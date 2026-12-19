@@ -2,6 +2,8 @@ const CACHE_PREFIX = 'web3-starter-';
 const CACHE_VERSION = 'web3-starter-dev';
 const APP_SHELL = ['./', './index.html', './favicon.svg', './logo-192.png'];
 const CONTENT_PATH_PATTERN = /(?:^|\/)content\//;
+const HTML_CONTENT_TYPE_PATTERN =
+  /(?:^|[\s;,])(?:text\/html|application\/xhtml\+xml)(?:$|[\s;,])/i;
 
 function shouldHandleFetch(request, scopeOrigin, scopeUrl) {
   if (!request || request.method !== 'GET') {
@@ -31,7 +33,7 @@ function isContentRequest(request) {
   return CONTENT_PATH_PATTERN.test(new URL(request.url).pathname);
 }
 
-function isCacheableResponse(response) {
+function isCacheableResponse(response, request) {
   if (!response || response.status !== 200 || response.ok === false) {
     return false;
   }
@@ -43,6 +45,13 @@ function isCacheableResponse(response) {
   const varyHeader = response.headers?.get?.('vary') || '';
   if (/\*/.test(varyHeader)) {
     return false;
+  }
+
+  if (request && isContentRequest(request)) {
+    const contentType = response.headers?.get?.('content-type') || '';
+    if (HTML_CONTENT_TYPE_PATTERN.test(contentType)) {
+      return false;
+    }
   }
 
   return true;
@@ -67,7 +76,7 @@ async function matchNavigationFallback(cacheName) {
 }
 
 async function updateCache(cacheName, request, response) {
-  if (!isCacheableResponse(response)) {
+  if (!isCacheableResponse(response, request)) {
     return;
   }
   try {
@@ -80,7 +89,7 @@ async function updateCache(cacheName, request, response) {
 }
 
 function scheduleCacheUpdate(event, cacheName, request, response) {
-  if (!isCacheableResponse(response)) {
+  if (!isCacheableResponse(response, request)) {
     return;
   }
   const writePromise = updateCache(cacheName, request, response);

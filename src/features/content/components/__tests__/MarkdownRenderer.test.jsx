@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import MarkdownRenderer from '../MarkdownRenderer';
 import i18n from '../../../../i18n';
@@ -323,6 +324,66 @@ describe('MarkdownRenderer XSS sanitization whitelist', () => {
 
     expect(container.innerHTML).not.toMatch(/javascript:/i);
     expect(container.innerHTML).not.toMatch(/data:image\/svg\+xml/i);
+  });
+
+  it('blocks control-character ./scheme image bypasses and strips img longDesc while keeping safe images', () => {
+    const payload = [
+      '<img src="./&#x01;data:image/svg+xml,<svg onload=alert(1)>" alt="C0 Data" />',
+      '<img src="./&#x0e;data:image/svg+xml,<svg onload=alert(1)>" alt="0E Data" />',
+      '<img src="./&#x01;javascript:alert(1)" alt="C0 JS" />',
+      '<img src="./java&#x09;script:alert(1)" alt="Tab JS" />',
+      '<img src="./da&#x0a;ta:image/svg+xml,<svg onload=alert(1)>" alt="LF Data" />',
+      '<img src="././javascript:alert(1)" alt="Double Dot Slash JS" />',
+      '<img src="https://ok.example/a.png" longdesc="./&#x01;javascript:alert(1)" alt="C0 LongDesc" />',
+      '<img src="./img/safe.png" alt="Safe Relative Image" />',
+    ].join('\n\n');
+
+    const { container } = render(<MarkdownRenderer content={payload} />);
+
+    expect(screen.getByRole('img', { name: 'C0 Data' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: '0E Data' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'C0 JS' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'Tab JS' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'LF Data' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'Double Dot Slash JS' })).not.toHaveAttribute('src');
+
+    const longDescImg = screen.getByRole('img', { name: 'C0 LongDesc' });
+    expect(longDescImg).toHaveAttribute('src', 'https://ok.example/a.png');
+    expect(longDescImg).not.toHaveAttribute('longdesc');
+    expect(longDescImg).not.toHaveAttribute('longDesc');
+
+    expect(screen.getByRole('img', { name: 'Safe Relative Image' })).toHaveAttribute(
+      'src',
+      'img/safe.png'
+    );
+
+    expect(container.innerHTML).not.toMatch(/javascript:/i);
+    expect(container.innerHTML).not.toMatch(/data:image\/svg\+xml/i);
+    expect(container.innerHTML).not.toMatch(/\slongdesc\s*=/i);
+
+    const ssrHtml = renderToStaticMarkup(<MarkdownRenderer content={payload} />);
+    expect(ssrHtml).not.toMatch(/javascript:/i);
+    expect(ssrHtml).not.toMatch(/data:image\/svg\+xml/i);
+    expect(ssrHtml).not.toMatch(/\slongdesc\s*=/i);
+    expect(ssrHtml.replace(/\n/g, '')).not.toMatch(/\p{Cc}/u);
+    expect(ssrHtml).toContain('https://ok.example/a.png');
+    expect(ssrHtml).toContain('img/safe.png');
+
+    cleanup();
+    render(
+      <MarkdownRenderer
+        basePath="/content/zh/lesson/"
+        content={[
+          '<img src="./&#x01;javascript:alert(1)" alt="Prefixed C0 JS" />',
+          '<img src="./img/safe.png" alt="Prefixed Safe" />',
+        ].join('\n\n')}
+      />
+    );
+    expect(screen.getByRole('img', { name: 'Prefixed C0 JS' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'Prefixed Safe' })).toHaveAttribute(
+      'src',
+      '/content/zh/lesson/img/safe.png'
+    );
   });
 
   it('preserves GFM and HTML table column alignment via style textAlign without dead align attributes', () => {
