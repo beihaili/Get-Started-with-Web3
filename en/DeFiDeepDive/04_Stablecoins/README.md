@@ -411,6 +411,8 @@ The payment question is not whether the token price goes up. It is:
 - Separate long-term holdings from active DeFi wallets.
 - Track depeg history, liquidity depth, and protocol dependencies.
 
+**Try it without a wallet.** Look up USDC on Ethereum and Base in [Circle's contract list](https://developers.circle.com/stablecoins/usdc-contract-addresses). The ticker is the same, but the contract addresses differ. In [Bitpont Bridge Routes](https://www.bitpont.com/bridge/routes/), select Ethereum as the source and Base as the destination. Paste each full address into its network's token field and compare the results with Circle's list. A match identifies a token in the directory. It cannot confirm liquidity or route safety. If results are incomplete, leave the match unconfirmed.
+
 ## Summary
 
 Key takeaways:
