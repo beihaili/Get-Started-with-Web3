@@ -120,7 +120,8 @@ anchor init my-solana-app
 **水龙头服务**：
 - [Goerli Faucet](https://goerlifaucet.com/)
 - [Mumbai Faucet](https://faucet.polygon.technology/)
-- [Solana Devnet Faucet](https://solfaucet.com/)
+- [Solana Devnet Faucet](https://faucet.solana.com/)
+- [Solstack Devnet Faucet](https://solstack.xyz/tools/solana-devnet-faucet)
 - [多链水龙头聚合](https://faucetlink.to/)
 
 **部署与管理**：

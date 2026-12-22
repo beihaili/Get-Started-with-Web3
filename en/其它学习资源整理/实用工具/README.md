@@ -120,7 +120,8 @@ Other Chain Testnets:
 **Faucet Services**:
 - [Goerli Faucet](https://goerlifaucet.com/)
 - [Mumbai Faucet](https://faucet.polygon.technology/)
-- [Solana Devnet Faucet](https://solfaucet.com/)
+- [Solana Devnet Faucet](https://faucet.solana.com/)
+- [Solstack Devnet Faucet](https://solstack.xyz/tools/solana-devnet-faucet)
 - [Multi-Chain Faucet Aggregator](https://faucetlink.to/)
 
 **Deployment and Management**:
