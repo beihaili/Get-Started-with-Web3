@@ -211,6 +211,7 @@ ORDER BY 1 DESC
 | **Arbiscan** | Arbitrum | Layer 2 specific features | [arbiscan.io](https://arbiscan.io) |
 | **Solscan** | Solana | High TPS display | [solscan.io](https://solscan.io) |
 | **Suiscan** | Sui | Object model visualization | [suiscan.xyz](https://suiscan.xyz) |
+| **Nanexplorer** | Nano (XNO) | Block-lattice accounts, blocks, representatives | [nanexplorer.com](https://nanexplorer.com) |
 
 **Explorer API Usage**:
 ```python
@@ -577,6 +578,7 @@ Blockchain Protocols:
 - Solana: docs.solana.com
 - Cosmos: docs.cosmos.network
 - Polkadot: docs.substrate.io
+- Nano: docs.nano.org
 
 Development Frameworks:
 - Hardhat: hardhat.org/docs

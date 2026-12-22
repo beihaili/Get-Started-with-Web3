@@ -211,6 +211,7 @@ ORDER BY 1 DESC
 | **Arbiscan** | Arbitrum | Layer 2 专用功能 | [arbiscan.io](https://arbiscan.io) |
 | **Solscan** | Solana | 高 TPS 显示 | [solscan.io](https://solscan.io) |
 | **Suiscan** | Sui | 对象模型可视化 | [suiscan.xyz](https://suiscan.xyz) |
+| **Nanexplorer** | Nano (XNO) | 区块格（block-lattice）账户、区块与代表节点 | [nanexplorer.com](https://nanexplorer.com) |
 
 **浏览器 API 使用**：
 ```python
@@ -577,6 +578,7 @@ class NFTMinter {
 ・Solana: docs.solana.com
 ・Cosmos: docs.cosmos.network
 ・Polkadot: docs.substrate.io
+・Nano: docs.nano.org
 
 开发框架:
 ・Hardhat: hardhat.org/docs
