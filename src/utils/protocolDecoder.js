@@ -120,7 +120,7 @@ export const EVM_SELECTOR_REGISTRY = {
 };
 
 function cleanHex(input) {
-  if (typeof input !== 'string') return null;
+  if (typeof input !== 'string' || input.length > MAX_HEX_INPUT_CHARS * 2) return null;
   let stripped;
   if (!WS_TEST_REGEX.test(input)) {
     stripped =
@@ -435,7 +435,16 @@ const BITCOIN_OPCODES = {
 };
 
 function isSafeCodePoint(cp) {
-  if (cp < 0x20 || cp === 0x7f || (cp >= 0x80 && cp <= 0x9f)) return false;
+  if (
+    cp < 0x20 ||
+    cp === 0x7f ||
+    (cp >= 0x80 && cp <= 0x9f) ||
+    (cp >= 0xfdd0 && cp <= 0xfdef) ||
+    (cp & 0xffff) === 0xfffe ||
+    (cp & 0xffff) === 0xffff
+  ) {
+    return false;
+  }
   return !INVISIBLE_CODEPOINT_REGEX.test(String.fromCodePoint(cp));
 }
 
@@ -871,6 +880,12 @@ function decodeBitcoinBech32(address) {
   let hasUpper = false;
   for (let i = 0; i < address.length; i += 1) {
     const c = address.charCodeAt(i);
+    if (c < 33 || c > 126) {
+      return {
+        valid: false,
+        reason: 'Bech32 addresses must contain only printable 7-bit ASCII characters (BIP-173).',
+      };
+    }
     if (c >= 97 && c <= 122) hasLower = true;
     else if (c >= 65 && c <= 90) hasUpper = true;
   }

@@ -92,12 +92,14 @@ function pickString(value, fallback = null) {
 }
 
 function newerDateString(a, b) {
-  const aTime = Date.parse(a || '');
-  const bTime = Date.parse(b || '');
+  const cleanA = pickString(a, null);
+  const cleanB = pickString(b, null);
+  const aTime = cleanA ? Date.parse(cleanA) : Number.NaN;
+  const bTime = cleanB ? Date.parse(cleanB) : Number.NaN;
 
-  if (Number.isNaN(aTime)) return pickString(b, null);
-  if (Number.isNaN(bTime)) return pickString(a, null);
-  return bTime > aTime ? b : a;
+  if (Number.isNaN(aTime)) return cleanB;
+  if (Number.isNaN(bTime)) return cleanA;
+  return bTime > aTime ? cleanB : cleanA;
 }
 
 function mergeBadges(existing = {}, incoming = {}) {
@@ -149,15 +151,16 @@ function mergeQuizScores(existing = {}, incoming = {}) {
 }
 
 export function normalizeProgressData(data = {}) {
+  const src = isPlainObject(data) ? data : {};
   return {
-    progress: pickObject(data.progress),
-    earnedBadges: pickObject(data.earnedBadges),
-    totalExperience: pickNumber(data.totalExperience),
-    userTitle: pickString(data.userTitle, DEFAULT_USER_TITLE),
-    studyStreak: pickNumber(data.studyStreak),
-    lastStudyDate: pickString(data.lastStudyDate, null),
-    quizScores: pickObject(data.quizScores),
-    firstActivityTimestamp: pickTimestamp(data.firstActivityTimestamp),
+    progress: pickObject(src.progress),
+    earnedBadges: pickObject(src.earnedBadges),
+    totalExperience: pickNumber(src.totalExperience),
+    userTitle: pickString(src.userTitle, DEFAULT_USER_TITLE),
+    studyStreak: pickNumber(src.studyStreak),
+    lastStudyDate: pickString(src.lastStudyDate, null),
+    quizScores: pickObject(src.quizScores),
+    firstActivityTimestamp: pickTimestamp(src.firstActivityTimestamp),
   };
 }
 

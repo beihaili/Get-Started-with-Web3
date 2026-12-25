@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { GLOSSARY_DATA, getGlossaryCategoryLabel } from '../src/config/glossaryData.js';
 import {
@@ -374,6 +374,7 @@ function getSearchIndexCache(index) {
 
   for (let i = 0; i < lessonsArr.length; i += 1) {
     const lesson = lessonsArr[i];
+    if (!lesson || typeof lesson !== 'object') continue;
     const lang = lesson.lang;
     let langBucket = lessonsByLang.get(lang);
     if (!langBucket) {
@@ -381,14 +382,15 @@ function getSearchIndexCache(index) {
       lessonsByLang.set(lang, langBucket);
     }
 
-    const headings = Array.isArray(lesson.headings) ? lesson.headings : [];
+    const rawHeadings = Array.isArray(lesson.headings) ? lesson.headings : [];
+    const headings = rawHeadings.filter((h) => h && typeof h === 'object' && typeof h.text === 'string');
     const haystackParts = [
-      lesson.title,
-      lesson.titleEn || '',
-      lesson.moduleTitle,
-      lesson.moduleTitleEn || '',
-      lesson.path,
-      lesson.excerpt,
+      safeText(lesson.title),
+      safeText(lesson.titleEn),
+      safeText(lesson.moduleTitle),
+      safeText(lesson.moduleTitleEn),
+      safeText(lesson.path),
+      safeText(lesson.excerpt),
     ];
     for (let h = 0; h < headings.length; h += 1) {
       haystackParts.push(headings[h].text);
@@ -412,20 +414,21 @@ function getSearchIndexCache(index) {
     }
   }
 
-  const glossaryIndexed = new Array(glossaryArr.length);
+  const glossaryIndexed = [];
   for (let i = 0; i < glossaryArr.length; i += 1) {
     const entry = glossaryArr[i];
+    if (!entry || typeof entry !== 'object') continue;
     const termNorm = normalizeSearchText(entry.term);
     const bodyNorm = normalizeSearchText(
       [
-        entry.definition,
-        entry.definitionEn || '',
-        entry.category,
-        entry.categoryEn || '',
+        safeText(entry.definition),
+        safeText(entry.definitionEn),
+        safeText(entry.category),
+        safeText(entry.categoryEn),
       ].join('\n')
     );
     const combinedNorm = termNorm && bodyNorm ? `${termNorm} ${bodyNorm}` : termNorm || bodyNorm;
-    glossaryIndexed[i] = { entry, termNorm, bodyNorm, combinedNorm };
+    glossaryIndexed.push({ entry, termNorm, bodyNorm, combinedNorm });
   }
 
   const built = {
@@ -443,10 +446,11 @@ function getSearchIndexCache(index) {
 }
 
 export function searchContent(index, options = {}) {
-  const query = String(options.query || '').trim();
-  const lang = options.lang || 'zh';
-  const limit = clampNumber(options.limit, 5, 1, 20);
-  const includeGlossary = options.includeGlossary !== false;
+  const opts = options && typeof options === 'object' ? options : {};
+  const query = safeText(opts.query).trim();
+  const lang = typeof opts.lang === 'string' && opts.lang ? opts.lang : 'zh';
+  const limit = clampNumber(opts.limit, 5, 1, 20);
+  const includeGlossary = opts.includeGlossary !== false;
 
   if (!query) {
     return { query, lang, results: [] };
@@ -519,17 +523,18 @@ export function searchContent(index, options = {}) {
 }
 
 export async function readLesson(index, options = {}) {
-  const lang = options.lang || 'zh';
-  const lesson = findIndexedLesson(index, { ...options, lang });
+  const opts = options && typeof options === 'object' ? options : {};
+  const lang = typeof opts.lang === 'string' && opts.lang ? opts.lang : 'zh';
+  const lesson = findIndexedLesson(index, { ...opts, lang });
 
   if (!lesson) {
     throw new Error(
-      `Lesson not found for lang=${lang}, moduleId=${options.moduleId || ''}, lessonId=${options.lessonId || ''}, path=${options.path || ''}`
+      `Lesson not found for lang=${lang}, moduleId=${safeText(opts.moduleId)}, lessonId=${safeText(opts.lessonId)}, path=${safeText(opts.path)}`
     );
   }
 
-  const rootDir = path.resolve(index.projectRoot || DEFAULT_PROJECT_ROOT);
-  const rawSourcePath = String(lesson.sourcePath || '');
+  const rootDir = path.resolve(index?.projectRoot || DEFAULT_PROJECT_ROOT);
+  const rawSourcePath = safeText(lesson.sourcePath);
   if (!rawSourcePath || rawSourcePath.includes('\0')) {
     throw new Error('Invalid lesson source path');
   }
@@ -537,7 +542,12 @@ export async function readLesson(index, options = {}) {
   if (absolutePath !== rootDir && !absolutePath.startsWith(`${rootDir}${path.sep}`)) {
     throw new Error('Lesson source path escapes project root');
   }
-  const content = await readFile(absolutePath, 'utf8');
+  const realRoot = await realpath(rootDir);
+  const realTarget = await realpath(absolutePath);
+  if (realTarget !== realRoot && !realTarget.startsWith(`${realRoot}${path.sep}`)) {
+    throw new Error('Lesson source path symlink escapes project root');
+  }
+  const content = await readFile(realTarget, 'utf8');
 
   return {
     ...lesson,
@@ -546,8 +556,9 @@ export async function readLesson(index, options = {}) {
 }
 
 export function lookupGlossary(index, options = {}) {
-  const query = String(options.query || '').trim();
-  const limit = clampNumber(options.limit, 5, 1, 20);
+  const opts = options && typeof options === 'object' ? options : {};
+  const query = safeText(opts.query).trim();
+  const limit = clampNumber(opts.limit, 5, 1, 20);
   const cache = getSearchIndexCache(index);
   const glossaryIndexed = cache ? cache.glossaryIndexed : [];
   const normalizedQuery = query ? normalizeSearchText(query) : '';
@@ -572,7 +583,9 @@ export function lookupGlossary(index, options = {}) {
     }
   }
 
-  matched.sort((a, b) => b.score - a.score || a.entry.term.localeCompare(b.entry.term));
+  matched.sort(
+    (a, b) => b.score - a.score || safeText(a.entry.term).localeCompare(safeText(b.entry.term))
+  );
   const topCount = matched.length < limit ? matched.length : limit;
   const results = new Array(topCount);
   for (let i = 0; i < topCount; i += 1) {
@@ -583,8 +596,9 @@ export function lookupGlossary(index, options = {}) {
 }
 
 export function getLearningPath(index, options = {}) {
-  const role = Object.hasOwn(ROLE_PATHS, options.role) ? options.role : 'beginner';
-  const lang = options.lang || 'zh';
+  const opts = options && typeof options === 'object' ? options : {};
+  const role = Object.hasOwn(ROLE_PATHS, opts.role) ? opts.role : 'beginner';
+  const lang = typeof opts.lang === 'string' && opts.lang ? opts.lang : 'zh';
   const lessons = ROLE_PATHS[role]
     .map((selector) => {
       const [moduleId, lessonId] = selector.split(':');
@@ -612,10 +626,11 @@ export function getLearningPath(index, options = {}) {
 }
 
 export async function composeContext(index, options = {}) {
-  const topic = String(options.topic || '').trim();
-  const lang = options.lang || 'zh';
-  const limit = clampNumber(options.limit, 4, 1, 8);
-  const maxChars = clampNumber(options.maxChars, 4000, 500, 12000);
+  const opts = options && typeof options === 'object' ? options : {};
+  const topic = safeText(opts.topic).trim();
+  const lang = typeof opts.lang === 'string' && opts.lang ? opts.lang : 'zh';
+  const limit = clampNumber(opts.limit, 4, 1, 8);
+  const maxChars = clampNumber(opts.maxChars, 4000, 500, 12000);
   const search = searchContent(index, { query: topic, lang, limit, includeGlossary: true });
 
   const citations = [];
@@ -632,8 +647,8 @@ export async function composeContext(index, options = {}) {
     const title =
       result.type === 'lesson' ? `${moduleDisplayTitle} / ${lessonDisplayTitle}` : result.term;
     const body = result.type === 'lesson' ? result.excerpt : glossaryDisplayBody;
-    const citation = result.citation;
-    const block = `## ${title}\n${body}\nCitation: ${citation.file}`;
+    const citation = result.citation && typeof result.citation === 'object' ? result.citation : { file: '' };
+    const block = `## ${safeText(title)}\n${safeText(body)}\nCitation: ${safeText(citation.file)}`;
 
     if (usedChars + block.length > maxChars && sections.length > 0) {
       break;
@@ -654,7 +669,7 @@ export async function composeContext(index, options = {}) {
 }
 
 export function listMonetizableTools(index) {
-  return index.tools.filter((tool) => tool.x402?.enabled);
+  return Array.isArray(index?.tools) ? index.tools.filter((tool) => tool?.x402?.enabled) : [];
 }
 
 export function createManifest(index) {
@@ -799,7 +814,7 @@ function extractMarkdownSignals(markdown) {
   return {
     excerpt: plain.slice(0, 420),
     headings,
-    codeBlockCount: fenceCount / 2,
+    codeBlockCount: Math.floor(fenceCount / 2),
   };
 }
 
@@ -842,8 +857,16 @@ function scoreNormalizedText(normalizedQuery, queryTerms, normalizedText) {
   return matchedCount * 20 + matchedChars;
 }
 
+function safeText(value) {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
+  }
+  return '';
+}
+
 function normalizeSearchText(value) {
-  return String(value || '')
+  return safeText(value)
     .toLowerCase()
     .replace(SEARCH_NON_ALNUM_RE, ' ')
     .replace(MD_WS_RE, ' ')
@@ -855,6 +878,9 @@ function normalizePath(value) {
 }
 
 function clampNumber(value, fallback, min, max) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) {
+    return fallback;
+  }
   const number = Number(value);
   if (!Number.isFinite(number)) return fallback;
   return Math.min(max, Math.max(min, Math.floor(number)));
