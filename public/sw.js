@@ -21,6 +21,10 @@ function shouldHandleFetch(request, scopeOrigin, scopeUrl) {
     return false;
   }
 
+  if (url.username || url.password) {
+    return false;
+  }
+
   if (typeof scopeUrl === 'string' && scopeUrl) {
     const normalizedScope = scopeUrl.endsWith('/') ? scopeUrl : `${scopeUrl}/`;
     return url.href.startsWith(normalizedScope);
@@ -44,6 +48,11 @@ function isCacheableResponse(response, request) {
 
   const varyHeader = response.headers?.get?.('vary') || '';
   if (/\*/.test(varyHeader)) {
+    return false;
+  }
+
+  const cacheControl = response.headers?.get?.('cache-control') || '';
+  if (/\bno-store\b/i.test(cacheControl)) {
     return false;
   }
 

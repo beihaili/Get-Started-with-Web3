@@ -386,6 +386,35 @@ describe('MarkdownRenderer XSS sanitization whitelist', () => {
     );
   });
 
+  it('blocks Unicode format-char ./scheme bypasses on both img src and a href', () => {
+    const payload = [
+      '<img src="./&#x200b;javascript:alert(1)" alt="ZWSP Img" />',
+      '<img src="./&#xfeff;data:image/svg+xml,<svg onload=alert(2)>" alt="BOM Img" />',
+      '<a href="./&#x01;javascript:alert(3)">C0 Link</a>',
+      '<a href="./&#x200b;javascript:alert(4)">ZWSP Link</a>',
+      '<a href="./&#xfeff;data:text/html,<script>alert(5)</script>">BOM Data Link</a>',
+      '<a href="https://bhbtc.xyz">Good Link</a>',
+      '<a href="#section-1">Good Anchor</a>',
+    ].join('\n\n');
+
+    const { container } = render(<MarkdownRenderer content={payload} />);
+
+    expect(screen.getByRole('img', { name: 'ZWSP Img' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'BOM Img' })).not.toHaveAttribute('src');
+    expect(screen.getByText('C0 Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('ZWSP Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('BOM Data Link').closest('a')).not.toHaveAttribute('href');
+
+    expect(screen.getByRole('link', { name: /Good Link/ })).toHaveAttribute(
+      'href',
+      'https://bhbtc.xyz'
+    );
+    expect(screen.getByRole('link', { name: 'Good Anchor' })).toHaveAttribute('href', '#section-1');
+
+    expect(container.innerHTML).not.toMatch(/javascript:/i);
+    expect(container.innerHTML).not.toMatch(/data:/i);
+  });
+
   it('preserves GFM and HTML table column alignment via style textAlign without dead align attributes', () => {
     const markdown = [
       '| Default | Left | Center | Right |',

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ProtocolDecoderLabPage from '../ProtocolDecoderLabPage';
 import LanguageProvider from '../../i18n/LanguageProvider';
@@ -73,5 +73,24 @@ describe('ProtocolDecoderLabPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'EVM Zero / Burn Address' }));
     expect(screen.getByText(/permanently unrecoverable/i)).toBeInTheDocument();
+  });
+
+  it('renders multiple same-code warnings without React duplicate key errors', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      renderLab();
+      const input = screen.getByLabelText(/EVM Transaction Calldata \(Hex\)/i);
+      const doubleBurn =
+        '0x23b872dd' +
+        '0000000000000000000000000000000000000000000000000000000000000000' +
+        '000000000000000000000000000000000000000000000000000000000000dead' +
+        '0000000000000000000000000000000000000000000000000000000000000001';
+
+      fireEvent.change(input, { target: { value: doubleBurn } });
+      expect(screen.getAllByText(/BURN_OR_ZERO_ADDRESS/)).toHaveLength(2);
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 });

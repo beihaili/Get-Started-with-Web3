@@ -70,9 +70,40 @@ describe('protocolDecoder', () => {
       expect(result.rawWords).toHaveLength(1);
     });
 
-    it('rejects malformed hex strings', () => {
+    it('rejects malformed or oversized hex strings', () => {
       expect(decodeEvmCalldata('0x123').ok).toBe(false);
       expect(decodeEvmCalldata('not-hex').ok).toBe(false);
+      expect(decodeEvmCalldata(`0x${'aa'.repeat(300000)}`).ok).toBe(false);
+    });
+
+    it('flags dirty upper padding bits on address, uint8, and bool ABI words', () => {
+      const dirtyAddr =
+        '0xa9059cbb' +
+        'ffffffffffffffffffffffffd8da6bf26964af9d7eed9e03e53415d37aa96045' +
+        '0000000000000000000000000000000000000000000000000000000000000001';
+      const addrRes = decodeEvmCalldata(dirtyAddr);
+      expect(addrRes.riskLevel).toBe('medium');
+      expect(addrRes.warnings.some((w) => w.code === 'NON_CANONICAL_ABI_WORD')).toBe(true);
+
+      const dirtyBool =
+        '0xa22cb465' +
+        '0000000000000000000000001e0049783f008a0085193e00003d00cd54003c71' +
+        '0000000000000000000000000000000000000000000000000000000000000002';
+      const boolRes = decodeEvmCalldata(dirtyBool);
+      expect(boolRes.warnings.some((w) => w.code === 'NON_CANONICAL_ABI_WORD')).toBe(true);
+
+      const dirtyUint8Permit =
+        '0xd505accf' +
+        '0000000000000000000000001111111111111111111111111111111111111111' +
+        '0000000000000000000000002222222222222222222222222222222222222222' +
+        '0000000000000000000000000000000000000000000000000000000000000064' +
+        '0000000000000000000000000000000000000000000000000000000069000000' +
+        'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff1b' +
+        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' +
+        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+      const permitRes = decodeEvmCalldata(dirtyUint8Permit);
+      expect(permitRes.riskLevel).toBe('medium');
+      expect(permitRes.warnings.some((w) => w.code === 'NON_CANONICAL_ABI_WORD')).toBe(true);
     });
   });
 
@@ -94,13 +125,31 @@ describe('protocolDecoder', () => {
       expect(decodeBitcoinScript(p2tr).scriptType).toBe('P2TR');
     });
 
-    it('decodes OP_RETURN ASCII payload', () => {
+    it('decodes OP_RETURN ASCII and UTF-8 payloads cleanly', () => {
       // OP_RETURN + push 13 bytes "Hello Bitcoin"
       const opReturn = '6a0d48656c6c6f20426974636f696e';
       const result = decodeBitcoinScript(opReturn);
       expect(result.ok).toBe(true);
       expect(result.scriptType).toBe('OP_RETURN');
       expect(result.extractedAscii).toContain('Hello Bitcoin');
+
+      const utf8Bytes = Buffer.from('比特币永不眠', 'utf8');
+      const utf8Script = `6a${utf8Bytes.length.toString(16).padStart(2, '0')}${utf8Bytes.toString('hex')}`;
+      const utf8Res = decodeBitcoinScript(utf8Script);
+      expect(utf8Res.scriptType).toBe('OP_RETURN');
+      expect(utf8Res.extractedAscii).toContain('比特币永不眠');
+    });
+
+    it('does not misclassify OP_1NEGATE scripts as P2MS and handles truncated pushes', () => {
+      const fakeMultisig = `4f21${'02'.repeat(33)}21${'03'.repeat(33)}52ae`;
+      expect(decodeBitcoinScript(fakeMultisig).scriptType).toBe('NON_STANDARD_OR_CUSTOM');
+
+      const validMultisig = `5121${'02'.repeat(33)}21${'03'.repeat(33)}52ae`;
+      expect(decodeBitcoinScript(validMultisig).scriptType).toBe('P2MS');
+
+      const truncated = decodeBitcoinScript('4effffffff616263');
+      expect(truncated.ok).toBe(true);
+      expect(truncated.truncated).toBe(true);
     });
 
     it('extracts Genesis Block coinbase message from real mainnet hex', () => {
@@ -131,16 +180,39 @@ describe('protocolDecoder', () => {
       expect(taproot.checksumVerified).toBe(true);
     });
 
-    it('rejects corrupted Bech32 checksum', () => {
+    it('rejects corrupted Bech32 checksum, witness version > 16, and spoofed HRPs', () => {
       const bad = inspectWeb3Address('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5');
       expect(bad.valid).toBe(false);
       expect(bad.warnings[0]).toMatch(/checksum/i);
+
+      // Witness v17 (BIP-173/350 only allows 0..16)
+      const v17 = inspectWeb3Address('bc13qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq0hg8yd');
+      expect(v17.valid).toBe(false);
+      expect(v17.warnings[0]).toMatch(/witness version/i);
+
+      // Spoofed HRP 'bc1foo' with valid internal bech32m checksum
+      const spoofHrp = inspectWeb3Address(
+        'bc1foo1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgxqecr'
+      );
+      expect(spoofHrp.valid).toBe(false);
+      expect(spoofHrp.warnings[0]).toMatch(/HRP/i);
     });
 
-    it('inspects Bitcoin Legacy Base58 address', () => {
+    it('verifies Bitcoin Base58Check double-SHA256 checksums and rejects typos', () => {
       const genesisAddr = inspectWeb3Address('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa');
       expect(genesisAddr.valid).toBe(true);
       expect(genesisAddr.addressType).toContain('P2PKH');
+      expect(genesisAddr.checksumVerified).toBe(true);
+
+      const p2shAddr = inspectWeb3Address('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy');
+      expect(p2shAddr.valid).toBe(true);
+      expect(p2shAddr.addressType).toContain('P2SH');
+      expect(p2shAddr.checksumVerified).toBe(true);
+
+      const typoAddr = inspectWeb3Address('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb');
+      expect(typoAddr.valid).toBe(false);
+      expect(typoAddr.checksumVerified).toBe(false);
+      expect(typoAddr.warnings[0]).toMatch(/Base58Check/i);
     });
 
     it('inspects EVM mixed-case, zero, and invalid addresses', () => {

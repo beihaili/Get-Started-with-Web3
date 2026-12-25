@@ -56,36 +56,60 @@ const extractNodeText = (node) => {
 
 const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 const TABLE_TEXT_ALIGNS = new Set(['left', 'center', 'right']);
-const CONTROL_CHAR_PATTERN = /\p{Cc}+/gu;
+const INVISIBLE_CHAR_PATTERN = /[\p{Cc}\p{Cf}]+/gu;
 const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 const HTTP_URL_PATTERN = /^https?:\/\//i;
+const SAFE_LINK_SCHEME_PATTERN = /^(?:https?:\/\/|mailto:)/i;
 const ALLOWED_IMAGE_PROTOCOLS = new Set(['http:', 'https:']);
+const ALLOWED_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 
-const hasAllowedImageProtocol = (url) => {
-  if (URL_SCHEME_PATTERN.test(url) && !HTTP_URL_PATTERN.test(url)) {
+const isSafeUrlWithProtocols = (url, allowedProtocols, allowMailto = false) => {
+  const hasMailto = allowMailto && /^mailto:/i.test(url);
+  if (URL_SCHEME_PATTERN.test(url) && !HTTP_URL_PATTERN.test(url) && !hasMailto) {
     return false;
   }
   try {
     const parsed = new URL(url, 'https://example.invalid/');
-    return ALLOWED_IMAGE_PROTOCOLS.has(parsed.protocol);
+    return allowedProtocols.has(parsed.protocol);
   } catch {
     return false;
   }
 };
 
+const stripRelativeDotPrefix = (cleanedUrl) => cleanedUrl.replace(/^(?:\.\/\s*)+/, '').trim();
+
 const resolveImageSrc = (src, basePath = '') => {
   if (typeof src !== 'string') return undefined;
-  const cleanedSrc = src.replace(CONTROL_CHAR_PATTERN, '').trim();
+  const cleanedSrc = src.replace(INVISIBLE_CHAR_PATTERN, '').trim();
   if (!cleanedSrc) return undefined;
   if (HTTP_URL_PATTERN.test(cleanedSrc)) {
-    return hasAllowedImageProtocol(cleanedSrc) ? cleanedSrc : undefined;
+    return isSafeUrlWithProtocols(cleanedSrc, ALLOWED_IMAGE_PROTOCOLS) ? cleanedSrc : undefined;
   }
-  const relativePath = cleanedSrc.replace(/^(?:\.\/\s*)+/, '').trim();
-  if (!relativePath || !hasAllowedImageProtocol(relativePath)) {
+  const relativePath = stripRelativeDotPrefix(cleanedSrc);
+  if (!relativePath || !isSafeUrlWithProtocols(relativePath, ALLOWED_IMAGE_PROTOCOLS)) {
     return undefined;
   }
   const resolved = `${basePath}${relativePath}`;
-  return hasAllowedImageProtocol(resolved) ? resolved : undefined;
+  return isSafeUrlWithProtocols(resolved, ALLOWED_IMAGE_PROTOCOLS) ? resolved : undefined;
+};
+
+const resolveLinkHref = (href) => {
+  if (typeof href !== 'string') return undefined;
+  const cleanedHref = href.replace(INVISIBLE_CHAR_PATTERN, '').trim();
+  if (!cleanedHref) return undefined;
+  if (cleanedHref.startsWith('#')) {
+    return cleanedHref;
+  }
+  if (SAFE_LINK_SCHEME_PATTERN.test(cleanedHref)) {
+    return isSafeUrlWithProtocols(cleanedHref, ALLOWED_LINK_PROTOCOLS, true)
+      ? cleanedHref
+      : undefined;
+  }
+  const relativePath = stripRelativeDotPrefix(cleanedHref);
+  if (!relativePath || !isSafeUrlWithProtocols(relativePath, ALLOWED_LINK_PROTOCOLS, true)) {
+    return undefined;
+  }
+  return cleanedHref;
 };
 
 const getSafeTableTextAlign = (style) => {
@@ -267,9 +291,10 @@ const MarkdownRendererInner = ({
 
       // 链接
       a: ({ href, children }) => {
-        if (href?.startsWith('#')) {
+        const safeHref = resolveLinkHref(href);
+        if (safeHref?.startsWith('#')) {
           const handleAnchorClick = (event) => {
-            const rawId = href.slice(1);
+            const rawId = safeHref.slice(1);
             if (!rawId) return;
             let decodedId = rawId;
             try {
@@ -289,7 +314,7 @@ const MarkdownRendererInner = ({
 
           return (
             <a
-              href={href}
+              href={safeHref}
               onClick={handleAnchorClick}
               className="text-cyan-700 dark:text-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-300 underline underline-offset-4 decoration-cyan-600/40 dark:decoration-cyan-500/30 transition-colors"
             >
@@ -300,7 +325,7 @@ const MarkdownRendererInner = ({
 
         return (
           <a
-            href={href}
+            href={safeHref}
             target="_blank"
             rel="noopener noreferrer"
             className="text-cyan-700 dark:text-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-300 underline underline-offset-4 decoration-cyan-600/40 dark:decoration-cyan-500/30 transition-colors inline-flex items-center gap-1"

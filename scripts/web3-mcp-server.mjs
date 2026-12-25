@@ -45,7 +45,9 @@ function jsonResult(data, summary) {
     content: [
       {
         type: 'text',
-        text: summary ? `${summary}\n\n${JSON.stringify(data, null, 2)}` : JSON.stringify(data, null, 2),
+        text: summary
+          ? `${summary}\n\n${JSON.stringify(data, null, 2)}`
+          : JSON.stringify(data, null, 2),
       },
     ],
     structuredContent: data,
@@ -118,7 +120,10 @@ export async function createWeb3McpServer() {
     },
     async ({ lang, moduleId, lessonId, path: lessonPath }) => {
       const lesson = await readLesson(index, { lang, moduleId, lessonId, path: lessonPath });
-      return jsonResult(lesson, `Read ${lesson.lang}/${lesson.moduleId}/${lesson.lessonId}: ${lesson.title}.`);
+      return jsonResult(
+        lesson,
+        `Read ${lesson.lang}/${lesson.moduleId}/${lesson.lessonId}: ${lesson.title}.`
+      );
     }
   );
 
@@ -136,7 +141,10 @@ export async function createWeb3McpServer() {
     },
     async ({ role, lang }) => {
       const result = getLearningPath(index, { role, lang });
-      return jsonResult(result, `Learning path for ${role} (${lang}) has ${result.lessons.length} lesson(s).`);
+      return jsonResult(
+        result,
+        `Learning path for ${role} (${lang}) has ${result.lessons.length} lesson(s).`
+      );
     }
   );
 
@@ -189,7 +197,10 @@ export async function createWeb3McpServer() {
     },
     async ({ topic, lang, limit, maxChars }) => {
       const result = await composeContext(index, { topic, lang, limit, maxChars });
-      return jsonResult(result, `Composed context for ${topic} with ${result.citations.length} citation(s).`);
+      return jsonResult(
+        result,
+        `Composed context for ${topic} with ${result.citations.length} citation(s).`
+      );
     }
   );
 
@@ -197,7 +208,8 @@ export async function createWeb3McpServer() {
     'list_monetizable_tools',
     {
       title: 'List Monetizable Tools',
-      description: 'List future x402-ready paid tool metadata. This server does not enforce payment.',
+      description:
+        'List future x402-ready paid tool metadata. This server does not enforce payment.',
       annotations: toolAnnotations(),
       _meta: { x402: { enabled: false } },
     },
@@ -220,6 +232,7 @@ export async function createWeb3McpServer() {
         calldata: z
           .string()
           .min(1)
+          .max(524288)
           .describe('Hex-encoded EVM transaction calldata (with or without 0x prefix).'),
       },
       annotations: toolAnnotations(),
@@ -246,6 +259,7 @@ export async function createWeb3McpServer() {
         scriptHex: z
           .string()
           .min(1)
+          .max(524288)
           .describe('Hex-encoded Bitcoin script bytes (with or without 0x prefix).'),
       },
       annotations: toolAnnotations(),
@@ -270,6 +284,7 @@ export async function createWeb3McpServer() {
         address: z
           .string()
           .min(1)
+          .max(256)
           .describe('Bitcoin (1..., 3..., bc1q..., bc1p..., tb1...) or EVM (0x...) address.'),
       },
       annotations: toolAnnotations(),
@@ -293,7 +308,9 @@ export async function createWeb3McpServer() {
       mimeType: 'application/json',
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(manifest, null, 2) }],
+      contents: [
+        { uri: uri.href, mimeType: 'application/json', text: JSON.stringify(manifest, null, 2) },
+      ],
     })
   );
 
@@ -306,7 +323,9 @@ export async function createWeb3McpServer() {
       mimeType: 'application/json',
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(index, null, 2) }],
+      contents: [
+        { uri: uri.href, mimeType: 'application/json', text: JSON.stringify(index, null, 2) },
+      ],
     })
   );
 

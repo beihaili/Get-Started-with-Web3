@@ -107,5 +107,22 @@ describe('web3 MCP server', () => {
     expect(inspectedAddr.isError).not.toBe(true);
     expect(inspectedAddr.structuredContent.valid).toBe(true);
     expect(inspectedAddr.structuredContent.checksumVerified).toBe(true);
+
+    const badBase58 = await client.callTool({
+      name: 'inspect_web3_address',
+      arguments: {
+        address: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb',
+      },
+    });
+    expect(badBase58.isError).not.toBe(true);
+    expect(badBase58.structuredContent.valid).toBe(false);
+
+    const oversizedCalldata = await client.callTool({
+      name: 'decode_evm_calldata',
+      arguments: {
+        calldata: `0x${'aa'.repeat(270000)}`,
+      },
+    });
+    expect(oversizedCalldata.isError).toBe(true);
   }, 20000);
 });

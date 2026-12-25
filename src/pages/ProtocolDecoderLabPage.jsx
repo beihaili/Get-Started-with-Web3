@@ -314,9 +314,9 @@ export default function ProtocolDecoderLabPage() {
                     </p>
                   ) : (
                     <ul className="space-y-2">
-                      {calldataResult.warnings.map((w) => (
+                      {calldataResult.warnings.map((w, idx) => (
                         <li
-                          key={w.code}
+                          key={`${w.code}-${idx}`}
                           className={`rounded-lg border px-3.5 py-2.5 text-sm leading-relaxed ${RISK_STYLES[w.severity] || RISK_STYLES.medium}`}
                         >
                           <span className="font-mono text-xs font-bold mr-2">[{w.code}]</span>

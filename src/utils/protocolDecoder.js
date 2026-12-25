@@ -6,8 +6,13 @@
 
 const MAX_UINT256 = (1n << 256n) - 1n;
 const UNLIMITED_APPROVAL_THRESHOLD = 1n << 255n;
+const MAX_HEX_INPUT_CHARS = 524288;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const DEAD_ADDRESS = '0x000000000000000000000000000000000000dead';
+const BANNED_FORMAT_CODEPOINTS = new Set([
+  0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067,
+  0x2068, 0x2069, 0xfeff,
+]);
 
 /** Curated registry of common EVM 4-byte function selectors */
 export const EVM_SELECTOR_REGISTRY = {
@@ -107,7 +112,12 @@ export const EVM_SELECTOR_REGISTRY = {
 function cleanHex(input) {
   if (typeof input !== 'string') return null;
   const stripped = input.trim().replace(/^0x/i, '').replace(/\s+/g, '');
-  if (!stripped || stripped.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(stripped)) {
+  if (
+    !stripped ||
+    stripped.length > MAX_HEX_INPUT_CHARS ||
+    stripped.length % 2 !== 0 ||
+    !/^[0-9a-fA-F]+$/.test(stripped)
+  ) {
     return null;
   }
   return stripped.toLowerCase();
@@ -115,15 +125,35 @@ function cleanHex(input) {
 
 function decodeAbiWord(wordHex, type) {
   if (type === 'address') {
-    return `0x${wordHex.slice(24)}`;
+    return {
+      value: `0x${wordHex.slice(24)}`,
+      dirtyPadding: wordHex.slice(0, 24) !== '000000000000000000000000',
+    };
   }
   if (type === 'bool') {
-    return BigInt(`0x${wordHex}`) !== 0n;
+    const raw = BigInt(`0x${wordHex}`);
+    return {
+      value: raw !== 0n,
+      dirtyPadding: raw !== 0n && raw !== 1n,
+    };
   }
-  if (type === 'uint256' || type === 'uint8') {
-    return BigInt(`0x${wordHex}`).toString(10);
+  if (type === 'uint8') {
+    const raw = BigInt(`0x${wordHex}`);
+    return {
+      value: raw.toString(10),
+      dirtyPadding: raw > 255n,
+    };
   }
-  return `0x${wordHex}`;
+  if (type === 'uint256') {
+    return {
+      value: BigInt(`0x${wordHex}`).toString(10),
+      dirtyPadding: false,
+    };
+  }
+  return {
+    value: `0x${wordHex}`,
+    dirtyPadding: false,
+  };
 }
 
 /**
@@ -202,14 +232,17 @@ export function decodeEvmCalldata(rawCalldata) {
         missing: true,
       };
     }
-    const decodedValue = decodeAbiWord(wordHex, paramDef.type);
+    const decoded = decodeAbiWord(wordHex, paramDef.type);
     const paramOut = {
       name: paramDef.name,
       type: paramDef.type,
-      value: decodedValue,
+      value: decoded.value,
+      ...(decoded.dirtyPadding ? { dirtyPadding: true } : {}),
     };
-    if (paramDef.type === 'uint256') {
-      const bi = BigInt(decodedValue);
+    if (decoded.dirtyPadding) {
+      paramOut.label = `Non-canonical ${paramDef.type} padding`;
+    } else if (paramDef.type === 'uint256') {
+      const bi = BigInt(decoded.value);
       if (bi === MAX_UINT256) {
         paramOut.label = 'MAX_UINT256 (Unlimited)';
       } else if (bi >= UNLIMITED_APPROVAL_THRESHOLD) {
@@ -226,6 +259,19 @@ export function decodeEvmCalldata(rawCalldata) {
       message: `Expected ${entry.params.length} ABI word(s) for ${entry.signature}, got ${wordCount}.`,
     });
     riskLevel = 'medium';
+  }
+
+  for (const param of params) {
+    if (param.dirtyPadding) {
+      warnings.push({
+        code: 'NON_CANONICAL_ABI_WORD',
+        severity: 'medium',
+        message: `Parameter "${param.name}" (${param.type}) has non-zero upper padding bits in its 32-byte ABI word.`,
+      });
+      if (riskLevel === 'low') {
+        riskLevel = 'medium';
+      }
+    }
   }
 
   // Risk checks
@@ -339,23 +385,88 @@ const BITCOIN_OPCODES = {
   0xba: 'OP_CHECKSIGADD',
 };
 
+function isSafeCodePoint(cp) {
+  if (cp < 0x20 || cp === 0x7f || (cp >= 0x80 && cp <= 0x9f)) return false;
+  return !BANNED_FORMAT_CODEPOINTS.has(cp);
+}
+
 function bytesToPrintableAscii(bytes) {
   let out = '';
   let printableCount = 0;
-  for (const b of bytes) {
-    if (b >= 32 && b <= 126) {
-      out += String.fromCharCode(b);
+  let unitCount = 0;
+  let i = 0;
+
+  while (i < bytes.length) {
+    const b0 = bytes[i];
+    unitCount += 1;
+
+    if (b0 < 0x80) {
+      if (b0 >= 0x20 && b0 <= 0x7e) {
+        out += String.fromCharCode(b0);
+        printableCount += 1;
+      } else {
+        out += '·';
+      }
+      i += 1;
+      continue;
+    }
+
+    let seqLen = 0;
+    let minCp = 0;
+    let cp = 0;
+    if (b0 >= 0xc2 && b0 <= 0xdf) {
+      seqLen = 2;
+      minCp = 0x80;
+      cp = b0 & 0x1f;
+    } else if (b0 >= 0xe0 && b0 <= 0xef) {
+      seqLen = 3;
+      minCp = 0x800;
+      cp = b0 & 0x0f;
+    } else if (b0 >= 0xf0 && b0 <= 0xf4) {
+      seqLen = 4;
+      minCp = 0x10000;
+      cp = b0 & 0x07;
+    }
+
+    if (seqLen === 0 || i + seqLen > bytes.length) {
+      out += '·';
+      i += 1;
+      continue;
+    }
+
+    let valid = true;
+    for (let k = 1; k < seqLen; k += 1) {
+      const bk = bytes[i + k];
+      if ((bk & 0xc0) !== 0x80) {
+        valid = false;
+        break;
+      }
+      cp = (cp << 6) | (bk & 0x3f);
+    }
+
+    if (!valid || cp < minCp || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+      out += '·';
+      i += 1;
+      continue;
+    }
+
+    if (isSafeCodePoint(cp)) {
+      out += String.fromCodePoint(cp);
       printableCount += 1;
     } else {
       out += '·';
     }
+    i += seqLen;
   }
-  return { text: out, printableCount, ratio: bytes.length ? printableCount / bytes.length : 0 };
+
+  return { text: out, printableCount, ratio: unitCount ? printableCount / unitCount : 0 };
 }
 
 function bytesToHex(bytes) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+const MULTISIG_OP_REGEX = /^(?:OP_[1-9]|OP_1[0-6])$/;
 
 function classifyBitcoinScript(tokens) {
   if (
@@ -434,7 +545,8 @@ function classifyBitcoinScript(tokens) {
 
   if (
     tokens.length >= 4 &&
-    /^OP_[1-9]|OP_1[0-6]$/.test(tokens[0].op || '') &&
+    MULTISIG_OP_REGEX.test(tokens[0].op || '') &&
+    MULTISIG_OP_REGEX.test(tokens[tokens.length - 2].op || '') &&
     tokens[tokens.length - 1].op === 'OP_CHECKMULTISIG'
   ) {
     return {
@@ -601,6 +713,8 @@ function convertBits(data, fromBits, toBits) {
   return ret;
 }
 
+const VALID_BITCOIN_BECH32_HRPS = new Set(['bc', 'tb', 'bcrt']);
+
 function decodeBitcoinBech32(address) {
   const hasLower = /[a-z]/.test(address);
   const hasUpper = /[A-Z]/.test(address);
@@ -617,6 +731,12 @@ function decodeBitcoinBech32(address) {
   }
 
   const hrp = lower.slice(0, sepIndex);
+  if (!VALID_BITCOIN_BECH32_HRPS.has(hrp)) {
+    return {
+      valid: false,
+      reason: `Unsupported Bitcoin Bech32 HRP "${hrp}". Expected bc, tb, or bcrt.`,
+    };
+  }
   const dataPart = lower.slice(sepIndex + 1);
   const values = [];
   for (const ch of dataPart) {
@@ -635,6 +755,12 @@ function decodeBitcoinBech32(address) {
   }
 
   const witnessVersion = values[0];
+  if (witnessVersion > 16) {
+    return {
+      valid: false,
+      reason: `Invalid SegWit witness version ${witnessVersion} (must be 0–16).`,
+    };
+  }
   const program = convertBits(values.slice(1, -6), 5, 8);
   if (!program || program.length < 2 || program.length > 40) {
     return { valid: false, reason: 'Invalid SegWit witness program length or padding.' };
@@ -680,7 +806,142 @@ function decodeBitcoinBech32(address) {
   };
 }
 
+const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const BASE58_REGEX = /^[1-9A-HJ-NP-Za-km-z]+$/;
+
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+
+function rotr32(x, n) {
+  return (x >>> n) | (x << (32 - n));
+}
+
+function sha256Bytes(input) {
+  const len = input.length;
+  const bitLen = len * 8;
+  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(input);
+  padded[len] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  const h = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
+  const w = new Uint32Array(64);
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getUint32(offset + i * 4, false);
+    }
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i += 1) {
+      const S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (hh + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+
+    h[0] = (h[0] + a) >>> 0;
+    h[1] = (h[1] + b) >>> 0;
+    h[2] = (h[2] + c) >>> 0;
+    h[3] = (h[3] + d) >>> 0;
+    h[4] = (h[4] + e) >>> 0;
+    h[5] = (h[5] + f) >>> 0;
+    h[6] = (h[6] + g) >>> 0;
+    h[7] = (h[7] + hh) >>> 0;
+  }
+
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  for (let i = 0; i < 8; i += 1) {
+    outView.setUint32(i * 4, h[i], false);
+  }
+  return out;
+}
+
+function decodeBitcoinBase58Check(address) {
+  let acc = 0n;
+  for (const ch of address) {
+    const idx = BASE58_ALPHABET.indexOf(ch);
+    if (idx === -1) {
+      return { valid: false, reason: 'Address contains invalid Base58 characters.' };
+    }
+    acc = acc * 58n + BigInt(idx);
+  }
+
+  const bytesRev = [];
+  while (acc > 0n) {
+    bytesRev.push(Number(acc & 0xffn));
+    acc >>= 8n;
+  }
+
+  let leadingZeros = 0;
+  for (const ch of address) {
+    if (ch === '1') leadingZeros += 1;
+    else break;
+  }
+
+  const raw = new Uint8Array(leadingZeros + bytesRev.length);
+  for (let i = 0; i < bytesRev.length; i += 1) {
+    raw[leadingZeros + i] = bytesRev[bytesRev.length - 1 - i];
+  }
+
+  if (raw.length !== 25) {
+    return { valid: false, reason: `Base58Check payload must be 25 bytes (got ${raw.length}).` };
+  }
+
+  const payload = raw.slice(0, 21);
+  const checksum = raw.slice(21);
+  const digest = sha256Bytes(sha256Bytes(payload));
+  for (let i = 0; i < 4; i += 1) {
+    if (checksum[i] !== digest[i]) {
+      return { valid: false, reason: 'Base58Check double-SHA256 checksum verification failed.' };
+    }
+  }
+
+  const versionMap = {
+    0x00: { network: 'bitcoin-mainnet', addressType: 'P2PKH (Legacy Base58)' },
+    0x05: { network: 'bitcoin-mainnet', addressType: 'P2SH (Script / Nested SegWit)' },
+    0x6f: { network: 'bitcoin-testnet', addressType: 'P2PKH (Testnet Legacy)' },
+    0xc4: { network: 'bitcoin-testnet', addressType: 'P2SH (Testnet Script)' },
+  };
+  const info = versionMap[raw[0]];
+  if (!info) {
+    return {
+      valid: false,
+      reason: `Unsupported Bitcoin Base58Check version byte 0x${raw[0].toString(16)}.`,
+    };
+  }
+
+  return { valid: true, ...info };
+}
 
 /**
  * Inspect and classify a Bitcoin or Ethereum/EVM address offline.
@@ -785,37 +1046,40 @@ export function inspectWeb3Address(rawAddress) {
     };
   }
 
-  // 3. Bitcoin Base58 (Legacy P2PKH / P2SH)
+  // 3. Bitcoin Base58Check (Legacy P2PKH / P2SH)
   if (
     /^[13mn2]/.test(address) &&
     address.length >= 26 &&
     address.length <= 35 &&
     BASE58_REGEX.test(address)
   ) {
-    const first = address[0];
-    const map = {
-      1: { network: 'bitcoin-mainnet', addressType: 'P2PKH (Legacy Base58)' },
-      3: { network: 'bitcoin-mainnet', addressType: 'P2SH (Script / Nested SegWit)' },
-      m: { network: 'bitcoin-testnet', addressType: 'P2PKH (Testnet Legacy)' },
-      n: { network: 'bitcoin-testnet', addressType: 'P2PKH (Testnet Legacy)' },
-      2: { network: 'bitcoin-testnet', addressType: 'P2SH (Testnet Script)' },
-    };
-    const info = map[first];
-    const warnings = [
-      'Base58 format & alphabet match; full Base58Check double-SHA256 verification should still be confirmed by your wallet before sending.',
-    ];
-    if (info.network !== 'bitcoin-mainnet') {
-      warnings.push(`Non-mainnet network (${info.network}).`);
+    const decoded = decodeBitcoinBase58Check(address);
+    if (!decoded.valid) {
+      return {
+        ok: true,
+        valid: false,
+        ecosystem: 'bitcoin',
+        network: 'bitcoin',
+        addressType: 'Invalid Base58Check Address',
+        encoding: 'base58check',
+        checksumVerified: false,
+        warnings: [decoded.reason],
+      };
+    }
+
+    const warnings = [];
+    if (decoded.network !== 'bitcoin-mainnet') {
+      warnings.push(`Non-mainnet network (${decoded.network}): do not confuse with mainnet BTC.`);
     }
 
     return {
       ok: true,
       valid: true,
       ecosystem: 'bitcoin',
-      network: info.network,
-      addressType: info.addressType,
-      encoding: 'base58',
-      checksumVerified: false,
+      network: decoded.network,
+      addressType: decoded.addressType,
+      encoding: 'base58check',
+      checksumVerified: true,
       warnings,
     };
   }

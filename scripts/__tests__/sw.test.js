@@ -308,6 +308,7 @@ describe('Service Worker fetch boundary and routing strategies', () => {
       { url: 'https://www.googletagmanager.com/gtag/js?id=G-123', method: 'GET' },
       { url: 'https://bhbtc.xyz/api/feedback', method: 'POST' },
       { url: 'https://bhbtc.xyz/content/zh/lesson/README.md', method: 'HEAD' },
+      { url: 'https://user:pass@bhbtc.xyz/content/zh/lesson/README.md', method: 'GET' },
       { url: 'chrome-extension://abcdefghijklmnop/injected.js', method: 'GET' },
       { url: 'data:text/plain;base64,SGVsbG8=', method: 'GET' },
       { url: 'blob:https://bhbtc.xyz/1234-5678', method: 'GET' },
@@ -506,6 +507,20 @@ describe('Service Worker fetch boundary and routing strategies', () => {
     expect((await safeRes.responsePromise).body).toBe('# Static');
     await Promise.all(safeRes.waitUntilPromises);
     expect(harness.cacheStore.get('web3-starter-cacheable').get(varySafeUrl).body).toBe('# Static');
+
+    const noStoreUrl = 'https://bhbtc.xyz/content/zh/nostore/README.md';
+    harness.fetchMock.mockResolvedValueOnce(
+      createMockResponse('# No Store', {
+        ok: true,
+        status: 200,
+        type: 'basic',
+        headers: { 'Cache-Control': 'private, no-store' },
+      })
+    );
+    const noStoreRes = harness.dispatchFetch(noStoreUrl);
+    expect((await noStoreRes.responsePromise).body).toBe('# No Store');
+    await Promise.all(noStoreRes.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-cacheable')?.has(noStoreUrl) || false).toBe(false);
   });
 
   it('never caches 200 text/html or xhtml SPA fallback responses for /content/ while keeping valid markdown and /index.html cacheable', async () => {
