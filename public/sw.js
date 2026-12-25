@@ -37,6 +37,16 @@ function isContentRequest(request) {
   return CONTENT_PATH_PATTERN.test(new URL(request.url).pathname);
 }
 
+function hasNoStoreDirective(cacheControl) {
+  if (!cacheControl) {
+    return false;
+  }
+  const withoutQuotedValues = cacheControl.replace(/"(?:\\.|[^"\\])*"/g, '""');
+  return withoutQuotedValues
+    .split(',')
+    .some((directive) => /^no-store(?:\s*=|$)/i.test(directive.trim()));
+}
+
 function isCacheableResponse(response, request) {
   if (!response || response.status !== 200 || response.ok === false) {
     return false;
@@ -52,7 +62,7 @@ function isCacheableResponse(response, request) {
   }
 
   const cacheControl = response.headers?.get?.('cache-control') || '';
-  if (/\bno-store\b/i.test(cacheControl)) {
+  if (hasNoStoreDirective(cacheControl)) {
     return false;
   }
 

@@ -521,6 +521,49 @@ describe('Service Worker fetch boundary and routing strategies', () => {
     expect((await noStoreRes.responsePromise).body).toBe('# No Store');
     await Promise.all(noStoreRes.waitUntilPromises);
     expect(harness.cacheStore.get('web3-starter-cacheable')?.has(noStoreUrl) || false).toBe(false);
+
+    for (const [slug, headerVal] of [
+      ['nostore-upper', 'NO-STORE'],
+      ['nostore-compact', 'public,no-store,max-age=60'],
+      ['nostore-field', 'no-store="Set-Cookie"'],
+    ]) {
+      const targetUrl = `https://bhbtc.xyz/content/zh/${slug}/README.md`;
+      harness.fetchMock.mockResolvedValueOnce(
+        createMockResponse('# Secret', {
+          ok: true,
+          status: 200,
+          type: 'basic',
+          headers: { 'Cache-Control': headerVal },
+        })
+      );
+      const res = harness.dispatchFetch(targetUrl);
+      expect((await res.responsePromise).body).toBe('# Secret');
+      await Promise.all(res.waitUntilPromises);
+      expect(harness.cacheStore.get('web3-starter-cacheable')?.has(targetUrl) || false).toBe(
+        false
+      );
+    }
+
+    for (const [slug, headerVal] of [
+      ['custom-x-nostore', 'public, max-age=60, x-no-store=1'],
+      ['quoted-ext-nostore', 'public, max-age=60, ext="a, no-store, b"'],
+    ]) {
+      const targetUrl = `https://bhbtc.xyz/content/zh/${slug}/README.md`;
+      harness.fetchMock.mockResolvedValueOnce(
+        createMockResponse('# Cacheable Ext', {
+          ok: true,
+          status: 200,
+          type: 'basic',
+          headers: { 'Cache-Control': headerVal },
+        })
+      );
+      const res = harness.dispatchFetch(targetUrl);
+      expect((await res.responsePromise).body).toBe('# Cacheable Ext');
+      await Promise.all(res.waitUntilPromises);
+      expect(harness.cacheStore.get('web3-starter-cacheable').get(targetUrl).body).toBe(
+        '# Cacheable Ext'
+      );
+    }
   });
 
   it('never caches 200 text/html or xhtml SPA fallback responses for /content/ while keeping valid markdown and /index.html cacheable', async () => {

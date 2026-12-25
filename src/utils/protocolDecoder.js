@@ -9,10 +9,7 @@ const UNLIMITED_APPROVAL_THRESHOLD = 1n << 255n;
 const MAX_HEX_INPUT_CHARS = 524288;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const DEAD_ADDRESS = '0x000000000000000000000000000000000000dead';
-const BANNED_FORMAT_CODEPOINTS = new Set([
-  0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067,
-  0x2068, 0x2069, 0xfeff,
-]);
+const INVISIBLE_CODEPOINT_REGEX = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 
 /** Curated registry of common EVM 4-byte function selectors */
 export const EVM_SELECTOR_REGISTRY = {
@@ -387,7 +384,7 @@ const BITCOIN_OPCODES = {
 
 function isSafeCodePoint(cp) {
   if (cp < 0x20 || cp === 0x7f || (cp >= 0x80 && cp <= 0x9f)) return false;
-  return !BANNED_FORMAT_CODEPOINTS.has(cp);
+  return !INVISIBLE_CODEPOINT_REGEX.test(String.fromCodePoint(cp));
 }
 
 function bytesToPrintableAscii(bytes) {
@@ -549,11 +546,22 @@ function classifyBitcoinScript(tokens) {
     MULTISIG_OP_REGEX.test(tokens[tokens.length - 2].op || '') &&
     tokens[tokens.length - 1].op === 'OP_CHECKMULTISIG'
   ) {
-    return {
-      scriptType: 'P2MS',
-      summary:
-        'Bare M-of-N Multisig script requiring M valid signatures from N listed public keys.',
-    };
+    const requiredSigs = Number(tokens[0].op.slice(3));
+    const totalKeys = Number(tokens[tokens.length - 2].op.slice(3));
+    const pubkeyTokens = tokens.slice(1, tokens.length - 2);
+    const hasValidPubkeys =
+      requiredSigs >= 1 &&
+      totalKeys >= requiredSigs &&
+      pubkeyTokens.length === totalKeys &&
+      pubkeyTokens.every(
+        (token) => token.kind === 'data' && (token.byteLength === 33 || token.byteLength === 65)
+      );
+    if (hasValidPubkeys) {
+      return {
+        scriptType: 'P2MS',
+        summary: `Bare ${requiredSigs}-of-${totalKeys} Multisig script requiring ${requiredSigs} valid signature(s) from ${totalKeys} listed public keys.`,
+      };
+    }
   }
 
   return {

@@ -393,6 +393,13 @@ describe('MarkdownRenderer XSS sanitization whitelist', () => {
       '<a href="./&#x01;javascript:alert(3)">C0 Link</a>',
       '<a href="./&#x200b;javascript:alert(4)">ZWSP Link</a>',
       '<a href="./&#xfeff;data:text/html,<script>alert(5)</script>">BOM Data Link</a>',
+      '<a href="./&#x09;vbscript:msgbox(1)">VBS Link</a>',
+      '<a href="./&#x61c;javascript:alert(6)">ALM Link</a>',
+      '<a href="./&#x2060;javascript:alert(7)">WJ Link</a>',
+      '<a href="./&#xe0041;data:text/html;base64,PHNjcmlwdD4=">Tag Data Link</a>',
+      '<a href="&#106&#97&#118&#97&#115&#99&#114&#105&#112&#116&#58alert(8)">Dec Entity Link</a>',
+      '<a href="./mailto:hi@bhbtc.xyz">DotSlash Mail Link</a>',
+      '<a href="mailto:hi@bhbtc.xyz">Good Mail</a>',
       '<a href="https://bhbtc.xyz">Good Link</a>',
       '<a href="#section-1">Good Anchor</a>',
     ].join('\n\n');
@@ -404,7 +411,17 @@ describe('MarkdownRenderer XSS sanitization whitelist', () => {
     expect(screen.getByText('C0 Link').closest('a')).not.toHaveAttribute('href');
     expect(screen.getByText('ZWSP Link').closest('a')).not.toHaveAttribute('href');
     expect(screen.getByText('BOM Data Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('VBS Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('ALM Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('WJ Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('Tag Data Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('Dec Entity Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('DotSlash Mail Link').closest('a')).not.toHaveAttribute('href');
 
+    expect(screen.getByRole('link', { name: /Good Mail/ })).toHaveAttribute(
+      'href',
+      'mailto:hi@bhbtc.xyz'
+    );
     expect(screen.getByRole('link', { name: /Good Link/ })).toHaveAttribute(
       'href',
       'https://bhbtc.xyz'
@@ -412,7 +429,21 @@ describe('MarkdownRenderer XSS sanitization whitelist', () => {
     expect(screen.getByRole('link', { name: 'Good Anchor' })).toHaveAttribute('href', '#section-1');
 
     expect(container.innerHTML).not.toMatch(/javascript:/i);
+    expect(container.innerHTML).not.toMatch(/vbscript:/i);
     expect(container.innerHTML).not.toMatch(/data:/i);
+  });
+
+  it('ignores prototype keys during imageMetadata lookup', () => {
+    render(
+      <MarkdownRenderer
+        content="![proto](constructor)"
+        basePath="/content/zh/lesson/"
+        imageMetadata={{}}
+      />
+    );
+    const img = screen.getByRole('img', { name: 'proto' });
+    expect(img).not.toHaveAttribute('width');
+    expect(img).not.toHaveAttribute('height');
   });
 
   it('preserves GFM and HTML table column alignment via style textAlign without dead align attributes', () => {

@@ -106,7 +106,7 @@ const resolveLinkHref = (href) => {
       : undefined;
   }
   const relativePath = stripRelativeDotPrefix(cleanedHref);
-  if (!relativePath || !isSafeUrlWithProtocols(relativePath, ALLOWED_LINK_PROTOCOLS, true)) {
+  if (!relativePath || !isSafeUrlWithProtocols(relativePath, ALLOWED_LINK_PROTOCOLS, false)) {
     return undefined;
   }
   return cleanedHref;
@@ -349,7 +349,10 @@ const MarkdownRendererInner = ({
         ...props
       }) => {
         const metadataKey = normalizeImageMetadataKey(src, imageMetadataBase);
-        const dimensions = metadataKey ? imageMetadata[metadataKey] : null;
+        const dimensions =
+          metadataKey && Object.hasOwn(imageMetadata, metadataKey)
+            ? imageMetadata[metadataKey]
+            : null;
         const imageWidth = width || dimensions?.width;
         const imageHeight = height || dimensions?.height;
         const imageStyle = style && typeof style === 'object' ? style : {};

@@ -140,16 +140,46 @@ describe('protocolDecoder', () => {
       expect(utf8Res.extractedAscii).toContain('比特币永不眠');
     });
 
-    it('does not misclassify OP_1NEGATE scripts as P2MS and handles truncated pushes', () => {
+    it('does not misclassify OP_1NEGATE or malformed P2MS scripts and handles truncated pushes', () => {
       const fakeMultisig = `4f21${'02'.repeat(33)}21${'03'.repeat(33)}52ae`;
       expect(decodeBitcoinScript(fakeMultisig).scriptType).toBe('NON_STANDARD_OR_CUSTOM');
+
+      // Zero pubkeys, M > N, pubkey count mismatch, and non-pubkey 20-byte hashes must not be P2MS
+      expect(decodeBitcoinScript('515151ae').scriptType).toBe('NON_STANDARD_OR_CUSTOM');
+      expect(decodeBitcoinScript(`5321${'02'.repeat(33)}21${'03'.repeat(33)}52ae`).scriptType).toBe(
+        'NON_STANDARD_OR_CUSTOM'
+      );
+      expect(decodeBitcoinScript(`5121${'02'.repeat(33)}52ae`).scriptType).toBe(
+        'NON_STANDARD_OR_CUSTOM'
+      );
+      expect(decodeBitcoinScript(`5114${'aa'.repeat(20)}14${'bb'.repeat(20)}52ae`).scriptType).toBe(
+        'NON_STANDARD_OR_CUSTOM'
+      );
 
       const validMultisig = `5121${'02'.repeat(33)}21${'03'.repeat(33)}52ae`;
       expect(decodeBitcoinScript(validMultisig).scriptType).toBe('P2MS');
 
+      const validUncompressed = `5241${'04'.repeat(65)}21${'02'.repeat(33)}21${'03'.repeat(33)}53ae`;
+      expect(decodeBitcoinScript(validUncompressed).scriptType).toBe('P2MS');
+
       const truncated = decodeBitcoinScript('4effffffff616263');
       expect(truncated.ok).toBe(true);
       expect(truncated.truncated).toBe(true);
+    });
+
+    it('masks Unicode format, bidi, separator, and tag smuggling chars while preserving emoji', () => {
+      // U+00AD, U+061C, U+180E, U+2060, U+2028, U+2029, U+E0041, then 'OK' + fish emoji U+1F41F
+      const payload = 'c2add89ce1a08ee281a0e280a8e280a9f3a081814f4bf09f909f';
+      const script = `6a${(payload.length / 2).toString(16).padStart(2, '0')}${payload}`;
+      const res = decodeBitcoinScript(script);
+      expect(res.ok).toBe(true);
+      expect(res.tokens[1].ascii).toBeNull();
+      expect(res.extractedAscii).toEqual([]);
+
+      // Pure emoji + ASCII remains cleanly decodable
+      const cleanPayload = 'f09f909f4e5954696d6573';
+      const cleanScript = `6a${(cleanPayload.length / 2).toString(16).padStart(2, '0')}${cleanPayload}`;
+      expect(decodeBitcoinScript(cleanScript).extractedAscii).toContain('🐟NYTimes');
     });
 
     it('extracts Genesis Block coinbase message from real mainnet hex', () => {
@@ -196,6 +226,26 @@ describe('protocolDecoder', () => {
       );
       expect(spoofHrp.valid).toBe(false);
       expect(spoofHrp.warnings[0]).toMatch(/HRP/i);
+
+      // BIP-350 invalid: witness v2 with 7 zero padding bits (>= 5 bits)
+      expect(inspectWeb3Address('bc1zw508d6qejxtdg4y5r3zarvaryvqyzf3du').valid).toBe(false);
+      // BIP-350 invalid: witness v1 using Bech32 instead of Bech32m
+      expect(
+        inspectWeb3Address('bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vq5zuyut').valid
+      ).toBe(false);
+      // BIP-350 invalid: witness v1 with 20-byte program (Taproot requires 32 bytes)
+      expect(
+        inspectWeb3Address(
+          'bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7kt5nd6y'
+        ).valid
+      ).toBe(false);
+      // BIP-350 valid: witness v16 2-byte Bech32m and uppercase P2TR
+      expect(inspectWeb3Address('bc1sw50qgdz25j').valid).toBe(true);
+      expect(
+        inspectWeb3Address('BC1P0XLXVLHEMJA6C4DQV22UAPCTQUPFHLXM9H8Z3K2E72Q4K9HCZ7VQZK5JJ0').valid
+      ).toBe(true);
+      // Mixed case must always fail
+      expect(inspectWeb3Address('bc1Qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4').valid).toBe(false);
     });
 
     it('verifies Bitcoin Base58Check double-SHA256 checksums and rejects typos', () => {
@@ -213,6 +263,15 @@ describe('protocolDecoder', () => {
       expect(typoAddr.valid).toBe(false);
       expect(typoAddr.checksumVerified).toBe(false);
       expect(typoAddr.warnings[0]).toMatch(/Base58Check/i);
+
+      // Leading-zero burn address (21 zero bytes) and multi-leading-1 P2PKH
+      const burnAddr = inspectWeb3Address('1111111111111111111114oLvT2');
+      expect(burnAddr.valid).toBe(true);
+      expect(burnAddr.checksumVerified).toBe(true);
+
+      const multiZeroAddr = inspectWeb3Address('1111BZGNBbNxdLrWBpionkFqYpL5ydEne');
+      expect(multiZeroAddr.valid).toBe(true);
+      expect(multiZeroAddr.checksumVerified).toBe(true);
     });
 
     it('inspects EVM mixed-case, zero, and invalid addresses', () => {
