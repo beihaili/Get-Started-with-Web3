@@ -10,6 +10,19 @@ const MAX_HEX_INPUT_CHARS = 524288;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const DEAD_ADDRESS = '0x000000000000000000000000000000000000dead';
 const INVISIBLE_CODEPOINT_REGEX = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+const WS_TEST_REGEX = /\s/;
+const LOWER_HEX_REGEX = /^[0-9a-f]+$/;
+const ANY_HEX_REGEX = /^[0-9a-fA-F]+$/;
+
+const HEX_NIBBLE_LUT = new Int8Array(128).fill(-1);
+for (let i = 0; i < 10; i += 1) HEX_NIBBLE_LUT[48 + i] = i;
+for (let i = 0; i < 6; i += 1) {
+  HEX_NIBBLE_LUT[65 + i] = 10 + i;
+  HEX_NIBBLE_LUT[97 + i] = 10 + i;
+}
+
+const BYTE_TO_HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
+const ASCII_DECODER = typeof TextDecoder !== 'undefined' ? new TextDecoder('ascii') : null;
 
 /** Curated registry of common EVM 4-byte function selectors */
 export const EVM_SELECTOR_REGISTRY = {
@@ -108,26 +121,47 @@ export const EVM_SELECTOR_REGISTRY = {
 
 function cleanHex(input) {
   if (typeof input !== 'string') return null;
-  const stripped = input.trim().replace(/^0x/i, '').replace(/\s+/g, '');
-  if (
-    !stripped ||
-    stripped.length > MAX_HEX_INPUT_CHARS ||
-    stripped.length % 2 !== 0 ||
-    !/^[0-9a-fA-F]+$/.test(stripped)
-  ) {
+  let stripped;
+  if (!WS_TEST_REGEX.test(input)) {
+    stripped =
+      input.length >= 2 &&
+      input.charCodeAt(0) === 48 &&
+      (input.charCodeAt(1) === 120 || input.charCodeAt(1) === 88)
+        ? input.slice(2)
+        : input;
+  } else {
+    stripped = input.trim().replace(/^0x/i, '').replace(/\s+/g, '');
+  }
+  const len = stripped.length;
+  if (!len || len > MAX_HEX_INPUT_CHARS || (len & 1) !== 0) {
+    return null;
+  }
+  if (LOWER_HEX_REGEX.test(stripped)) {
+    return stripped;
+  }
+  if (!ANY_HEX_REGEX.test(stripped)) {
     return null;
   }
   return stripped.toLowerCase();
 }
 
+const ZERO_24 = '000000000000000000000000';
+const ZERO_62 = '00000000000000000000000000000000000000000000000000000000000000';
+const ZERO_63 = '000000000000000000000000000000000000000000000000000000000000000';
+
 function decodeAbiWord(wordHex, type) {
   if (type === 'address') {
     return {
       value: `0x${wordHex.slice(24)}`,
-      dirtyPadding: wordHex.slice(0, 24) !== '000000000000000000000000',
+      dirtyPadding: !wordHex.startsWith(ZERO_24),
     };
   }
   if (type === 'bool') {
+    if (wordHex.startsWith(ZERO_63)) {
+      const last = wordHex.charCodeAt(63);
+      if (last === 48) return { value: false, dirtyPadding: false };
+      if (last === 49) return { value: true, dirtyPadding: false };
+    }
     const raw = BigInt(`0x${wordHex}`);
     return {
       value: raw !== 0n,
@@ -135,6 +169,14 @@ function decodeAbiWord(wordHex, type) {
     };
   }
   if (type === 'uint8') {
+    if (wordHex.startsWith(ZERO_62)) {
+      const val =
+        (HEX_NIBBLE_LUT[wordHex.charCodeAt(62)] << 4) | HEX_NIBBLE_LUT[wordHex.charCodeAt(63)];
+      return {
+        value: String(val),
+        dirtyPadding: false,
+      };
+    }
     const raw = BigInt(`0x${wordHex}`);
     return {
       value: raw.toString(10),
@@ -142,8 +184,10 @@ function decodeAbiWord(wordHex, type) {
     };
   }
   if (type === 'uint256') {
+    const raw = BigInt(`0x${wordHex}`);
     return {
-      value: BigInt(`0x${wordHex}`).toString(10),
+      value: raw.toString(10),
+      bigIntVal: raw,
       dirtyPadding: false,
     };
   }
@@ -179,9 +223,9 @@ export function decodeEvmCalldata(rawCalldata) {
   const wordCount = Math.floor(payloadHex.length / 64);
   const remainderBytes = (payloadHex.length % 64) / 2;
 
-  const rawWords = [];
+  const rawWords = new Array(wordCount);
   for (let i = 0; i < wordCount; i += 1) {
-    rawWords.push(`0x${payloadHex.slice(i * 64, (i + 1) * 64)}`);
+    rawWords[i] = `0x${payloadHex.slice(i * 64, (i + 1) * 64)}`;
   }
 
   const entry = EVM_SELECTOR_REGISTRY[selector] || null;
@@ -219,9 +263,12 @@ export function decodeEvmCalldata(rawCalldata) {
     };
   }
 
+  let approvalAmountBigInt = null;
+  let hasMissingParam = false;
   const params = entry.params.map((paramDef, idx) => {
     const wordHex = payloadHex.slice(idx * 64, (idx + 1) * 64);
     if (wordHex.length < 64) {
+      hasMissingParam = true;
       return {
         name: paramDef.name,
         type: paramDef.type,
@@ -239,17 +286,24 @@ export function decodeEvmCalldata(rawCalldata) {
     if (decoded.dirtyPadding) {
       paramOut.label = `Non-canonical ${paramDef.type} padding`;
     } else if (paramDef.type === 'uint256') {
-      const bi = BigInt(decoded.value);
+      const bi = decoded.bigIntVal;
       if (bi === MAX_UINT256) {
         paramOut.label = 'MAX_UINT256 (Unlimited)';
       } else if (bi >= UNLIMITED_APPROVAL_THRESHOLD) {
         paramOut.label = 'Near-Unlimited (>= 2^255)';
       }
     }
+    if (
+      (entry.name === 'approve' || entry.name === 'permit') &&
+      (paramDef.name === 'amount' || paramDef.name === 'value') &&
+      decoded.bigIntVal !== undefined
+    ) {
+      approvalAmountBigInt = decoded.bigIntVal;
+    }
     return paramOut;
   });
 
-  if (params.some((p) => p.missing)) {
+  if (hasMissingParam) {
     warnings.push({
       code: 'TRUNCATED_ARGS',
       severity: 'medium',
@@ -273,10 +327,8 @@ export function decodeEvmCalldata(rawCalldata) {
 
   // Risk checks
   if (entry.name === 'approve' || entry.name === 'permit') {
-    const amountParam = params.find((p) => p.name === 'amount' || p.name === 'value');
-    if (amountParam && amountParam.value !== null) {
-      const val = BigInt(amountParam.value);
-      if (val >= UNLIMITED_APPROVAL_THRESHOLD) {
+    if (approvalAmountBigInt !== null) {
+      if (approvalAmountBigInt >= UNLIMITED_APPROVAL_THRESHOLD) {
         warnings.push({
           code: 'UNLIMITED_APPROVAL',
           severity: 'high',
@@ -284,7 +336,7 @@ export function decodeEvmCalldata(rawCalldata) {
             'Unlimited token allowance detected (MAX_UINT256 or >= 2^255). A compromised spender contract could drain the entire balance.',
         });
         riskLevel = 'high';
-      } else if (val === 0n) {
+      } else if (approvalAmountBigInt === 0n) {
         warnings.push({
           code: 'APPROVAL_REVOKE',
           severity: 'low',
@@ -388,26 +440,67 @@ function isSafeCodePoint(cp) {
 }
 
 function bytesToPrintableAscii(bytes) {
+  const len = bytes.length;
+  if (len === 0) {
+    return { text: '', printableCount: 0, ratio: 0 };
+  }
+
+  // Fast-path: check if entire buffer is printable ASCII (0x20..0x7E)
+  let allAscii = true;
+  for (let i = 0; i < len; i += 1) {
+    const b = bytes[i];
+    if (b < 0x20 || b > 0x7e) {
+      allAscii = false;
+      break;
+    }
+  }
+  if (allAscii) {
+    let text;
+    if (ASCII_DECODER && len >= 24) {
+      text = ASCII_DECODER.decode(bytes);
+    } else {
+      text = '';
+      for (let i = 0; i < len; i += 1) {
+        text += String.fromCharCode(bytes[i]);
+      }
+    }
+    return { text, printableCount: len, ratio: 1 };
+  }
+
   let out = '';
   let printableCount = 0;
   let unitCount = 0;
   let i = 0;
 
-  while (i < bytes.length) {
+  while (i < len) {
     const b0 = bytes[i];
-    unitCount += 1;
 
     if (b0 < 0x80) {
       if (b0 >= 0x20 && b0 <= 0x7e) {
-        out += String.fromCharCode(b0);
-        printableCount += 1;
+        const start = i;
+        i += 1;
+        while (i < len && bytes[i] >= 0x20 && bytes[i] <= 0x7e) {
+          i += 1;
+        }
+        const span = i - start;
+        unitCount += span;
+        printableCount += span;
+        if (ASCII_DECODER && span >= 24) {
+          out += ASCII_DECODER.decode(bytes.subarray(start, i));
+        } else {
+          for (let j = start; j < i; j += 1) {
+            out += String.fromCharCode(bytes[j]);
+          }
+        }
       } else {
+        unitCount += 1;
         out += '·';
+        i += 1;
       }
-      i += 1;
       continue;
     }
 
+    unitCount += 1;
     let seqLen = 0;
     let minCp = 0;
     let cp = 0;
@@ -425,7 +518,7 @@ function bytesToPrintableAscii(bytes) {
       cp = b0 & 0x07;
     }
 
-    if (seqLen === 0 || i + seqLen > bytes.length) {
+    if (seqLen === 0 || i + seqLen > len) {
       out += '·';
       i += 1;
       continue;
@@ -460,7 +553,11 @@ function bytesToPrintableAscii(bytes) {
 }
 
 function bytesToHex(bytes) {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    out += BYTE_TO_HEX[bytes[i]];
+  }
+  return out;
 }
 
 const MULTISIG_OP_REGEX = /^(?:OP_[1-9]|OP_1[0-6])$/;
@@ -603,9 +700,11 @@ export function decodeBitcoinScript(rawScriptHex) {
     };
   }
 
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < bytes.length; i += 1) {
-    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  const byteLen = hex.length >>> 1;
+  const bytes = new Uint8Array(byteLen);
+  for (let i = 0, j = 0; i < byteLen; i += 1, j += 2) {
+    bytes[i] =
+      (HEX_NIBBLE_LUT[hex.charCodeAt(j)] << 4) | HEX_NIBBLE_LUT[hex.charCodeAt(j + 1)];
   }
 
   const tokens = [];
@@ -613,24 +712,26 @@ export function decodeBitcoinScript(rawScriptHex) {
   let offset = 0;
   let truncated = false;
 
-  while (offset < bytes.length) {
+  while (offset < byteLen) {
     const opcode = bytes[offset];
     offset += 1;
 
     if (opcode >= 0x01 && opcode <= 0x4b) {
       const len = opcode;
-      const slice = bytes.slice(offset, offset + len);
-      if (slice.length < len) truncated = true;
-      offset += slice.length;
-      const dataHex = bytesToHex(slice);
+      const end = offset + len < byteLen ? offset + len : byteLen;
+      const sliceLen = end - offset;
+      if (sliceLen < len) truncated = true;
+      const slice = bytes.subarray(offset, end);
+      const dataHex = hex.slice(offset * 2, end * 2);
+      offset = end;
       const asciiInfo = bytesToPrintableAscii(slice);
-      if (slice.length >= 4 && asciiInfo.ratio >= 0.75) {
+      if (sliceLen >= 4 && asciiInfo.ratio >= 0.75) {
         extractedAscii.push(asciiInfo.text);
       }
       tokens.push({
         kind: 'data',
         op: `OP_PUSHBYTES_${len}`,
-        byteLength: slice.length,
+        byteLength: sliceLen,
         hex: dataHex,
         ascii: asciiInfo.ratio >= 0.75 ? asciiInfo.text : null,
       });
@@ -638,7 +739,7 @@ export function decodeBitcoinScript(rawScriptHex) {
       const opName =
         opcode === 0x4c ? 'OP_PUSHDATA1' : opcode === 0x4d ? 'OP_PUSHDATA2' : 'OP_PUSHDATA4';
       const sizeBytes = opcode === 0x4c ? 1 : opcode === 0x4d ? 2 : 4;
-      if (offset + sizeBytes > bytes.length) {
+      if (offset + sizeBytes > byteLen) {
         truncated = true;
         tokens.push({
           kind: 'data',
@@ -655,28 +756,30 @@ export function decodeBitcoinScript(rawScriptHex) {
         len += bytes[offset + i] * 256 ** i;
       }
       offset += sizeBytes;
-      const slice = bytes.slice(offset, offset + len);
-      if (slice.length < len) truncated = true;
-      offset += slice.length;
-      const dataHex = bytesToHex(slice);
+      const end = offset + len < byteLen ? offset + len : byteLen;
+      const sliceLen = end - offset;
+      if (sliceLen < len) truncated = true;
+      const slice = bytes.subarray(offset, end);
+      const dataHex = hex.slice(offset * 2, end * 2);
+      offset = end;
       const asciiInfo = bytesToPrintableAscii(slice);
-      if (slice.length >= 4 && asciiInfo.ratio >= 0.75) {
+      if (sliceLen >= 4 && asciiInfo.ratio >= 0.75) {
         extractedAscii.push(asciiInfo.text);
       }
       tokens.push({
         kind: 'data',
         op: opName,
-        byteLength: slice.length,
+        byteLength: sliceLen,
         hex: dataHex,
         ascii: asciiInfo.ratio >= 0.75 ? asciiInfo.text : null,
       });
     } else {
-      const name =
-        BITCOIN_OPCODES[opcode] || `OP_UNKNOWN_0x${opcode.toString(16).padStart(2, '0')}`;
+      const opcodeHex = BYTE_TO_HEX[opcode];
+      const name = BITCOIN_OPCODES[opcode] || `OP_UNKNOWN_0x${opcodeHex}`;
       tokens.push({
         kind: 'opcode',
         op: name,
-        opcodeHex: `0x${opcode.toString(16).padStart(2, '0')}`,
+        opcodeHex: `0x${opcodeHex}`,
       });
     }
   }
@@ -706,42 +809,47 @@ export function decodeBitcoinScript(rawScriptHex) {
 
 // --- BIP-173 (Bech32) & BIP-350 (Bech32m) pure checksum verifier ---
 const BECH32_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+const BECH32_LUT = new Int8Array(128).fill(-1);
+for (let i = 0; i < BECH32_CHARSET.length; i += 1) {
+  BECH32_LUT[BECH32_CHARSET.charCodeAt(i)] = i;
+}
 const BECH32_GENERATORS = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
 const BECH32_CONST = 1;
 const BECH32M_CONST = 0x2bc830a3;
 
-function bech32Polymod(values) {
+function bech32PolymodStep(chk, v) {
+  const top = chk >> 25;
+  let next = ((chk & 0x1ffffff) << 5) ^ v;
+  if (top & 1) next ^= BECH32_GENERATORS[0];
+  if (top & 2) next ^= BECH32_GENERATORS[1];
+  if (top & 4) next ^= BECH32_GENERATORS[2];
+  if (top & 8) next ^= BECH32_GENERATORS[3];
+  if (top & 16) next ^= BECH32_GENERATORS[4];
+  return next;
+}
+
+function bech32PolymodHrpValues(hrp, values) {
   let chk = 1;
-  for (const v of values) {
-    const top = chk >> 25;
-    chk = ((chk & 0x1ffffff) << 5) ^ v;
-    for (let i = 0; i < 5; i += 1) {
-      if ((top >> i) & 1) {
-        chk ^= BECH32_GENERATORS[i];
-      }
-    }
+  for (let i = 0; i < hrp.length; i += 1) {
+    chk = bech32PolymodStep(chk, hrp.charCodeAt(i) >> 5);
+  }
+  chk = bech32PolymodStep(chk, 0);
+  for (let i = 0; i < hrp.length; i += 1) {
+    chk = bech32PolymodStep(chk, hrp.charCodeAt(i) & 31);
+  }
+  for (let i = 0; i < values.length; i += 1) {
+    chk = bech32PolymodStep(chk, values[i]);
   }
   return chk;
 }
 
-function bech32HrpExpand(hrp) {
-  const ret = [];
-  for (let i = 0; i < hrp.length; i += 1) {
-    ret.push(hrp.charCodeAt(i) >> 5);
-  }
-  ret.push(0);
-  for (let i = 0; i < hrp.length; i += 1) {
-    ret.push(hrp.charCodeAt(i) & 31);
-  }
-  return ret;
-}
-
-function convertBits(data, fromBits, toBits) {
+function convertBits(data, start, end, fromBits, toBits) {
   let acc = 0;
   let bits = 0;
   const ret = [];
   const maxv = (1 << toBits) - 1;
-  for (const value of data) {
+  for (let i = start; i < end; i += 1) {
+    const value = data[i];
     if (value < 0 || value >> fromBits !== 0) return null;
     acc = (acc << fromBits) | value;
     bits += fromBits;
@@ -759,15 +867,20 @@ function convertBits(data, fromBits, toBits) {
 const VALID_BITCOIN_BECH32_HRPS = new Set(['bc', 'tb', 'bcrt']);
 
 function decodeBitcoinBech32(address) {
-  const hasLower = /[a-z]/.test(address);
-  const hasUpper = /[A-Z]/.test(address);
+  let hasLower = false;
+  let hasUpper = false;
+  for (let i = 0; i < address.length; i += 1) {
+    const c = address.charCodeAt(i);
+    if (c >= 97 && c <= 122) hasLower = true;
+    else if (c >= 65 && c <= 90) hasUpper = true;
+  }
   if (hasLower && hasUpper) {
     return {
       valid: false,
       reason: 'Bech32 addresses must not mix uppercase and lowercase characters.',
     };
   }
-  const lower = address.toLowerCase();
+  const lower = hasUpper ? address.toLowerCase() : address;
   const sepIndex = lower.lastIndexOf('1');
   if (sepIndex < 1 || sepIndex + 7 > lower.length || lower.length > 90) {
     return { valid: false, reason: 'Invalid Bech32 separator position or address length.' };
@@ -780,17 +893,21 @@ function decodeBitcoinBech32(address) {
       reason: `Unsupported Bitcoin Bech32 HRP "${hrp}". Expected bc, tb, or bcrt.`,
     };
   }
-  const dataPart = lower.slice(sepIndex + 1);
-  const values = [];
-  for (const ch of dataPart) {
-    const idx = BECH32_CHARSET.indexOf(ch);
+  const dataLen = lower.length - sepIndex - 1;
+  const values = new Uint8Array(dataLen);
+  for (let i = 0; i < dataLen; i += 1) {
+    const code = lower.charCodeAt(sepIndex + 1 + i);
+    const idx = code < 128 ? BECH32_LUT[code] : -1;
     if (idx === -1) {
-      return { valid: false, reason: `Character "${ch}" is not in the Bech32 alphabet.` };
+      return {
+        valid: false,
+        reason: `Character "${lower[sepIndex + 1 + i]}" is not in the Bech32 alphabet.`,
+      };
     }
-    values.push(idx);
+    values[i] = idx;
   }
 
-  const polymod = bech32Polymod([...bech32HrpExpand(hrp), ...values]);
+  const polymod = bech32PolymodHrpValues(hrp, values);
   const encoding =
     polymod === BECH32_CONST ? 'bech32' : polymod === BECH32M_CONST ? 'bech32m' : null;
   if (!encoding) {
@@ -804,7 +921,7 @@ function decodeBitcoinBech32(address) {
       reason: `Invalid SegWit witness version ${witnessVersion} (must be 0–16).`,
     };
   }
-  const program = convertBits(values.slice(1, -6), 5, 8);
+  const program = convertBits(values, 1, dataLen - 6, 5, 8);
   if (!program || program.length < 2 || program.length > 40) {
     return { valid: false, reason: 'Invalid SegWit witness program length or padding.' };
   }
@@ -850,6 +967,10 @@ function decodeBitcoinBech32(address) {
 }
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const BASE58_LUT = new Int8Array(128).fill(-1);
+for (let i = 0; i < BASE58_ALPHABET.length; i += 1) {
+  BASE58_LUT[BASE58_ALPHABET.charCodeAt(i)] = i;
+}
 const BASE58_REGEX = /^[1-9A-HJ-NP-Za-km-z]+$/;
 
 const SHA256_K = new Uint32Array([
@@ -863,42 +984,76 @@ const SHA256_K = new Uint32Array([
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
-function rotr32(x, n) {
-  return (x >>> n) | (x << (32 - n));
-}
+// Reusable synchronous scratch buffers for pure-JS SHA-256 (non-reentrant single-threaded)
+const SHA256_W = new Uint32Array(64);
+const SHA256_SINGLE_BLOCK = new Uint8Array(64);
+const SHA256_DIGEST_A = new Uint8Array(32);
+const SHA256_DIGEST_B = new Uint8Array(32);
 
-function sha256Bytes(input) {
-  const len = input.length;
+function sha256Into(input, len, out) {
+  let padded;
+  let paddedLen;
+  if (len <= 55) {
+    padded = SHA256_SINGLE_BLOCK;
+    padded.fill(0);
+    for (let i = 0; i < len; i += 1) padded[i] = input[i];
+    paddedLen = 64;
+  } else {
+    paddedLen = Math.ceil((len + 9) / 64) * 64;
+    padded = new Uint8Array(paddedLen);
+    padded.set(input.subarray(0, len));
+  }
+
   const bitLen = len * 8;
-  const paddedLen = Math.ceil((len + 9) / 64) * 64;
-  const padded = new Uint8Array(paddedLen);
-  padded.set(input);
   padded[len] = 0x80;
-  const view = new DataView(padded.buffer);
-  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
-  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+  const hiBits = Math.floor(bitLen / 0x100000000);
+  const loBits = bitLen >>> 0;
+  padded[paddedLen - 8] = (hiBits >>> 24) & 0xff;
+  padded[paddedLen - 7] = (hiBits >>> 16) & 0xff;
+  padded[paddedLen - 6] = (hiBits >>> 8) & 0xff;
+  padded[paddedLen - 5] = hiBits & 0xff;
+  padded[paddedLen - 4] = (loBits >>> 24) & 0xff;
+  padded[paddedLen - 3] = (loBits >>> 16) & 0xff;
+  padded[paddedLen - 2] = (loBits >>> 8) & 0xff;
+  padded[paddedLen - 1] = loBits & 0xff;
 
-  const h = new Uint32Array([
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
-  ]);
-  const w = new Uint32Array(64);
+  let h0 = 0x6a09e667;
+  let h1 = 0xbb67ae85;
+  let h2 = 0x3c6ef372;
+  let h3 = 0xa54ff53a;
+  let h4 = 0x510e527f;
+  let h5 = 0x9b05688c;
+  let h6 = 0x1f83d9ab;
+  let h7 = 0x5be0cd19;
+  const w = SHA256_W;
 
   for (let offset = 0; offset < paddedLen; offset += 64) {
     for (let i = 0; i < 16; i += 1) {
-      w[i] = view.getUint32(offset + i * 4, false);
+      const p = offset + (i << 2);
+      w[i] = ((padded[p] << 24) | (padded[p + 1] << 16) | (padded[p + 2] << 8) | padded[p + 3]) >>> 0;
     }
     for (let i = 16; i < 64; i += 1) {
-      const s0 = rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^ (w[i - 15] >>> 3);
-      const s1 = rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      const w15 = w[i - 15];
+      const w2 = w[i - 2];
+      const s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3);
+      const s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10);
       w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
     }
 
-    let [a, b, c, d, e, f, g, hh] = h;
+    let a = h0;
+    let b = h1;
+    let c = h2;
+    let d = h3;
+    let e = h4;
+    let f = h5;
+    let g = h6;
+    let hh = h7;
+
     for (let i = 0; i < 64; i += 1) {
-      const S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
       const ch = (e & f) ^ (~e & g);
       const temp1 = (hh + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
-      const S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
       const maj = (a & b) ^ (a & c) ^ (b & c);
       const temp2 = (S0 + maj) >>> 0;
       hh = g;
@@ -911,71 +1066,109 @@ function sha256Bytes(input) {
       a = (temp1 + temp2) >>> 0;
     }
 
-    h[0] = (h[0] + a) >>> 0;
-    h[1] = (h[1] + b) >>> 0;
-    h[2] = (h[2] + c) >>> 0;
-    h[3] = (h[3] + d) >>> 0;
-    h[4] = (h[4] + e) >>> 0;
-    h[5] = (h[5] + f) >>> 0;
-    h[6] = (h[6] + g) >>> 0;
-    h[7] = (h[7] + hh) >>> 0;
+    h0 = (h0 + a) >>> 0;
+    h1 = (h1 + b) >>> 0;
+    h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0;
+    h5 = (h5 + f) >>> 0;
+    h6 = (h6 + g) >>> 0;
+    h7 = (h7 + hh) >>> 0;
   }
 
-  const out = new Uint8Array(32);
-  const outView = new DataView(out.buffer);
-  for (let i = 0; i < 8; i += 1) {
-    outView.setUint32(i * 4, h[i], false);
-  }
+  out[0] = (h0 >>> 24) & 0xff;
+  out[1] = (h0 >>> 16) & 0xff;
+  out[2] = (h0 >>> 8) & 0xff;
+  out[3] = h0 & 0xff;
+  out[4] = (h1 >>> 24) & 0xff;
+  out[5] = (h1 >>> 16) & 0xff;
+  out[6] = (h1 >>> 8) & 0xff;
+  out[7] = h1 & 0xff;
+  out[8] = (h2 >>> 24) & 0xff;
+  out[9] = (h2 >>> 16) & 0xff;
+  out[10] = (h2 >>> 8) & 0xff;
+  out[11] = h2 & 0xff;
+  out[12] = (h3 >>> 24) & 0xff;
+  out[13] = (h3 >>> 16) & 0xff;
+  out[14] = (h3 >>> 8) & 0xff;
+  out[15] = h3 & 0xff;
+  out[16] = (h4 >>> 24) & 0xff;
+  out[17] = (h4 >>> 16) & 0xff;
+  out[18] = (h4 >>> 8) & 0xff;
+  out[19] = h4 & 0xff;
+  out[20] = (h5 >>> 24) & 0xff;
+  out[21] = (h5 >>> 16) & 0xff;
+  out[22] = (h5 >>> 8) & 0xff;
+  out[23] = h5 & 0xff;
+  out[24] = (h6 >>> 24) & 0xff;
+  out[25] = (h6 >>> 16) & 0xff;
+  out[26] = (h6 >>> 8) & 0xff;
+  out[27] = h6 & 0xff;
+  out[28] = (h7 >>> 24) & 0xff;
+  out[29] = (h7 >>> 16) & 0xff;
+  out[30] = (h7 >>> 8) & 0xff;
+  out[31] = h7 & 0xff;
   return out;
 }
 
+const BASE58_VERSION_MAP = {
+  0x00: { network: 'bitcoin-mainnet', addressType: 'P2PKH (Legacy Base58)' },
+  0x05: { network: 'bitcoin-mainnet', addressType: 'P2SH (Script / Nested SegWit)' },
+  0x6f: { network: 'bitcoin-testnet', addressType: 'P2PKH (Testnet Legacy)' },
+  0xc4: { network: 'bitcoin-testnet', addressType: 'P2SH (Testnet Script)' },
+};
+
+const BASE58_SCRATCH = new Uint8Array(64);
+
 function decodeBitcoinBase58Check(address) {
-  let acc = 0n;
-  for (const ch of address) {
-    const idx = BASE58_ALPHABET.indexOf(ch);
-    if (idx === -1) {
+  let leadingZeros = 0;
+  while (leadingZeros < address.length && address.charCodeAt(leadingZeros) === 49) {
+    leadingZeros += 1;
+  }
+
+  // Decode base58 directly into big-endian bytes in scratch buffer without BigInt allocations
+  let size = 0;
+  for (let i = 0; i < address.length; i += 1) {
+    const code = address.charCodeAt(i);
+    const digit = code < 128 ? BASE58_LUT[code] : -1;
+    if (digit === -1) {
       return { valid: false, reason: 'Address contains invalid Base58 characters.' };
     }
-    acc = acc * 58n + BigInt(idx);
-  }
-
-  const bytesRev = [];
-  while (acc > 0n) {
-    bytesRev.push(Number(acc & 0xffn));
-    acc >>= 8n;
-  }
-
-  let leadingZeros = 0;
-  for (const ch of address) {
-    if (ch === '1') leadingZeros += 1;
-    else break;
-  }
-
-  const raw = new Uint8Array(leadingZeros + bytesRev.length);
-  for (let i = 0; i < bytesRev.length; i += 1) {
-    raw[leadingZeros + i] = bytesRev[bytesRev.length - 1 - i];
-  }
-
-  if (raw.length !== 25) {
-    return { valid: false, reason: `Base58Check payload must be 25 bytes (got ${raw.length}).` };
-  }
-
-  const payload = raw.slice(0, 21);
-  const checksum = raw.slice(21);
-  const digest = sha256Bytes(sha256Bytes(payload));
-  for (let i = 0; i < 4; i += 1) {
-    if (checksum[i] !== digest[i]) {
-      return { valid: false, reason: 'Base58Check double-SHA256 checksum verification failed.' };
+    let carry = digit;
+    for (let j = 0; j < size; j += 1) {
+      carry += BASE58_SCRATCH[j] * 58;
+      BASE58_SCRATCH[j] = carry & 0xff;
+      carry >>>= 8;
+    }
+    while (carry > 0) {
+      BASE58_SCRATCH[size] = carry & 0xff;
+      size += 1;
+      carry >>>= 8;
     }
   }
 
-  const versionMap = {
-    0x00: { network: 'bitcoin-mainnet', addressType: 'P2PKH (Legacy Base58)' },
-    0x05: { network: 'bitcoin-mainnet', addressType: 'P2SH (Script / Nested SegWit)' },
-    0x6f: { network: 'bitcoin-testnet', addressType: 'P2PKH (Testnet Legacy)' },
-    0xc4: { network: 'bitcoin-testnet', addressType: 'P2SH (Testnet Script)' },
-  };
-  const info = versionMap[raw[0]];
+  const rawLen = leadingZeros + size;
+  if (rawLen !== 25) {
+    return { valid: false, reason: `Base58Check payload must be 25 bytes (got ${rawLen}).` };
+  }
+
+  const raw = new Uint8Array(25);
+  for (let i = 0; i < size; i += 1) {
+    raw[leadingZeros + i] = BASE58_SCRATCH[size - 1 - i];
+  }
+
+  sha256Into(raw, 21, SHA256_DIGEST_A);
+  sha256Into(SHA256_DIGEST_A, 32, SHA256_DIGEST_B);
+  if (
+    raw[21] !== SHA256_DIGEST_B[0] ||
+    raw[22] !== SHA256_DIGEST_B[1] ||
+    raw[23] !== SHA256_DIGEST_B[2] ||
+    raw[24] !== SHA256_DIGEST_B[3]
+  ) {
+    return { valid: false, reason: 'Base58Check double-SHA256 checksum verification failed.' };
+  }
+
+  const info = BASE58_VERSION_MAP[raw[0]];
   if (!info) {
     return {
       valid: false,
