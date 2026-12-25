@@ -420,7 +420,7 @@ Difficulty adjustment embodies the wisdom of engineering design: **simple rules,
 Every difficulty adjustment is a "deep breath" by the Bitcoin network, regulating the rhythm of this decentralized ecosystem.
 
 > 🔗 **Deep dive**:
-> - Difficulty adjustment code examples: [difficulty_examples.py](./difficulty_examples.py)
+> - Difficulty adjustment code examples: [difficulty_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/13_DifficultyAdjustment/difficulty_examples.py)
 
 ---
 

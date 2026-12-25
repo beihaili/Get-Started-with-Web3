@@ -493,7 +493,7 @@ Bitcoin Script is the core of Bitcoin's programmability, achieving a clever bala
 
 Mastering Bitcoin Script enables you to: understand Bitcoin transactions at the lowest level, design complex payment conditions and smart contracts, analyze and audit script security, and develop Layer 2 applications.
 
-> 🌟 **Code practice**: Complete script examples for this chapter: [script_examples.py](./script_examples.py)
+> 🌟 **Code practice**: Complete script examples for this chapter: [script_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/18_BitcoinScript/script_examples.py)
 
 ---
 

@@ -561,7 +561,7 @@ But Bitcoin goes further than gold: it is a programmable, divisible, and remotel
 
 In the Web3 world, cryptography protects not only our assets but is the technical foundation of freedom and decentralization. Every hash and every signature embodies the philosophy of "code is law."
 
-> **Complete Code Examples**: For all cryptographic operation code implementations covered in this chapter, see: [crypto_examples.py](./crypto_examples.py)
+> **Complete Code Examples**: For all cryptographic operation code implementations covered in this chapter, see: [crypto_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/01_Cryptography/crypto_examples.py)
 
 ---
 

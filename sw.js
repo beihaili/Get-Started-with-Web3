@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'web3-starter-';
-const CACHE_VERSION = 'web3-starter-ac4ef64dff';
+const CACHE_VERSION = 'web3-starter-16efbd32da';
 const APP_SHELL = ['./', './index.html', './favicon.svg', './logo-192.png'];
 const CONTENT_PATH_PATTERN = /(?:^|\/)content\//;
 const HTML_CONTENT_TYPE_PATTERN =
