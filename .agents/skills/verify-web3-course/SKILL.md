@@ -10,7 +10,7 @@ Use this skill after modifying decoders, Markdown rendering, Service Worker cach
 ## Core Gate Sequence
 
 ```bash
-export PATH="/Users/beihai/.nvm/versions/node/v22.21.1/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH="${NVM_BIN:+$NVM_BIN:}/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 npm test && npm run lint && npm run ai:verify && npm run mcp:dogfood && npx vite build
 ```
 
