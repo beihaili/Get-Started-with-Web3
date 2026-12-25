@@ -12,6 +12,7 @@ describe('walletLabUtils', () => {
     expect(normalizeChainId('0x01')).toBe('0x1');
     expect(normalizeChainId('11155111')).toBe('0xaa36a7');
     expect(normalizeChainId(1)).toBe('0x1');
+    expect(normalizeChainId('9999999999999999999999999')).toBe('0x845951614014849ffffff');
   });
 
   it('labels allowlisted chains and unknown networks', () => {

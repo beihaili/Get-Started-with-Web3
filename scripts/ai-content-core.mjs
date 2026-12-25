@@ -410,7 +410,15 @@ export async function readLesson(index, options = {}) {
     );
   }
 
-  const absolutePath = path.join(index.projectRoot || DEFAULT_PROJECT_ROOT, lesson.sourcePath);
+  const rootDir = path.resolve(index.projectRoot || DEFAULT_PROJECT_ROOT);
+  const rawSourcePath = String(lesson.sourcePath || '');
+  if (!rawSourcePath || rawSourcePath.includes('\0')) {
+    throw new Error('Invalid lesson source path');
+  }
+  const absolutePath = path.resolve(rootDir, rawSourcePath);
+  if (absolutePath !== rootDir && !absolutePath.startsWith(`${rootDir}${path.sep}`)) {
+    throw new Error('Lesson source path escapes project root');
+  }
   const content = await readFile(absolutePath, 'utf8');
 
   return {
@@ -449,7 +457,7 @@ export function lookupGlossary(index, options = {}) {
 }
 
 export function getLearningPath(index, options = {}) {
-  const role = ROLE_PATHS[options.role] ? options.role : 'beginner';
+  const role = Object.hasOwn(ROLE_PATHS, options.role) ? options.role : 'beginner';
   const lang = options.lang || 'zh';
   const lessons = ROLE_PATHS[role]
     .map((selector) => {

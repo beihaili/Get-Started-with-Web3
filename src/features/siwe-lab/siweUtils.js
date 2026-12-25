@@ -64,6 +64,7 @@ export function normalizeSiweResources(resources) {
   return source
     .map((resource) => String(resource).trim())
     .filter(Boolean)
+    .filter((resource) => !/[\r\n]/.test(resource))
     .filter((resource) => /^[a-z][a-z0-9+.-]*:/i.test(resource));
 }
 
@@ -104,8 +105,13 @@ export function buildSiweMessage({
     throw new Error('SIWE nonce must be at least 8 alphanumeric characters.');
   }
 
-  if (!cleanIssuedAt) {
+  if (!cleanIssuedAt || /[\r\n]/.test(cleanIssuedAt)) {
     throw new Error('SIWE issued-at timestamp is required.');
+  }
+
+  const cleanExpirationTime = expirationTime ? String(expirationTime).trim() : '';
+  if (cleanExpirationTime && /[\r\n]/.test(cleanExpirationTime)) {
+    throw new Error('SIWE expiration timestamp must be single-line.');
   }
 
   const lines = [
@@ -121,8 +127,8 @@ export function buildSiweMessage({
     `Issued At: ${cleanIssuedAt}`,
   ];
 
-  if (expirationTime) {
-    lines.push(`Expiration Time: ${expirationTime}`);
+  if (cleanExpirationTime) {
+    lines.push(`Expiration Time: ${cleanExpirationTime}`);
   }
 
   const normalizedResources = normalizeSiweResources(resources);
@@ -137,7 +143,7 @@ export function buildSiweMessage({
 export function parseSiweMessage(message) {
   const lines = String(message || '').split('\n');
   const firstLineMatch = lines[0]?.match(/^(.+) wants you to sign in with your Ethereum account:$/);
-  const fields = {};
+  const fields = Object.create(null);
   const resources = [];
   let collectingResources = false;
 

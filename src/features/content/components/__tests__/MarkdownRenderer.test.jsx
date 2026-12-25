@@ -445,6 +445,28 @@ describe('MarkdownRenderer XSS sanitization whitelist', () => {
     expect(container.innerHTML).not.toMatch(/data:/i);
   });
 
+  it('blocks protocol-relative //, backslash authority /\\ and \\\\, and U+2028/U+2029 URL smuggling', () => {
+    const payload = [
+      '<a href="//evil.example/phish">ProtoRel Link</a>',
+      '<a href="/\\evil.example/phish">SlashBackslash Link</a>',
+      '<a href="\\\\evil.example/phish">DoubleBackslash Link</a>',
+      '<a href="./ //evil.example/phish">DotSlash ProtoRel Link</a>',
+      '<a href="./&#x2028;javascript:alert(1)">LS JS Link</a>',
+      '<img src="//evil.example/tracker.png" alt="ProtoRel Img" />',
+      '<img src="./ //evil.example/tracker.png" alt="DotSlash ProtoRel Img" />',
+    ].join('\n\n');
+
+    render(<MarkdownRenderer content={payload} />);
+
+    expect(screen.getByText('ProtoRel Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('SlashBackslash Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('DoubleBackslash Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('DotSlash ProtoRel Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('LS JS Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByRole('img', { name: 'ProtoRel Img' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'DotSlash ProtoRel Img' })).not.toHaveAttribute('src');
+  });
+
   it('ignores prototype keys during imageMetadata lookup', () => {
     const inheritedMetadata = Object.create({
       'en/GetStartedWithBitcoin/03_BitcoinTx/img/proto.png': {

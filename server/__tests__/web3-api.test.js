@@ -148,4 +148,20 @@ describe('Web3 REST API', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
     expect(response.headers.get('access-control-allow-methods')).toBe('GET, OPTIONS');
   });
+
+  it('marks 404/405 responses non-cacheable and rejects empty or hex integer query parameters', async () => {
+    const r405 = await fetch(`${baseUrl}/api/v1/search`, { method: 'POST' });
+    expect(r405.status).toBe(405);
+    expect(r405.headers.get('cache-control')).toBe('no-store');
+
+    const r404 = await fetch(`${baseUrl}/api/v1/does-not-exist`);
+    expect(r404.status).toBe(404);
+    expect(r404.headers.get('cache-control')).toBe('no-store');
+
+    const rHex = await fetch(`${baseUrl}/api/v1/lessons?limit=0x10`);
+    expect(rHex.status).toBe(400);
+
+    const rEmpty = await fetch(`${baseUrl}/api/v1/lessons?offset=`);
+    expect(rEmpty.status).toBe(400);
+  });
 });

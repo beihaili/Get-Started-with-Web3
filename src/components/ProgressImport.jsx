@@ -11,6 +11,7 @@ import {
 } from '../utils/mergeProgress';
 
 const UNDO_WINDOW_MS = 10000;
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 function readFileText(file) {
   if (typeof file.text === 'function') {
@@ -118,7 +119,13 @@ const ProgressImport = () => {
     clearMessages();
 
     try {
+      if (typeof file.size === 'number' && file.size > MAX_IMPORT_BYTES) {
+        throw new ProgressImportError('invalid-json');
+      }
       const text = await readFileText(file);
+      if (typeof text === 'string' && text.length > MAX_IMPORT_BYTES) {
+        throw new ProgressImportError('invalid-json');
+      }
       const parsed = parseProgressImportPayload(JSON.parse(text));
       const currentProgress = normalizeProgressData(useUserStore.getState());
 

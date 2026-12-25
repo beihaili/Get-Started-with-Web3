@@ -153,4 +153,27 @@ describe('ai-content-core', () => {
     );
     expect(monetizableTools.every((tool) => tool.localMcp.exposed === false)).toBe(true);
   });
+
+  it('guards against prototype role lookup crashes and lesson sourcePath escapes', async () => {
+    const index = await buildAiIndex({ projectRoot });
+
+    const protoPath = getLearningPath(index, { role: 'constructor', lang: 'zh' });
+    expect(protoPath.role).toBe('beginner');
+    expect(protoPath.lessons.length).toBeGreaterThan(0);
+
+    const poisonedIndex = {
+      projectRoot,
+      lessons: [
+        {
+          lang: 'zh',
+          moduleId: 'module-evil',
+          lessonId: '1',
+          sourcePath: '../../etc/passwd',
+        },
+      ],
+    };
+    await expect(
+      readLesson(poisonedIndex, { lang: 'zh', moduleId: 'module-evil', lessonId: '1' })
+    ).rejects.toThrow(/escapes project root/i);
+  });
 });

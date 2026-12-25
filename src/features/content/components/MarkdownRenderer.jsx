@@ -56,14 +56,18 @@ const extractNodeText = (node) => {
 
 const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 const TABLE_TEXT_ALIGNS = new Set(['left', 'center', 'right']);
-const INVISIBLE_CHAR_PATTERN = /[\p{Cc}\p{Cf}]+/gu;
+const INVISIBLE_CHAR_PATTERN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu;
 const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const PROTOCOL_RELATIVE_OR_BACKSLASH_PATTERN = /^(?:\/\/|\/\\|\\)/;
 const HTTP_URL_PATTERN = /^https?:\/\//i;
 const SAFE_LINK_SCHEME_PATTERN = /^(?:https?:\/\/|mailto:)/i;
 const ALLOWED_IMAGE_PROTOCOLS = new Set(['http:', 'https:']);
 const ALLOWED_LINK_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 
 const isSafeUrlWithProtocols = (url, allowedProtocols, allowMailto = false) => {
+  if (PROTOCOL_RELATIVE_OR_BACKSLASH_PATTERN.test(url)) {
+    return false;
+  }
   const hasMailto = allowMailto && /^mailto:/i.test(url);
   if (URL_SCHEME_PATTERN.test(url) && !HTTP_URL_PATTERN.test(url) && !hasMailto) {
     return false;
@@ -81,12 +85,16 @@ const stripRelativeDotPrefix = (cleanedUrl) => cleanedUrl.replace(/^(?:\.\/\s*)+
 const resolveImageSrc = (src, basePath = '') => {
   if (typeof src !== 'string') return undefined;
   const cleanedSrc = src.replace(INVISIBLE_CHAR_PATTERN, '').trim();
-  if (!cleanedSrc) return undefined;
+  if (!cleanedSrc || PROTOCOL_RELATIVE_OR_BACKSLASH_PATTERN.test(cleanedSrc)) return undefined;
   if (HTTP_URL_PATTERN.test(cleanedSrc)) {
     return isSafeUrlWithProtocols(cleanedSrc, ALLOWED_IMAGE_PROTOCOLS) ? cleanedSrc : undefined;
   }
   const relativePath = stripRelativeDotPrefix(cleanedSrc);
-  if (!relativePath || !isSafeUrlWithProtocols(relativePath, ALLOWED_IMAGE_PROTOCOLS)) {
+  if (
+    !relativePath ||
+    PROTOCOL_RELATIVE_OR_BACKSLASH_PATTERN.test(relativePath) ||
+    !isSafeUrlWithProtocols(relativePath, ALLOWED_IMAGE_PROTOCOLS)
+  ) {
     return undefined;
   }
   const resolved = `${basePath}${relativePath}`;
@@ -96,7 +104,7 @@ const resolveImageSrc = (src, basePath = '') => {
 const resolveLinkHref = (href) => {
   if (typeof href !== 'string') return undefined;
   const cleanedHref = href.replace(INVISIBLE_CHAR_PATTERN, '').trim();
-  if (!cleanedHref) return undefined;
+  if (!cleanedHref || PROTOCOL_RELATIVE_OR_BACKSLASH_PATTERN.test(cleanedHref)) return undefined;
   if (cleanedHref.startsWith('#')) {
     return cleanedHref;
   }
@@ -106,7 +114,11 @@ const resolveLinkHref = (href) => {
       : undefined;
   }
   const relativePath = stripRelativeDotPrefix(cleanedHref);
-  if (!relativePath || !isSafeUrlWithProtocols(relativePath, ALLOWED_LINK_PROTOCOLS, false)) {
+  if (
+    !relativePath ||
+    PROTOCOL_RELATIVE_OR_BACKSLASH_PATTERN.test(relativePath) ||
+    !isSafeUrlWithProtocols(relativePath, ALLOWED_LINK_PROTOCOLS, false)
+  ) {
     return undefined;
   }
   return cleanedHref;

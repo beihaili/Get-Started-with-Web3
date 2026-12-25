@@ -208,6 +208,27 @@ describe('protocolDecoder', () => {
       const truncated = decodeBitcoinScript('4effffffff616263');
       expect(truncated.ok).toBe(true);
       expect(truncated.truncated).toBe(true);
+
+      // Truncated pushdata or non-minimal pushdata must never be misclassified as valid standard templates
+      const truncWpkh = decodeBitcoinScript(`0015${'aa'.repeat(20)}`);
+      expect(truncWpkh.truncated).toBe(true);
+      expect(truncWpkh.scriptType).toBe('NON_STANDARD_OR_CUSTOM');
+
+      const truncTr = decodeBitcoinScript(`5121${'aa'.repeat(32)}`);
+      expect(truncTr.truncated).toBe(true);
+      expect(truncTr.scriptType).toBe('NON_STANDARD_OR_CUSTOM');
+
+      const nonMinimalWpkh = decodeBitcoinScript(`004c14${'aa'.repeat(20)}`);
+      expect(nonMinimalWpkh.truncated).toBe(false);
+      expect(nonMinimalWpkh.scriptType).toBe('NON_STANDARD_OR_CUSTOM');
+
+      // Truncated OP_PUSHDATA header emits explicit token instead of empty silent drop
+      const truncHeader = decodeBitcoinScript('4c');
+      expect(truncHeader.truncated).toBe(true);
+      expect(truncHeader.tokens).toHaveLength(1);
+      expect(truncHeader.tokens[0].op).toBe('OP_PUSHDATA1');
+      expect(truncHeader.tokens[0].truncatedHeader).toBe(true);
+      expect(truncHeader.asm).toBe('OP_PUSHDATA1[TRUNCATED]');
     });
 
     it('masks Unicode format, bidi, separator, and tag smuggling chars while preserving emoji', () => {

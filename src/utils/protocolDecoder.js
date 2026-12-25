@@ -465,12 +465,28 @@ function bytesToHex(bytes) {
 
 const MULTISIG_OP_REGEX = /^(?:OP_[1-9]|OP_1[0-6])$/;
 
-function classifyBitcoinScript(tokens) {
+function classifyBitcoinScript(tokens, truncated = false) {
+  if (tokens.length >= 1 && tokens[0].op === 'OP_RETURN') {
+    return {
+      scriptType: 'OP_RETURN',
+      summary:
+        'Provably unspendable OP_RETURN data-carrier output (commonly used for on-chain timestamps or notes).',
+    };
+  }
+
+  if (truncated) {
+    return {
+      scriptType: 'NON_STANDARD_OR_CUSTOM',
+      summary: 'Truncated, custom, coinbase, or non-standard Bitcoin script sequence.',
+    };
+  }
+
   if (
     tokens.length === 5 &&
     tokens[0].op === 'OP_DUP' &&
     tokens[1].op === 'OP_HASH160' &&
     tokens[2].kind === 'data' &&
+    tokens[2].op === 'OP_PUSHBYTES_20' &&
     tokens[2].byteLength === 20 &&
     tokens[3].op === 'OP_EQUALVERIFY' &&
     tokens[4].op === 'OP_CHECKSIG'
@@ -486,6 +502,7 @@ function classifyBitcoinScript(tokens) {
     tokens.length === 3 &&
     tokens[0].op === 'OP_HASH160' &&
     tokens[1].kind === 'data' &&
+    tokens[1].op === 'OP_PUSHBYTES_20' &&
     tokens[1].byteLength === 20 &&
     tokens[2].op === 'OP_EQUAL'
   ) {
@@ -499,6 +516,7 @@ function classifyBitcoinScript(tokens) {
     tokens.length === 2 &&
     tokens[0].op === 'OP_0' &&
     tokens[1].kind === 'data' &&
+    tokens[1].op === 'OP_PUSHBYTES_20' &&
     tokens[1].byteLength === 20
   ) {
     return {
@@ -512,6 +530,7 @@ function classifyBitcoinScript(tokens) {
     tokens.length === 2 &&
     tokens[0].op === 'OP_0' &&
     tokens[1].kind === 'data' &&
+    tokens[1].op === 'OP_PUSHBYTES_32' &&
     tokens[1].byteLength === 32
   ) {
     return {
@@ -524,19 +543,12 @@ function classifyBitcoinScript(tokens) {
     tokens.length === 2 &&
     tokens[0].op === 'OP_1' &&
     tokens[1].kind === 'data' &&
+    tokens[1].op === 'OP_PUSHBYTES_32' &&
     tokens[1].byteLength === 32
   ) {
     return {
       scriptType: 'P2TR',
       summary: 'Taproot v1 Pay-to-Taproot (bc1p..., 32-byte x-only tweaked Schnorr public key).',
-    };
-  }
-
-  if (tokens.length >= 1 && tokens[0].op === 'OP_RETURN') {
-    return {
-      scriptType: 'OP_RETURN',
-      summary:
-        'Provably unspendable OP_RETURN data-carrier output (commonly used for on-chain timestamps or notes).',
     };
   }
 
@@ -556,8 +568,12 @@ function classifyBitcoinScript(tokens) {
       pubkeyTokens.every(
         (token) =>
           token.kind === 'data' &&
-          ((token.byteLength === 33 && /^(?:02|03)/.test(token.hex)) ||
-            (token.byteLength === 65 && /^(?:04|06|07)/.test(token.hex)))
+          ((token.op === 'OP_PUSHBYTES_33' &&
+            token.byteLength === 33 &&
+            /^(?:02|03)/.test(token.hex)) ||
+            (token.op === 'OP_PUSHBYTES_65' &&
+              token.byteLength === 65 &&
+              /^(?:04|06|07)/.test(token.hex)))
       );
     if (hasValidPubkeys) {
       return {
@@ -619,9 +635,19 @@ export function decodeBitcoinScript(rawScriptHex) {
         ascii: asciiInfo.ratio >= 0.75 ? asciiInfo.text : null,
       });
     } else if (opcode === 0x4c || opcode === 0x4d || opcode === 0x4e) {
+      const opName =
+        opcode === 0x4c ? 'OP_PUSHDATA1' : opcode === 0x4d ? 'OP_PUSHDATA2' : 'OP_PUSHDATA4';
       const sizeBytes = opcode === 0x4c ? 1 : opcode === 0x4d ? 2 : 4;
       if (offset + sizeBytes > bytes.length) {
         truncated = true;
+        tokens.push({
+          kind: 'data',
+          op: opName,
+          byteLength: 0,
+          hex: '',
+          ascii: null,
+          truncatedHeader: true,
+        });
         break;
       }
       let len = 0;
@@ -639,7 +665,7 @@ export function decodeBitcoinScript(rawScriptHex) {
       }
       tokens.push({
         kind: 'data',
-        op: opcode === 0x4c ? 'OP_PUSHDATA1' : opcode === 0x4d ? 'OP_PUSHDATA2' : 'OP_PUSHDATA4',
+        op: opName,
         byteLength: slice.length,
         hex: dataHex,
         ascii: asciiInfo.ratio >= 0.75 ? asciiInfo.text : null,
@@ -655,9 +681,15 @@ export function decodeBitcoinScript(rawScriptHex) {
     }
   }
 
-  const { scriptType, summary } = classifyBitcoinScript(tokens);
+  const { scriptType, summary } = classifyBitcoinScript(tokens, truncated);
   const asm = tokens
-    .map((token) => (token.kind === 'data' ? `<${token.hex}>` : token.op))
+    .map((token) =>
+      token.kind === 'data'
+        ? token.truncatedHeader
+          ? `${token.op}[TRUNCATED]`
+          : `<${token.hex}>`
+        : token.op
+    )
     .join(' ');
 
   return {

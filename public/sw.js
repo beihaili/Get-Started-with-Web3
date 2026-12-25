@@ -66,6 +66,14 @@ function isCacheableResponse(response, request) {
     return false;
   }
 
+  if (response.headers?.get?.('set-cookie')) {
+    return false;
+  }
+
+  if (request?.headers?.get?.('authorization')) {
+    return false;
+  }
+
   if (request && isContentRequest(request)) {
     const contentType = response.headers?.get?.('content-type') || '';
     if (HTML_CONTENT_TYPE_PATTERN.test(contentType)) {

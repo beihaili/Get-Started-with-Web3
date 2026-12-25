@@ -41,6 +41,7 @@ export async function handleWeb3ApiRequest(request, response) {
       body: {
         error: { code: 'METHOD_NOT_ALLOWED', message: 'Only GET and OPTIONS are supported' },
       },
+      cacheable: false,
     });
     return;
   }
@@ -163,7 +164,11 @@ function dispatchRoute(route, searchParams, index) {
     return { status: 200, body: { data: getLearningPath(index, { role, lang }) } };
   }
 
-  return { status: 404, body: { error: { code: 'NOT_FOUND', message: 'Endpoint not found' } } };
+  return {
+    status: 404,
+    body: { error: { code: 'NOT_FOUND', message: 'Endpoint not found' } },
+    cacheable: false,
+  };
 }
 
 function listLessons(index, searchParams) {
@@ -195,7 +200,11 @@ function listLessons(index, searchParams) {
 function findLesson(index, route) {
   const segments = route.split('/');
   if (segments.length !== 4) {
-    return { status: 404, body: { error: { code: 'NOT_FOUND', message: 'Endpoint not found' } } };
+    return {
+      status: 404,
+      body: { error: { code: 'NOT_FOUND', message: 'Endpoint not found' } },
+      cacheable: false,
+    };
   }
 
   const [, rawLang, moduleId, lessonId] = segments;
@@ -209,6 +218,7 @@ function findLesson(index, route) {
     return {
       status: 404,
       body: { error: { code: 'LESSON_NOT_FOUND', message: 'Lesson not found' } },
+      cacheable: false,
     };
   }
 
@@ -235,11 +245,15 @@ function parseInteger(value, name, { fallback, minimum, maximum }) {
   if (value === null) {
     return fallback;
   }
-  const result = z.coerce.number().int().min(minimum).max(maximum).safeParse(value);
-  if (!result.success) {
+  const trimmed = String(value).trim();
+  if (!/^\d+$/.test(trimmed)) {
     throw new ApiInputError(`${name} must be an integer between ${minimum} and ${maximum}`);
   }
-  return result.data;
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < minimum || parsed > maximum) {
+    throw new ApiInputError(`${name} must be an integer between ${minimum} and ${maximum}`);
+  }
+  return parsed;
 }
 
 function parseText(value, name, required = false) {
@@ -282,7 +296,14 @@ function createApiDescription() {
 }
 
 function loadContentIndex() {
-  contentIndexPromise ||= readFile(contentIndexPath, 'utf8').then((content) => JSON.parse(content));
+  if (!contentIndexPromise) {
+    contentIndexPromise = readFile(contentIndexPath, 'utf8')
+      .then((content) => JSON.parse(content))
+      .catch((error) => {
+        contentIndexPromise = undefined;
+        throw error;
+      });
+  }
   return contentIndexPromise;
 }
 

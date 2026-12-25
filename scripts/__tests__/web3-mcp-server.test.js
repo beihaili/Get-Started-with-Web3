@@ -124,5 +124,14 @@ describe('web3 MCP server', () => {
       },
     });
     expect(oversizedCalldata.isError).toBe(true);
+
+    const oversizedQuery = await client.callTool({
+      name: 'search_web3_content',
+      arguments: {
+        query: 'a'.repeat(121),
+        lang: 'zh',
+      },
+    });
+    expect(oversizedQuery.isError).toBe(true);
   }, 20000);
 });

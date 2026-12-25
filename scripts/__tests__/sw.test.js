@@ -158,14 +158,24 @@ function createSwHarness(
     await Promise.all(waitPromises);
   };
 
-  const dispatchFetch = (url, { method = 'GET', mode = 'cors' } = {}) => {
+  const dispatchFetch = (url, { method = 'GET', mode = 'cors', headers = {} } = {}) => {
     const handler = listeners.get('fetch');
     let responsePromise;
     let responded = false;
     const waitUntilPromises = [];
+    const normalizedReqHeaders = new Map(
+      Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value])
+    );
 
     handler?.({
-      request: { url, method, mode },
+      request: {
+        url,
+        method,
+        mode,
+        headers: {
+          get: (name) => normalizedReqHeaders.get(String(name).toLowerCase()) ?? null,
+        },
+      },
       respondWith: (promise) => {
         responded = true;
         responsePromise = Promise.resolve(promise);
@@ -847,5 +857,31 @@ describe('Service Worker fetch boundary and routing strategies', () => {
     expect(harness.cacheStore.has('web3-starter-old')).toBe(false);
     expect(harness.cacheStore.has('other-app-v1')).toBe(true);
     expect(harness.cacheStore.has('web3-starter-current')).toBe(true);
+  });
+
+  it('never caches responses carrying Set-Cookie or requests carrying Authorization headers', async () => {
+    const rawSw = await readFile(swFilePath, 'utf8');
+    const builtSw = injectSwCacheVersion(rawSw, 'web3-starter-auth-cookie');
+    const harness = createSwHarness(builtSw);
+
+    const cookieUrl = 'https://bhbtc.xyz/content/zh/session/README.md';
+    harness.fetchMock.mockResolvedValueOnce(
+      createMockResponse('# Session Content', {
+        headers: { 'Set-Cookie': 'sid=secret; HttpOnly' },
+      })
+    );
+    const cookieRes = harness.dispatchFetch(cookieUrl);
+    expect((await cookieRes.responsePromise).body).toBe('# Session Content');
+    await Promise.all(cookieRes.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-auth-cookie')?.has(cookieUrl) || false).toBe(false);
+
+    const authUrl = 'https://bhbtc.xyz/content/zh/private/README.md';
+    harness.fetchMock.mockResolvedValueOnce(createMockResponse('# Authorized Content'));
+    const authRes = harness.dispatchFetch(authUrl, {
+      headers: { Authorization: 'Bearer secret-token' },
+    });
+    expect((await authRes.responsePromise).body).toBe('# Authorized Content');
+    await Promise.all(authRes.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-auth-cookie')?.has(authUrl) || false).toBe(false);
   });
 });

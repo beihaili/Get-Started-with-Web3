@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeProgress } from '../mergeProgress';
+import { mergeProgress, parseProgressImportPayload } from '../mergeProgress';
 
 describe('mergeProgress', () => {
   it('keeps existing progress when incoming data is empty', () => {
@@ -94,5 +94,32 @@ describe('mergeProgress', () => {
       studyStreak: 8,
       lastStudyDate: 'Fri May 15 2026',
     });
+  });
+
+  it('blocks prototype mutation keys and negative numeric poisoning from untrusted JSON imports', () => {
+    const hostile = JSON.parse(
+      '{"version":1,"data":{"progress":{"__proto__":{"polluted":true},"1-1":true},"earnedBadges":{"__proto__":{"isAdmin":true,"timestamp":9999}},"quizScores":{"__proto__":{"polluted":true,"isPerfect":true,"score":1,"total":1}},"totalExperience":-500,"studyStreak":-7,"firstActivityTimestamp":-1}}'
+    );
+    const parsed = parseProgressImportPayload(hostile);
+    expect(parsed.totalExperience).toBe(0);
+    expect(parsed.studyStreak).toBe(0);
+    expect(parsed.firstActivityTimestamp).toBeNull();
+    expect(Object.hasOwn(parsed.earnedBadges, '__proto__')).toBe(false);
+
+    const merged = mergeProgress(
+      {
+        progress: { '1-0': true },
+        earnedBadges: { starter: { timestamp: 10 } },
+        totalExperience: 100,
+        studyStreak: 2,
+        quizScores: {},
+      },
+      parsed
+    );
+    expect(merged.earnedBadges.isAdmin).toBeUndefined();
+    expect(merged.quizScores.polluted).toBeUndefined();
+    expect(merged.progress.polluted).toBeUndefined();
+    expect(Object.getPrototypeOf(merged.earnedBadges)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(merged.quizScores)).toBe(Object.prototype);
   });
 });
