@@ -894,7 +894,7 @@ Sublime Text:
 ```
 Solana Devnet:
 - Endpoint: https://api.devnet.solana.com
-- Faucet: https://solfaucet.com/
+- Faucet: https://faucet.solana.com/
 - Explorer: https://explorer.solana.com/?cluster=devnet
 
 Aptos Devnet:

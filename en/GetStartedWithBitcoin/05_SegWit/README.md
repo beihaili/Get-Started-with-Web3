@@ -533,7 +533,7 @@ When you use a bc1-prefixed SegWit address, you're not just saving on fees — y
 
 In the Web3 world, SegWit represents this spirit: through clever technical innovation, we can continuously improve and optimize systems without sacrificing security or decentralization.
 
-> **Complete Code Examples**: For all SegWit operation code implementations covered in this chapter, see: [segwit_examples.py](./segwit_examples.py)
+> **Complete Code Examples**: For all SegWit operation code implementations covered in this chapter, see: [segwit_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/05_SegWit/segwit_examples.py)
 
 ---
 

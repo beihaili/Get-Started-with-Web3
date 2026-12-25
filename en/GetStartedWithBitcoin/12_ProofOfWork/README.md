@@ -304,7 +304,7 @@ Currently: ~$1 trillion × 0.5% = $5 billion/year
 
 ## Hands-on Practice: Simulating the Mining Process
 
-This lesson's companion code is at [mining_examples.py](./mining_examples.py).
+This lesson's companion code is at [mining_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/12_ProofOfWork/mining_examples.py).
 
 - **How to run**: `python3 mining_examples.py`
 - **Default behavior**: Automatically run the "Basic Concepts Demo"
@@ -368,7 +368,7 @@ Mining proves a truth: **Even in the digital world, you can create value through
 This is Satoshi Nakamoto's genius design: perfectly combining personal interest with collective security, making "selfish" behavior produce "selfless" outcomes.
 
 > 🔗 **Deep dive**:
-> - Complete mining code examples: [mining_examples.py](./mining_examples.py)
+> - Complete mining code examples: [mining_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/12_ProofOfWork/mining_examples.py)
 > - Bitcoin mining data: [blockchain.info/stats](https://blockchain.info/stats)
 > - Global hash rate monitoring: [btc.com/stats](https://btc.com/stats)
 > - PoW research paper: [Nakamoto Consensus Paper](https://bitcoin.org/bitcoin.pdf)

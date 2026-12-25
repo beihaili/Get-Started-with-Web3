@@ -395,7 +395,7 @@ def create_transaction(from_utxo, to_address, amount):
 
 ### Complete Transaction Flow
 
-For the detailed transaction creation, signing, and broadcasting process, see: [transaction_examples.py](./transaction_examples.py)
+For the detailed transaction creation, signing, and broadcasting process, see: [transaction_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/03_BitcoinTx/transaction_examples.py)
 
 ## FAQ
 
@@ -516,7 +516,7 @@ Bitcoin transactions are not just technology — they represent a new philosophy
 
 Every transaction is a practice of the "code is law" philosophy; every verification is a contribution to decentralized consensus.
 
-> **Complete Code Examples**: For all transaction operation code implementations covered in this chapter, see: [transaction_examples.py](./transaction_examples.py)
+> **Complete Code Examples**: For all transaction operation code implementations covered in this chapter, see: [transaction_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/03_BitcoinTx/transaction_examples.py)
 
 ---
 

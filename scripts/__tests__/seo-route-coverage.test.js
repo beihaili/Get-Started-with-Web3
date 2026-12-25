@@ -76,6 +76,7 @@ describe('SEO route coverage', () => {
     const template = createOgTemplate(firstLesson.title, firstModule.title);
 
     expect(template.type).toBe('div');
+    expect(template.props.style.boxSizing).toBe('border-box');
     expect(JSON.stringify(template)).toContain(firstLesson.title);
     expect(JSON.stringify(template)).toContain(firstModule.title);
   });

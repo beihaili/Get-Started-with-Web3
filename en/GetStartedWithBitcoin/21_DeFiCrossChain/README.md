@@ -262,7 +262,7 @@ Bitcoin DeFi development is just beginning: increasing institutional participati
 
 Bitcoin is no longer just "digital gold" — it's becoming a complete financial operating system where value can be stored, flow, grow, and create.
 
-> 🌟 **Full code examples**: All DeFi protocol implementations from this chapter: [defi_examples.py](./defi_examples.py)
+> 🌟 **Full code examples**: All DeFi protocol implementations from this chapter: [defi_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/21_DeFiCrossChain/defi_examples.py)
 
 ---
 

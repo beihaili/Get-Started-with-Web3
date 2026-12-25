@@ -391,7 +391,7 @@ By learning Bitcoin RPC development, you've mastered the ability to directly com
 3. **Advanced app development**: Lightning Network, atomic swaps, DeFi protocols.
 4. **Performance optimization**: Caching strategies, database design, load balancing.
 
-> 🌟 **Full code examples**: All RPC operations from this chapter are implemented in: [rpc_examples.py](./rpc_examples.py)
+> 🌟 **Full code examples**: All RPC operations from this chapter are implemented in: [rpc_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/16_BitcoinRPC/rpc_examples.py)
 
 ---
 

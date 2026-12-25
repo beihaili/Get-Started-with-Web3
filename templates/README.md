@@ -91,8 +91,8 @@
 
 参考以下示例文章，了解模板的实际应用效果：
 
-1. [创建你的第一个 Web3 身份](/01_Web3QuickStart/01_FirstWeb3Identity/README.MD)
-2. [发行你的第一个代币](/01_Web3QuickStart/05_LaunchYourFirstToken/README.MD)
-3. [为什么区块链是必须的？《主权个人》读书笔记](/Web3Thoughts/02_WhyBlockchainIsNecessary/README.MD)
+1. [创建你的第一个 Web3 身份](../zh/Web3QuickStart/01_FirstWeb3Identity/README.MD)
+2. [发行你的第一个代币](../zh/Web3QuickStart/05_LaunchYourFirstToken/README.MD)
+3. [为什么区块链是必须的？《主权个人》读书笔记](../zh/Web3Thoughts/02_WhyBlockchainIsNecessary/README.MD)
 
 希望此模板和指南对您创作高质量 Web3 教程内容有所帮助！

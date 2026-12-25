@@ -107,9 +107,8 @@ Formatting Extensions:
 **Testnets**:
 ```
 Ethereum Testnets:
-- Goerli Testnet - Stable PoS testnet
-- Sepolia - New test network
-- Mumbai (Polygon) - Layer 2 testing
+- Sepolia - Standard application testnet
+- Amoy (Polygon) - Official Polygon testnet (replaces deprecated Mumbai)
 
 Other Chain Testnets:
 - Solana Devnet - High-performance testing
@@ -118,9 +117,9 @@ Other Chain Testnets:
 ```
 
 **Faucet Services**:
-- [Goerli Faucet](https://goerlifaucet.com/)
-- [Mumbai Faucet](https://faucet.polygon.technology/)
-- [Solana Devnet Faucet](https://solfaucet.com/)
+- [Ethereum Sepolia PoW Faucet](https://sepolia-faucet.pk910.de/)
+- [Polygon Amoy Faucet](https://faucet.polygon.technology/)
+- [Solana Devnet Faucet](https://faucet.solana.com/)
 - [Multi-Chain Faucet Aggregator](https://faucetlink.to/)
 
 **Deployment and Management**:
