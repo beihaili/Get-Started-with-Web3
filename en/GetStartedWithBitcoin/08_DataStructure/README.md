@@ -551,8 +551,8 @@ This chapter provides complete, runnable code examples:
 
 | File | Description | Usage |
 |------|-------------|-------|
-| [`data_structure_examples.py`](./data_structure_examples.py) | Complete data structure implementations | `python data_structure_examples.py` |
-| [`test_examples.py`](./test_examples.py) | Functional tests and verification | `python test_examples.py` |
+| [`data_structure_examples.py`](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/08_DataStructure/data_structure_examples.py) | Complete data structure implementations | `python data_structure_examples.py` |
+| [`test_examples.py`](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/08_DataStructure/test_examples.py) | Functional tests and verification | `python test_examples.py` |
 
 **Learning Checkpoints**:
 - Can you run the code and understand the output?

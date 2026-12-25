@@ -8,7 +8,7 @@
 
 **中文世界最系统的比特币与 Web3 开源学习平台。** 11 个模块、62 讲体系化教程，覆盖从 Web3 入门、以太坊智能账户、比特币底层原理到 DeFi、L2、DAO 和 Builder 实战的完整知识体系。
 
-**在线学习平台（推荐）：** https://beihaili.github.io/Get-Started-with-Web3/
+**在线学习平台（推荐）：** https://bhbtc.xyz/
 
 ---
 
@@ -178,7 +178,7 @@ Web3 的世界需要你的声音和智慧。无论你是区块链专家还是刚
 - **Twitter**: [@bhbtc1337](https://twitter.com/bhbtc1337)
 - **微信交流群**: [填表加入](https://forms.gle/QMBwL6LwZyQew1tX8)
 - **GitHub Issues**: [提交问题](https://github.com/beihaili/Get-Started-with-Web3/issues)
-- **在线学习**: [GitHub Pages](https://beihaili.github.io/Get-Started-with-Web3/)
+- **在线学习**: [bhbtc.xyz](https://bhbtc.xyz/)
 
 ## 贡献者
 

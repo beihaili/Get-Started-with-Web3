@@ -894,7 +894,7 @@ Sublime Text:
 ```
 Solana Devnet:
 ・端点: https://api.devnet.solana.com  
-・水龙头: https://solfaucet.com/
+・水龙头: https://faucet.solana.com/
 ・浏览器: https://explorer.solana.com/?cluster=devnet
 
 Aptos Devnet:

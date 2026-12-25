@@ -684,9 +684,9 @@ The Bitcoin P2P network is a carefully designed distributed system, like an idea
 
 The Bitcoin P2P network proves that without centralized authority, we can still build a secure, reliable, global network system. Everyone running a Bitcoin node is a guardian of this decentralized financial network.
 
-> 🔗 **Full code implementation**: [p2p_examples.py](./p2p_examples.py)
+> 🔗 **Full code implementation**: [p2p_examples.py](https://github.com/beihaili/Get-Started-with-Web3/blob/main/zh/GetStartedWithBitcoin/10_P2PProtocol/p2p_examples.py)
 >
-> 📚 **Dive deep**: [Complete technical documentation](./code_examples/)
+> 📚 **Dive deep**: [Complete technical documentation](https://github.com/beihaili/Get-Started-with-Web3/tree/main/zh/GetStartedWithBitcoin/10_P2PProtocol/code_examples)
 
 ---
 

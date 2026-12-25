@@ -107,9 +107,8 @@ anchor init my-solana-app
 **测试网络**：
 ```
 以太坊测试网:
-・Goerli Testnet - 稳定的 PoS 测试网
-・Sepolia - 新的测试网络
-・Mumbai (Polygon) - Layer 2 测试
+・Sepolia - 主流应用开发测试网
+・Amoy (Polygon) - Polygon 官方测试网（替代已弃用的 Mumbai）
 
 其他链测试网:
 ・Solana Devnet - 高性能测试
@@ -118,9 +117,9 @@ anchor init my-solana-app
 ```
 
 **水龙头服务**：
-- [Goerli Faucet](https://goerlifaucet.com/)
-- [Mumbai Faucet](https://faucet.polygon.technology/)
-- [Solana Devnet Faucet](https://solfaucet.com/)
+- [Ethereum Sepolia PoW Faucet](https://sepolia-faucet.pk910.de/)
+- [Polygon Amoy Faucet](https://faucet.polygon.technology/)
+- [Solana Devnet Faucet](https://faucet.solana.com/)
 - [多链水龙头聚合](https://faucetlink.to/)
 
 **部署与管理**：
