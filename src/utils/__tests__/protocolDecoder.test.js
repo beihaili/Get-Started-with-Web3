@@ -104,6 +104,32 @@ describe('protocolDecoder', () => {
       const permitRes = decodeEvmCalldata(dirtyUint8Permit);
       expect(permitRes.riskLevel).toBe('medium');
       expect(permitRes.warnings.some((w) => w.code === 'NON_CANONICAL_ABI_WORD')).toBe(true);
+
+      // Single non-zero bit in the lowest address padding nibble (index 23) must be flagged
+      const nibbleDirtyAddr =
+        '0xa9059cbb' +
+        '000000000000000000000001d8da6bf26964af9d7eed9e03e53415d37aa96045' +
+        '0000000000000000000000000000000000000000000000000000000000000001';
+      const nibbleRes = decodeEvmCalldata(nibbleDirtyAddr);
+      expect(nibbleRes.riskLevel).toBe('medium');
+      expect(nibbleRes.params[0].dirtyPadding).toBe(true);
+      expect(nibbleRes.warnings.some((w) => w.code === 'NON_CANONICAL_ABI_WORD')).toBe(true);
+
+      // Exact bool (2) and uint8 (256) boundaries must be flagged as dirty padding
+      expect(boolRes.riskLevel).toBe('high');
+      expect(boolRes.params[1].dirtyPadding).toBe(true);
+      const uint8Boundary256 =
+        '0xd505accf' +
+        '0000000000000000000000001111111111111111111111111111111111111111' +
+        '0000000000000000000000002222222222222222222222222222222222222222' +
+        '0000000000000000000000000000000000000000000000000000000000000064' +
+        '0000000000000000000000000000000000000000000000000000000069000000' +
+        '0000000000000000000000000000000000000000000000000000000000000100' +
+        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' +
+        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+      const boundaryRes = decodeEvmCalldata(uint8Boundary256);
+      expect(boundaryRes.riskLevel).toBe('medium');
+      expect(boundaryRes.params[4].dirtyPadding).toBe(true);
     });
   });
 
@@ -155,12 +181,29 @@ describe('protocolDecoder', () => {
       expect(decodeBitcoinScript(`5114${'aa'.repeat(20)}14${'bb'.repeat(20)}52ae`).scriptType).toBe(
         'NON_STANDARD_OR_CUSTOM'
       );
+      // Mixed valid 33-byte pubkey + invalid 20-byte hash must not satisfy P2MS
+      expect(decodeBitcoinScript(`5121${'02'.repeat(33)}14${'bb'.repeat(20)}52ae`).scriptType).toBe(
+        'NON_STANDARD_OR_CUSTOM'
+      );
+      // Invalid SEC1 prefixes on 33-byte / 65-byte pushes must not be classified as P2MS
+      expect(decodeBitcoinScript(`5121${'00'.repeat(33)}21${'03'.repeat(33)}52ae`).scriptType).toBe(
+        'NON_STANDARD_OR_CUSTOM'
+      );
+      expect(decodeBitcoinScript(`5121${'04'.repeat(33)}21${'03'.repeat(33)}52ae`).scriptType).toBe(
+        'NON_STANDARD_OR_CUSTOM'
+      );
+      expect(decodeBitcoinScript(`5141${'02'.repeat(65)}21${'03'.repeat(33)}52ae`).scriptType).toBe(
+        'NON_STANDARD_OR_CUSTOM'
+      );
 
       const validMultisig = `5121${'02'.repeat(33)}21${'03'.repeat(33)}52ae`;
       expect(decodeBitcoinScript(validMultisig).scriptType).toBe('P2MS');
 
       const validUncompressed = `5241${'04'.repeat(65)}21${'02'.repeat(33)}21${'03'.repeat(33)}53ae`;
       expect(decodeBitcoinScript(validUncompressed).scriptType).toBe('P2MS');
+
+      const validHybrid = `5141${'06'.repeat(65)}21${'02'.repeat(33)}52ae`;
+      expect(decodeBitcoinScript(validHybrid).scriptType).toBe('P2MS');
 
       const truncated = decodeBitcoinScript('4effffffff616263');
       expect(truncated.ok).toBe(true);
@@ -246,6 +289,19 @@ describe('protocolDecoder', () => {
       ).toBe(true);
       // Mixed case must always fail
       expect(inspectWeb3Address('bc1Qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4').valid).toBe(false);
+      // Witness v0 encoded with Bech32m must fail
+      expect(inspectWeb3Address('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kemeawh').valid).toBe(false);
+      // Witness v0 with 16-byte program (must be 20 or 32) must fail
+      expect(inspectWeb3Address('bc1qgfpyysjzgfpyysjzgfpyysjzggk7cm7c').valid).toBe(false);
+      // Testnet & regtest valid SegWit vectors
+      const tbRes = inspectWeb3Address('tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx');
+      expect(tbRes.valid).toBe(true);
+      expect(tbRes.network).toBe('bitcoin-testnet');
+      const bcrtRes = inspectWeb3Address(
+        'bcrt1q242424242424242424242424242424242424242424242424242svrqztw'
+      );
+      expect(bcrtRes.valid).toBe(true);
+      expect(bcrtRes.network).toBe('bitcoin-regtest');
     });
 
     it('verifies Bitcoin Base58Check double-SHA256 checksums and rejects typos', () => {
@@ -263,6 +319,25 @@ describe('protocolDecoder', () => {
       expect(typoAddr.valid).toBe(false);
       expect(typoAddr.checksumVerified).toBe(false);
       expect(typoAddr.warnings[0]).toMatch(/Base58Check/i);
+
+      // Corrupt only checksum[0] (payload byte 21 flipped by 0x01)
+      const badChk0 = inspectWeb3Address('1A1zP1eP5QGefi2DMPTfTL5SLmv7DkQeev');
+      expect(badChk0.valid).toBe(false);
+      expect(badChk0.checksumVerified).toBe(false);
+      expect(badChk0.warnings[0]).toMatch(/checksum/i);
+
+      // Valid checksum but unsupported version byte 0x6e
+      const badVer = inspectWeb3Address('mHjbF25K1rfqYmt16SjDJoRf9BxZR5a8Jr');
+      expect(badVer.valid).toBe(false);
+      expect(badVer.warnings[0]).toMatch(/version byte/i);
+
+      // Valid testnet P2PKH (0x6f) and P2SH (0xc4)
+      const testnetP2pkh = inspectWeb3Address('midSACfDe3qAxJZZXA9gkwBZgPqJJUpy1w');
+      expect(testnetP2pkh.valid).toBe(true);
+      expect(testnetP2pkh.network).toBe('bitcoin-testnet');
+      const testnetP2sh = inspectWeb3Address('2MwuwnWHKuPv74ExQ17YvwboZ5yMGwqUamA');
+      expect(testnetP2sh.valid).toBe(true);
+      expect(testnetP2sh.network).toBe('bitcoin-testnet');
 
       // Leading-zero burn address (21 zero bytes) and multi-leading-1 P2PKH
       const burnAddr = inspectWeb3Address('1111111111111111111114oLvT2');

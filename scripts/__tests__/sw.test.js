@@ -526,6 +526,9 @@ describe('Service Worker fetch boundary and routing strategies', () => {
       ['nostore-upper', 'NO-STORE'],
       ['nostore-compact', 'public,no-store,max-age=60'],
       ['nostore-field', 'no-store="Set-Cookie"'],
+      ['nostore-field-ows', 'no-store = "Set-Cookie"'],
+      ['nostore-after-escaped-quote', 'ext="foo\\"", no-store'],
+      ['nostore-after-escaped-backslash', 'ext="foo\\\\", no-store'],
     ]) {
       const targetUrl = `https://bhbtc.xyz/content/zh/${slug}/README.md`;
       harness.fetchMock.mockResolvedValueOnce(
@@ -547,6 +550,7 @@ describe('Service Worker fetch boundary and routing strategies', () => {
     for (const [slug, headerVal] of [
       ['custom-x-nostore', 'public, max-age=60, x-no-store=1'],
       ['quoted-ext-nostore', 'public, max-age=60, ext="a, no-store, b"'],
+      ['quoted-escaped-nostore', 'public, ext="foo\\", no-store, bar", max-age=60'],
     ]) {
       const targetUrl = `https://bhbtc.xyz/content/zh/${slug}/README.md`;
       harness.fetchMock.mockResolvedValueOnce(

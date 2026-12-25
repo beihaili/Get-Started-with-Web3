@@ -554,7 +554,10 @@ function classifyBitcoinScript(tokens) {
       totalKeys >= requiredSigs &&
       pubkeyTokens.length === totalKeys &&
       pubkeyTokens.every(
-        (token) => token.kind === 'data' && (token.byteLength === 33 || token.byteLength === 65)
+        (token) =>
+          token.kind === 'data' &&
+          ((token.byteLength === 33 && /^(?:02|03)/.test(token.hex)) ||
+            (token.byteLength === 65 && /^(?:04|06|07)/.test(token.hex)))
       );
     if (hasValidPubkeys) {
       return {
