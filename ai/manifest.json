@@ -37,7 +37,7 @@
       "preferredFirstPath": "manual sponsorship or GitHub Sponsors-supported access before x402 or Stripe"
     }
   },
-  "generatedAt": "2026-12-26T04:32:06.465Z",
+  "generatedAt": "2026-12-26T04:45:50.303Z",
   "repository": {
     "name": "Get-Started-with-Web3",
     "owner": "beihaili",
@@ -82,8 +82,10 @@
         "checkedDateUtc": "2026-12-26",
         "jsonPath": "public/data/web3-curriculum-index.json",
         "csvPath": "public/data/web3-curriculum-index.csv",
+        "htmlPath": "public/data/web3-curriculum-index.html",
         "jsonUrl": "https://bhbtc.xyz/data/web3-curriculum-index.json",
-        "csvUrl": "https://bhbtc.xyz/data/web3-curriculum-index.csv"
+        "csvUrl": "https://bhbtc.xyz/data/web3-curriculum-index.csv",
+        "htmlUrl": "https://bhbtc.xyz/data/web3-curriculum-index.html"
       },
       {
         "id": "eip712-phishing-vectors",
@@ -93,8 +95,10 @@
         "checkedDateUtc": "2026-12-26",
         "jsonPath": "public/data/eip712-phishing-vectors.json",
         "csvPath": "public/data/eip712-phishing-vectors.csv",
+        "htmlPath": "public/data/eip712-phishing-vectors.html",
         "jsonUrl": "https://bhbtc.xyz/data/eip712-phishing-vectors.json",
-        "csvUrl": "https://bhbtc.xyz/data/eip712-phishing-vectors.csv"
+        "csvUrl": "https://bhbtc.xyz/data/eip712-phishing-vectors.csv",
+        "htmlUrl": "https://bhbtc.xyz/data/eip712-phishing-vectors.html"
       }
     ]
   },

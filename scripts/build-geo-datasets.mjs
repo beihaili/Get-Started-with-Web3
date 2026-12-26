@@ -45,8 +45,10 @@ const ATTRIBUTION = `${GITHUB_USERNAME} / ${GITHUB_REPO} (${SITE_BASE_URL}/)`;
 export const DATASET_FILES = {
   curriculumJson: 'public/data/web3-curriculum-index.json',
   curriculumCsv: 'public/data/web3-curriculum-index.csv',
+  curriculumHtml: 'public/data/web3-curriculum-index.html',
   vectorsJson: 'public/data/eip712-phishing-vectors.json',
   vectorsCsv: 'public/data/eip712-phishing-vectors.csv',
+  vectorsHtml: 'public/data/eip712-phishing-vectors.html',
   datapackageJson: 'public/data/datapackage.json',
 };
 
@@ -1194,6 +1196,176 @@ export function buildDataPackage({
   };
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderDatasetHtmlShell({
+  title,
+  description,
+  canonicalUrl,
+  heading,
+  lead,
+  datasetId,
+  siblingHtmlUrl,
+  siblingLabel,
+  rowCount,
+  tableHeaders,
+  tableRowsHtml,
+  extraLinksHtml = '',
+}) {
+  const thHtml = tableHeaders.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('');
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(title)}</title>
+    <meta name="description" content="${escapeHtml(description)}" />
+    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.5; }
+      body { margin: 0; padding: 24px 20px 48px; max-width: 1400px; margin-inline: auto; background: #ffffff; color: #0f172a; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0f172a; color: #e2e8f0; }
+        a { color: #38bdf8; }
+        .meta, th { background: #1e293b; border-color: #334155; }
+        td { border-color: #334155; }
+        tr:nth-child(even) td { background: #131c31; }
+      }
+      a { color: #0369a1; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      h1 { font-size: 1.75rem; margin: 0 0 8px; }
+      p.lead { margin: 0 0 16px; max-width: 90ch; }
+      .meta { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; background: #f8fafc; font-size: 0.92rem; }
+      .meta ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: disc; }
+      .table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left; }
+      th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+      th { background: #f1f5f9; font-weight: 600; white-space: nowrap; }
+      tr:nth-child(even) td { background: #f8fafc; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; word-break: break-all; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p><a href="/">Get Started with Web3</a> · <a href="/en">EN</a> · <a href="/zh">中文</a></p>
+      <h1>${escapeHtml(heading)}</h1>
+      <p class="lead">${escapeHtml(lead)}</p>
+      <div class="meta">
+        <strong>Dataset ID:</strong> <code>${escapeHtml(datasetId)}</code> ·
+        <strong>Rows:</strong> ${rowCount} ·
+        <strong>License:</strong> <a href="${escapeHtml(LICENSE_URL)}">${escapeHtml(LICENSE_SPDX)}</a> ·
+        <strong>Checked (UTC):</strong> ${escapeHtml(CHECKED_DATE_UTC)}
+        <ul>
+          <li><a href="/data/${escapeHtml(datasetId)}.json">Download JSON</a></li>
+          <li><a href="/data/${escapeHtml(datasetId)}.csv">Download CSV (RFC 4180)</a></li>
+          <li><a href="/data/datapackage.json">Frictionless datapackage.json</a></li>
+          <li><a href="${escapeHtml(siblingHtmlUrl)}">${escapeHtml(siblingLabel)}</a></li>${extraLinksHtml}
+        </ul>
+      </div>
+    </header>
+    <main>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>${thHtml}</tr>
+          </thead>
+          <tbody>
+${tableRowsHtml}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>
+`;
+}
+
+export function renderCurriculumHtml(curriculum, siteBaseUrl = SITE_BASE_URL) {
+  const canonicalUrl = buildSiteUrl('/data/web3-curriculum-index.html', siteBaseUrl);
+  const headers = [
+    'Module',
+    'Lesson',
+    'Title (ZH)',
+    'Title (EN)',
+    'Canonical ZH',
+    'Canonical EN',
+    'Lab',
+    'SHA-256 (ZH / EN)',
+  ];
+  const rowsHtml = curriculum.rows
+    .map((row) => {
+      const labCell = row.lab_path
+        ? `<a href="/en${escapeHtml(row.lab_path)}">${escapeHtml(row.lab_path)}</a>`
+        : '—';
+      return `            <tr><td>${escapeHtml(row.module_id)}</td><td>${escapeHtml(row.lesson_id)}</td><td>${escapeHtml(row.title_zh)}</td><td>${escapeHtml(row.title_en)}</td><td><a href="${escapeHtml(row.canonical_url_zh)}">${escapeHtml(row.route_zh)}</a></td><td><a href="${escapeHtml(row.canonical_url_en)}">${escapeHtml(row.route_en)}</a></td><td>${labCell}</td><td><code>${escapeHtml(row.sha256_zh.slice(0, 12))}… / ${escapeHtml(row.sha256_en.slice(0, 12))}…</code></td></tr>`;
+    })
+    .join('\n');
+
+  return renderDatasetHtmlShell({
+    title: 'Web3 Curriculum Index (ZH/EN) — Get Started with Web3 Open Dataset',
+    description: curriculum.description,
+    canonicalUrl,
+    heading: curriculum.title,
+    lead: curriculum.description,
+    datasetId: curriculum.datasetId,
+    siblingHtmlUrl: '/data/eip712-phishing-vectors.html',
+    siblingLabel: 'EIP-712 & Calldata Security Vectors Table',
+    rowCount: curriculum.rows.length,
+    tableHeaders: headers,
+    tableRowsHtml: rowsHtml,
+  });
+}
+
+export function renderVectorsHtml(vectors, siteBaseUrl = SITE_BASE_URL) {
+  const canonicalUrl = buildSiteUrl('/data/eip712-phishing-vectors.html', siteBaseUrl);
+  const headers = [
+    'Vector ID',
+    'Kind',
+    'Standard',
+    'Title (EN / ZH)',
+    'Risk',
+    'Malicious',
+    'Signature / Primary Type',
+    'Selector / Digest',
+    'Warnings (EN)',
+    'Warnings (ZH)',
+  ];
+  const rowsHtml = vectors.rows
+    .map((row) => {
+      const sigOrType = row.primary_type
+        ? `${row.primary_type}: ${row.canonical_signature}`
+        : row.canonical_signature;
+      const selectorOrDigest = row.function_selector
+        ? row.function_selector
+        : row.signing_digest;
+      return `            <tr><td><code>${escapeHtml(row.vector_id)}</code></td><td>${escapeHtml(row.vector_kind)}</td><td>${escapeHtml(row.standard)}</td><td>${escapeHtml(row.title_en)}<br />${escapeHtml(row.title_zh)}</td><td>${escapeHtml(row.risk_level)}</td><td>${row.is_malicious ? 'true' : 'false'}</td><td><code>${escapeHtml(sigOrType)}</code></td><td><code>${escapeHtml(selectorOrDigest)}</code></td><td>${escapeHtml(row.warning_en)}</td><td>${escapeHtml(row.warning_zh)}</td></tr>`;
+    })
+    .join('\n');
+
+  return renderDatasetHtmlShell({
+    title: 'EIP-712 & Calldata Security Vectors (ZH/EN) — Get Started with Web3 Open Dataset',
+    description: vectors.description,
+    canonicalUrl,
+    heading: vectors.title,
+    lead: vectors.description,
+    datasetId: vectors.datasetId,
+    siblingHtmlUrl: '/data/web3-curriculum-index.html',
+    siblingLabel: 'Bilingual Web3 Curriculum Index Table',
+    rowCount: vectors.rows.length,
+    tableHeaders: headers,
+    tableRowsHtml: rowsHtml,
+    extraLinksHtml:
+      '\n          <li><a href="/en/labs/eip712-calldata">Interactive EIP-712 Lab</a></li>',
+  });
+}
+
 export async function buildGeoDatasets(options = {}) {
   const projectRoot = options.projectRoot || DEFAULT_PROJECT_ROOT;
   const curriculum = await buildCurriculumDataset(projectRoot);
@@ -1201,8 +1373,10 @@ export async function buildGeoDatasets(options = {}) {
 
   const curriculumJson = `${JSON.stringify(curriculum, null, 2)}\n`;
   const curriculumCsv = toRfc4180Csv(CURRICULUM_CSV_COLUMNS, curriculum.rows);
+  const curriculumHtml = renderCurriculumHtml(curriculum, SITE_BASE_URL);
   const vectorsJson = `${JSON.stringify(vectors, null, 2)}\n`;
   const vectorsCsv = toRfc4180Csv(SECURITY_VECTORS_CSV_COLUMNS, vectors.rows);
+  const vectorsHtml = renderVectorsHtml(vectors, SITE_BASE_URL);
   const datapackage = buildDataPackage({
     curriculum,
     curriculumJson,
@@ -1220,8 +1394,10 @@ export async function buildGeoDatasets(options = {}) {
     outputs: {
       [DATASET_FILES.curriculumJson]: curriculumJson,
       [DATASET_FILES.curriculumCsv]: curriculumCsv,
+      [DATASET_FILES.curriculumHtml]: curriculumHtml,
       [DATASET_FILES.vectorsJson]: vectorsJson,
       [DATASET_FILES.vectorsCsv]: vectorsCsv,
+      [DATASET_FILES.vectorsHtml]: vectorsHtml,
       [DATASET_FILES.datapackageJson]: datapackageJson,
     },
   };

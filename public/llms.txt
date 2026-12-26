@@ -4,7 +4,7 @@ This repository exposes bilingual Web3 learning content for AI agents.
 
 Source: https://github.com/beihaili/Get-Started-with-Web3
 Homepage: https://bhbtc.xyz/
-Generated: 2026-12-26T04:32:06.465Z
+Generated: 2026-12-26T04:45:50.303Z
 
 ## Artifacts
 - Artifact contract: v1.0.0 (stable)
@@ -51,9 +51,11 @@ License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Checked: 202
 - web3-curriculum-index: All modules, bilingual lesson titles, canonical routes, interactive lab URLs, and raw-file SHA-256 content fingerprints.
   - JSON: https://bhbtc.xyz/data/web3-curriculum-index.json
   - CSV: https://bhbtc.xyz/data/web3-curriculum-index.csv
+  - HTML table: https://bhbtc.xyz/data/web3-curriculum-index.html
 - eip712-phishing-vectors: Deterministic zero-private-key EIP-712, Permit2 (uint160), DAI Permit, Seaport 1.5, and ERC-20/ERC-721 calldata vectors with canonical selectors, domain separators, struct hashes, signing digests, and bilingual warnings.
   - JSON: https://bhbtc.xyz/data/eip712-phishing-vectors.json
   - CSV: https://bhbtc.xyz/data/eip712-phishing-vectors.csv
+  - HTML table: https://bhbtc.xyz/data/eip712-phishing-vectors.html
 
 ## Public URLs
 - llms.txt: https://bhbtc.xyz/llms.txt

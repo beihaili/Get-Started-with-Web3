@@ -1,0 +1,293 @@
+// @vitest-environment node
+import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  DATASET_HTML_SITEMAP_PATHS,
+  EXPLICIT_ROBOTS_ALLOW_AGENTS,
+  buildRobotsTxt,
+} from '../generate-sitemap.mjs';
+import { normalizeRootPrerenderHtml } from '../prerender.mjs';
+import {
+  auditAiCrawlerGeo,
+  countVisibleWords,
+  hasExplicitRobotsGroup,
+  isPathAllowedByRobots,
+  parseRobotsTxt,
+  parseStrictCsv,
+} from '../verify-ai-crawler-geo.mjs';
+
+const SITE_BASE = 'https://bhbtc.xyz';
+const SAMPLE_ROUTES = ['/', '/en', '/zh'];
+const WORDS_90 = Array.from({ length: 90 }, (_, i) => `word${i}`).join(' ');
+
+let tempRoot;
+
+afterEach(async () => {
+  if (tempRoot) {
+    await rm(tempRoot, { recursive: true, force: true });
+    tempRoot = undefined;
+  }
+});
+
+function sha256(content) {
+  return createHash('sha256').update(content).digest('hex');
+}
+
+function makePageHtml({ canonical, bodyText = WORDS_90, metaRobots = '', headPadding = '' }) {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Test Page</title>
+    ${metaRobots}
+    <link rel="canonical" href="${canonical}" />
+    ${headPadding}
+  </head>
+  <body>
+    <div id="root">
+      <nav>
+        <a href="/en">EN</a>
+        <a href="/zh">ZH</a>
+        <a href="/data/web3-curriculum-index.html">Curriculum</a>
+        <a href="/data/eip712-phishing-vectors.html">Vectors</a>
+      </nav>
+      <main><p>${bodyText}</p></main>
+    </div>
+  </body>
+</html>
+`;
+}
+
+function makeDatasetHtml(id, canonical, rows) {
+  const trs = rows.map((r) => `<tr><td>${r}</td></tr>`).join('\n');
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>${id}</title>
+    <link rel="canonical" href="${canonical}" />
+  </head>
+  <body>
+    <a href="/">Home</a>
+    <a href="/en">EN</a>
+    <a href="/zh">ZH</a>
+    <table>
+      <thead><tr><th>Item</th></tr></thead>
+      <tbody>
+        ${trs}
+      </tbody>
+    </table>
+  </body>
+</html>
+`;
+}
+
+async function seedValidDist(root) {
+  await mkdir(path.join(root, 'en'), { recursive: true });
+  await mkdir(path.join(root, 'zh'), { recursive: true });
+  await mkdir(path.join(root, 'data'), { recursive: true });
+
+  await writeFile(path.join(root, 'robots.txt'), buildRobotsTxt(SITE_BASE), 'utf8');
+  await writeFile(path.join(root, 'index.html'), makePageHtml({ canonical: `${SITE_BASE}/` }), 'utf8');
+  await writeFile(path.join(root, 'en', 'index.html'), makePageHtml({ canonical: `${SITE_BASE}/en` }), 'utf8');
+  await writeFile(path.join(root, 'zh', 'index.html'), makePageHtml({ canonical: `${SITE_BASE}/zh` }), 'utf8');
+
+  const currJson = JSON.stringify({ rows: [{ id: '1' }, { id: '2' }] });
+  const currCsv = 'id\r\n1\r\n2\r\n';
+  const vecJson = JSON.stringify({ rows: [{ id: 'v1' }] });
+  const vecCsv = 'id\r\nv1\r\n';
+
+  await writeFile(path.join(root, 'data', 'web3-curriculum-index.json'), currJson, 'utf8');
+  await writeFile(path.join(root, 'data', 'web3-curriculum-index.csv'), currCsv, 'utf8');
+  await writeFile(
+    path.join(root, 'data', 'web3-curriculum-index.html'),
+    makeDatasetHtml('web3-curriculum-index', `${SITE_BASE}/data/web3-curriculum-index.html`, ['1', '2']),
+    'utf8'
+  );
+  await writeFile(path.join(root, 'data', 'eip712-phishing-vectors.json'), vecJson, 'utf8');
+  await writeFile(path.join(root, 'data', 'eip712-phishing-vectors.csv'), vecCsv, 'utf8');
+  await writeFile(
+    path.join(root, 'data', 'eip712-phishing-vectors.html'),
+    makeDatasetHtml('eip712-phishing-vectors', `${SITE_BASE}/data/eip712-phishing-vectors.html`, ['v1']),
+    'utf8'
+  );
+
+  const dp = {
+    resources: [
+      { path: 'web3-curriculum-index.json', format: 'json', bytes: Buffer.byteLength(currJson), hash: `sha256:${sha256(currJson)}`, row_count: 2 },
+      { path: 'web3-curriculum-index.csv', format: 'csv', bytes: Buffer.byteLength(currCsv), hash: `sha256:${sha256(currCsv)}`, row_count: 2 },
+      { path: 'eip712-phishing-vectors.json', format: 'json', bytes: Buffer.byteLength(vecJson), hash: `sha256:${sha256(vecJson)}`, row_count: 1 },
+      { path: 'eip712-phishing-vectors.csv', format: 'csv', bytes: Buffer.byteLength(vecCsv), hash: `sha256:${sha256(vecCsv)}`, row_count: 1 },
+    ],
+  };
+  await writeFile(path.join(root, 'data', 'datapackage.json'), JSON.stringify(dp), 'utf8');
+
+  const llmsTxt = [
+    '# Test Web3 AI Index',
+    '',
+    `- Data package: ${SITE_BASE}/data/datapackage.json`,
+    `- Curriculum: ${SITE_BASE}/data/web3-curriculum-index.html`,
+    `- Vectors: ${SITE_BASE}/data/eip712-phishing-vectors.html`,
+    `- EN: ${SITE_BASE}/en`,
+    '',
+  ].join('\n');
+  await writeFile(path.join(root, 'llms.txt'), llmsTxt, 'utf8');
+
+  const sitemapUrls = [
+    `${SITE_BASE}/en`,
+    `${SITE_BASE}/zh`,
+    ...DATASET_HTML_SITEMAP_PATHS.map((p) => `${SITE_BASE}${p}`),
+  ];
+  const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapUrls.map((u) => `  <url>\n    <loc>${u}</loc>\n  </url>`).join('\n')}
+</urlset>
+`;
+  await writeFile(path.join(root, 'sitemap.xml'), sitemapXml, 'utf8');
+}
+
+describe('verify-ai-crawler-geo', () => {
+  it('parses RFC 9309 robots.txt with longest-match, ties, wildcards, and explicit groups', () => {
+    const raw = `\uFEFF# comment
+User-agent: *
+Disallow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /private/
+Allow: /private/public$
+`;
+    const parsed = parseRobotsTxt(raw);
+    expect(hasExplicitRobotsGroup(parsed, 'OAI-SearchBot')).toBe(true);
+    expect(hasExplicitRobotsGroup(parsed, 'GPTBot')).toBe(false);
+    expect(isPathAllowedByRobots(parsed, 'GPTBot', '/')).toBe(false);
+    expect(isPathAllowedByRobots(parsed, 'OAI-SearchBot', '/en')).toBe(true);
+    expect(isPathAllowedByRobots(parsed, 'OAI-SearchBot', '/private/secret')).toBe(false);
+    expect(isPathAllowedByRobots(parsed, 'OAI-SearchBot', '/private/public')).toBe(true);
+    expect(isPathAllowedByRobots(parsed, 'OAI-SearchBot', '/private/public/sub')).toBe(false);
+
+    // Astra W3-56: blank line ends preceding User-agent group (no bleed from Bar -> Foo)
+    const separated = parseRobotsTxt(
+      'User-agent: Foo\n\nUser-agent: Bar\nDisallow: /\n'
+    );
+    expect(hasExplicitRobotsGroup(separated, 'Foo')).toBe(true);
+    expect(isPathAllowedByRobots(separated, 'Foo', '/')).toBe(true);
+    expect(isPathAllowedByRobots(separated, 'Bar', '/')).toBe(false);
+
+    // Comment-only line inside a group does not split it prematurely
+    const commented = parseRobotsTxt(
+      'User-agent: Baz\n# allow-all comment\nDisallow: /secret/\n'
+    );
+    expect(isPathAllowedByRobots(commented, 'Baz', '/secret/file')).toBe(false);
+    expect(isPathAllowedByRobots(commented, 'Baz', '/')).toBe(true);
+  });
+
+  it('builds robots.txt with explicit allow groups for all required AI crawlers', () => {
+    const txt = buildRobotsTxt('https://bhbtc.xyz');
+    const parsed = parseRobotsTxt(txt);
+    for (const agent of EXPLICIT_ROBOTS_ALLOW_AGENTS) {
+      expect(hasExplicitRobotsGroup(parsed, agent)).toBe(true);
+      expect(isPathAllowedByRobots(parsed, agent, '/')).toBe(true);
+      expect(isPathAllowedByRobots(parsed, agent, '/data/')).toBe(true);
+    }
+    expect(parsed.sitemaps).toEqual(['https://bhbtc.xyz/sitemap.xml']);
+  });
+
+  it('counts visible Latin and Han word tokens while stripping scripts, styles, and SVG', () => {
+    const html = `<body>
+      <script>const secret = "one two three four five";</script>
+      <style>.a { color: red; }</style>
+      <svg><text>ignored svg text</text></svg>
+      <!-- hidden comment -->
+      <p>Hello world 比特币技术入门</p>
+    </body>`;
+    expect(countVisibleWords(html)).toBe(9);
+  });
+
+  it('validates strict RFC 4180 CSV syntax and rejects malformed inputs', () => {
+    expect(parseStrictCsv('a,b\r\n"x,y","z""w"\r\n', { requireCrlf: true }).rows).toEqual([
+      ['x,y', 'z"w'],
+    ]);
+    expect(() => parseStrictCsv('a,b\n1,2\n', { requireCrlf: true })).toThrow(/CRLF|Bare LF/i);
+    expect(() => parseStrictCsv('a,b\r\n"unclosed,2\r\n')).toThrow(/Unclosed/i);
+    expect(() => parseStrictCsv('a,b\r\n1\r\n')).toThrow(/expected 2/i);
+  });
+
+  it('normalizes root prerender HTML canonical, og:url, and JSON-LD url to site root', () => {
+    const raw = `<!doctype html><html><head>
+      <link href="https://bhbtc.xyz/en" rel="canonical">
+      <meta content="https://bhbtc.xyz/en" property="og:url">
+      <script type="application/ld+json" data-seo-head="true">{"@context":"https://schema.org","url":"https://bhbtc.xyz/en"}</script>
+    </head><body></body></html>`;
+    const normalized = normalizeRootPrerenderHtml(raw, 'https://bhbtc.xyz');
+    expect(normalized).toContain('href="https://bhbtc.xyz/" rel="canonical"');
+    expect(normalized).toContain('content="https://bhbtc.xyz/" property="og:url"');
+    expect(normalized).toContain('"url":"https://bhbtc.xyz/"');
+    expect(normalized).not.toContain('https://bhbtc.xyz/en');
+  });
+
+  it('passes all 7 offline Dec-2026 GEO checks on a valid dist fixture', async () => {
+    tempRoot = await mkdtemp(path.join(os.tmpdir(), 'web3-geo-audit-ok-'));
+    await seedValidDist(tempRoot);
+
+    const report = auditAiCrawlerGeo({
+      distDir: tempRoot,
+      siteBaseUrl: SITE_BASE,
+      routes: SAMPLE_ROUTES,
+    });
+    expect(report.ok).toBe(true);
+    expect(report.checks).toHaveLength(7);
+    expect(report.checks.every((c) => c.ok)).toBe(true);
+  });
+
+  it('fails each offline Dec-2026 GEO check when its corresponding defect is injected', async () => {
+    tempRoot = await mkdtemp(path.join(os.tmpdir(), 'web3-geo-audit-bad-'));
+    await seedValidDist(tempRoot);
+
+    // Inject defect into Check 1 (implicit robots + Disallow: /)
+    await writeFile(path.join(tempRoot, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf8');
+    // Inject defect into Check 3 (empty SPA shell + dataset HTML table missing row)
+    await writeFile(path.join(tempRoot, 'en', 'index.html'), '<html><head><link rel="canonical" href="https://bhbtc.xyz/en"></head><body><div id="root"></div></body></html>', 'utf8');
+    await writeFile(path.join(tempRoot, 'data', 'eip712-phishing-vectors.html'), makeDatasetHtml('eip712-phishing-vectors', `${SITE_BASE}/data/eip712-phishing-vectors.html`, []), 'utf8');
+    // Inject defect into Check 4 (duplicate canonical + preview host) & Check 5 (noindex)
+    await writeFile(
+      path.join(tempRoot, 'index.html'),
+      makePageHtml({
+        canonical: 'https://demo.pages.dev/',
+        metaRobots: '<meta name="robots" content="noindex, nofollow" />',
+      }),
+      'utf8'
+    );
+    await writeFile(
+      path.join(tempRoot, 'zh', 'index.html'),
+      makePageHtml({
+        canonical: `${SITE_BASE}/en`,
+        headPadding: '<!-- ' + 'x'.repeat(70000) + ' -->',
+      }),
+      'utf8'
+    );
+    // Inject defect into Check 6 (llms.txt soft-200 HTML)
+    await writeFile(path.join(tempRoot, 'llms.txt'), '<!doctype html><html></html>', 'utf8');
+    // Inject defect into Check 7 (soft-200 HTML JSON + mismatched CSV hash)
+    await writeFile(path.join(tempRoot, 'data', 'web3-curriculum-index.json'), '<!doctype html><html></html>', 'utf8');
+    // Inject defect into Check 8 (unlinked URL and non-HTML JSON target in sitemap)
+    await writeFile(
+      path.join(tempRoot, 'sitemap.xml'),
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE_BASE}/missing-route</loc></url>\n  <url><loc>${SITE_BASE}/data/web3-curriculum-index.json</loc></url>\n</urlset>\n`,
+      'utf8'
+    );
+
+    const report = auditAiCrawlerGeo({
+      distDir: tempRoot,
+      siteBaseUrl: SITE_BASE,
+      routes: SAMPLE_ROUTES,
+    });
+    expect(report.ok).toBe(false);
+    for (const check of report.checks) {
+      expect(check.ok, `Expected ${check.id} to fail`).toBe(false);
+    }
+  });
+});

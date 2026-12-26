@@ -10,7 +10,7 @@ import { join, dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COURSE_DATA } from '../src/config/courseData.js';
 import { getPrerenderRoutes } from '../src/config/routeManifest.js';
-import { normalizeBasePath } from '../src/config/siteConfig.js';
+import { buildSiteUrl, normalizeBasePath, normalizeSiteBaseUrl } from '../src/config/siteConfig.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -112,8 +112,50 @@ export function shouldAllowPrerenderRequest(requestUrl, port = PORT) {
   );
 }
 
+export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
+  const siteBaseUrl = normalizeSiteBaseUrl(rawSiteBaseUrl);
+  const rootUrl = buildSiteUrl('/', siteBaseUrl);
+
+  let updated = String(html || '');
+  updated = updated.replace(
+    /<link\b([^>]*?)\brel=["']canonical["']([^>]*?)\bhref=["'][^"']*["']([^>]*?)>/i,
+    `<link$1rel="canonical"$2href="${rootUrl}"$3>`
+  );
+  updated = updated.replace(
+    /<link\b([^>]*?)\bhref=["'][^"']*["']([^>]*?)\brel=["']canonical["']([^>]*?)>/i,
+    `<link$1href="${rootUrl}"$2rel="canonical"$3>`
+  );
+  updated = updated.replace(
+    /<meta\b([^>]*?)\bproperty=["']og:url["']([^>]*?)\bcontent=["'][^"']*["']([^>]*?)>/i,
+    `<meta$1property="og:url"$2content="${rootUrl}"$3>`
+  );
+  updated = updated.replace(
+    /<meta\b([^>]*?)\bcontent=["'][^"']*["']([^>]*?)\bproperty=["']og:url["']([^>]*?)>/i,
+    `<meta$1content="${rootUrl}"$2property="og:url"$3>`
+  );
+  updated = updated.replace(
+    /(<script\b[^>]*type=["']application\/ld\+json["'][^>]*data-seo-head=["']true["'][^>]*>)([\s\S]*?)(<\/script>)/i,
+    (full, openTag, jsonText, closeTag) => {
+      try {
+        const data = JSON.parse(jsonText);
+        if (data && typeof data === 'object' && 'url' in data) {
+          data.url = rootUrl;
+          return `${openTag}${JSON.stringify(data)}${closeTag}`;
+        }
+      } catch {
+        return full;
+      }
+      return full;
+    }
+  );
+  return updated;
+}
+
 export async function prerender() {
   const basePath = resolvePrerenderBasePath();
+  const siteBaseUrl = normalizeSiteBaseUrl(
+    process.env.SITE_BASE_URL || process.env.VITE_SITE_BASE_URL
+  );
   const routes = getRoutes();
   console.log(`[prerender] Found ${routes.length} routes to prerender`);
 
@@ -141,7 +183,8 @@ export async function prerender() {
       await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
       await page.waitForTimeout(1000);
 
-      const html = await page.content();
+      const rawHtml = await page.content();
+      const html = route === '/' ? normalizeRootPrerenderHtml(rawHtml, siteBaseUrl) : rawHtml;
       const outputPath =
         route === '/' ? join(DIST_DIR, 'index.html') : join(DIST_DIR, route.slice(1), 'index.html');
 
