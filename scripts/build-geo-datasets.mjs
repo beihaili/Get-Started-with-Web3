@@ -1206,21 +1206,36 @@ export function escapeHtml(value) {
 }
 
 export function sanitizeHtmlHref(rawUrl) {
-  const value = String(rawUrl ?? '').trim();
-  // eslint-disable-next-line no-control-regex
-  if (!value || /[\u0000-\u001f\u007f]/.test(value)) {
+  if (typeof rawUrl !== 'string' || rawUrl.length === 0) {
     return null;
   }
-  if (/^https?:\/\//i.test(value)) {
+  // Reject backslashes (WHATWG treats `/\evil.example/` as `//evil.example/`),
+  // C0/DEL/C1 controls, whitespace smuggling, and Unicode format characters.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u0020\u007f-\u009f\s\\]/u.test(rawUrl) || /\p{Cf}/u.test(rawUrl)) {
+    return null;
+  }
+  if (/^https?:\/\//i.test(rawUrl)) {
     try {
-      const parsed = new URL(value);
-      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? value : null;
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return null;
+      }
+      if (parsed.username || parsed.password) {
+        return null;
+      }
+      return rawUrl;
     } catch {
       return null;
     }
   }
-  if (value.startsWith('/') && !value.startsWith('//')) {
-    return value;
+  if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) {
+    try {
+      const resolved = new URL(rawUrl, 'https://bhbtc.invalid');
+      return resolved.origin === 'https://bhbtc.invalid' ? rawUrl : null;
+    } catch {
+      return null;
+    }
   }
   return null;
 }
@@ -1233,7 +1248,32 @@ function renderSafeHtmlAnchor(rawHref, labelText) {
   return `<a href="${escapeHtml(safeHref)}">${escapeHtml(labelText)}</a>`;
 }
 
-function renderDatasetHtmlShell({
+export function buildDatasetExtraLinksHtml(extraLinks = []) {
+  if (extraLinks === undefined || extraLinks === null) {
+    return '';
+  }
+  if (!Array.isArray(extraLinks)) {
+    throw new TypeError('extraLinks must be an array of { label, href } objects');
+  }
+  return extraLinks
+    .map((entry, idx) => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new TypeError(`extraLinks[${idx}] must be a { label, href } object`);
+      }
+      const { label, href } = entry;
+      if (typeof label !== 'string' || label.trim().length === 0) {
+        throw new Error(`extraLinks[${idx}].label must be a non-empty string`);
+      }
+      const safeHref = sanitizeHtmlHref(href);
+      if (!safeHref) {
+        throw new Error(`Invalid extraLinks[${idx}].href: ${String(href ?? '')}`);
+      }
+      return `\n          <li><a href="${escapeHtml(safeHref)}">${escapeHtml(label)}</a></li>`;
+    })
+    .join('');
+}
+
+export function renderDatasetHtmlShell({
   title,
   description,
   canonicalUrl,
@@ -1245,12 +1285,26 @@ function renderDatasetHtmlShell({
   rowCount,
   tableHeaders,
   tableRowsHtml,
-  extraLinksHtml = '',
+  extraLinks = [],
 }) {
+  const safeCanonicalUrl = sanitizeHtmlHref(canonicalUrl);
+  if (!safeCanonicalUrl) {
+    throw new Error(
+      `Invalid canonicalUrl for dataset "${String(datasetId ?? '')}": ${String(canonicalUrl ?? '')}`
+    );
+  }
+  const safeLicenseUrl = sanitizeHtmlHref(LICENSE_URL);
+  if (!safeLicenseUrl) {
+    throw new Error(`Invalid LICENSE_URL: ${String(LICENSE_URL)}`);
+  }
+  const safeSiblingUrl = sanitizeHtmlHref(siblingHtmlUrl);
+  if (!safeSiblingUrl) {
+    throw new Error(
+      `Invalid siblingHtmlUrl for dataset "${String(datasetId ?? '')}": ${String(siblingHtmlUrl ?? '')}`
+    );
+  }
+  const safeExtraLinksHtml = buildDatasetExtraLinksHtml(extraLinks);
   const thHtml = tableHeaders.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('');
-  const safeCanonicalUrl = sanitizeHtmlHref(canonicalUrl) || '#';
-  const safeLicenseUrl = sanitizeHtmlHref(LICENSE_URL) || '#';
-  const safeSiblingUrl = sanitizeHtmlHref(siblingHtmlUrl) || '#';
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -1297,7 +1351,7 @@ function renderDatasetHtmlShell({
           <li><a href="/data/${escapeHtml(datasetId)}.json">Download JSON</a></li>
           <li><a href="/data/${escapeHtml(datasetId)}.csv">Download CSV (RFC 4180)</a></li>
           <li><a href="/data/datapackage.json">Frictionless datapackage.json</a></li>
-          <li><a href="${escapeHtml(safeSiblingUrl)}">${escapeHtml(siblingLabel)}</a></li>${extraLinksHtml}
+          <li><a href="${escapeHtml(safeSiblingUrl)}">${escapeHtml(siblingLabel)}</a></li>${safeExtraLinksHtml}
         </ul>
       </div>
     </header>
@@ -1403,8 +1457,12 @@ export function renderVectorsHtml(vectors, siteBaseUrl = SITE_BASE_URL) {
     rowCount: vectors.rows.length,
     tableHeaders: headers,
     tableRowsHtml: rowsHtml,
-    extraLinksHtml:
-      '\n          <li><a href="/en/labs/eip712-calldata">Interactive EIP-712 Lab</a></li>',
+    extraLinks: [
+      {
+        label: 'Interactive EIP-712 Lab',
+        href: '/en/labs/eip712-calldata',
+      },
+    ],
   });
 }
 

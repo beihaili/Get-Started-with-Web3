@@ -23,10 +23,12 @@ import {
   LICENSE_SPDX_ID,
   SECURITY_VECTORS_CSV_COLUMNS,
   SECURITY_VECTORS_SCHEMA_FIELDS,
+  buildDatasetExtraLinksHtml,
   buildGeoDatasets,
   canonicalJsonStringify,
   checkGeoDatasets,
   renderCurriculumHtml,
+  renderDatasetHtmlShell,
   renderVectorsHtml,
   sanitizeCsvCell,
   sanitizeHtmlHref,
@@ -145,7 +147,9 @@ function parseRfc4180Csv(text) {
   const [header, ...body] = rows;
   const objects = body.map((cells, rowIdx) => {
     if (cells.length !== header.length) {
-      throw new Error(`CSV row ${rowIdx + 1} has ${cells.length} fields, expected ${header.length}`);
+      throw new Error(
+        `CSV row ${rowIdx + 1} has ${cells.length} fields, expected ${header.length}`
+      );
     }
     return Object.fromEntries(header.map((col, idx) => [col, cells[idx]]));
   });
@@ -315,18 +319,20 @@ describe('build-geo-datasets', () => {
     );
     expect(
       dataset.rows.some(
-        (r) => r.vector_id === 'eip712-permit2-single-unlimited-phishing' && r.risk_level === 'critical'
+        (r) =>
+          r.vector_id === 'eip712-permit2-single-unlimited-phishing' && r.risk_level === 'critical'
       )
     ).toBe(true);
     expect(
       dataset.rows.some(
-        (r) => r.vector_id === 'eip712-permit2-batch-unlimited-phishing' && r.risk_level === 'critical'
+        (r) =>
+          r.vector_id === 'eip712-permit2-batch-unlimited-phishing' && r.risk_level === 'critical'
       )
     ).toBe(true);
   });
 
   it('enforces RFC 4180 quoting and CWE-1236 formula injection protection across helper and generated CSVs', async () => {
-    expect(sanitizeCsvCell('=CMD|"/C calc"!A0')).toBe("'=CMD|\"/C calc\"!A0");
+    expect(sanitizeCsvCell('=CMD|"/C calc"!A0')).toBe('\'=CMD|"/C calc"!A0');
     expect(sanitizeCsvCell('+1+1')).toBe("'+1+1");
     expect(sanitizeCsvCell('-2+3')).toBe("'-2+3");
     expect(sanitizeCsvCell('@SUM(A1:A2)')).toBe("'@SUM(A1:A2)");
@@ -472,7 +478,9 @@ describe('build-geo-datasets', () => {
     }
     expect(publicLlms).toContain('CC BY 4.0');
 
-    expect(publicManifest.artifactContract.publicSurfaces).toContain('public/data/datapackage.json');
+    expect(publicManifest.artifactContract.publicSurfaces).toContain(
+      'public/data/datapackage.json'
+    );
     expect(publicManifest.datasets.license).toBe('CC BY 4.0');
     expect(publicManifest.datasets.licenseSpdx).toBe('CC-BY-4.0');
     expect(publicManifest.datasets.checkedDateUtc).toBe('2026-12-26');
@@ -603,7 +611,10 @@ describe('build-geo-datasets', () => {
   });
 
   it('retains Node <20.11 import.meta.dirname fallback in both generator script and test file', async () => {
-    const scriptSrc = await readFile(path.join(PROJECT_ROOT, 'scripts', 'build-geo-datasets.mjs'), 'utf8');
+    const scriptSrc = await readFile(
+      path.join(PROJECT_ROOT, 'scripts', 'build-geo-datasets.mjs'),
+      'utf8'
+    );
     const testSrc = await readFile(
       path.join(PROJECT_ROOT, 'scripts', '__tests__', 'build-geo-datasets.test.js'),
       'utf8'
@@ -760,11 +771,134 @@ describe('build-geo-datasets', () => {
       'utf8'
     );
     expect(generatedCurrHtml).not.toContain('/enhttps://');
-    expect(generatedCurrHtml).toContain(
-      'href="https://github.com/beihaili/web3-lab-deploy-token"'
+    expect(generatedCurrHtml).toContain('href="https://github.com/beihaili/web3-lab-deploy-token"');
+    expect(generatedCurrHtml).toContain('href="https://github.com/beihaili/web3-lab-first-dapp"');
+  });
+
+  it('rejects backslash relative paths, control chars, whitespace smuggling, invalid canonicalUrl, and raw extraLinks HTML (Astra W3-77 Part B)', () => {
+    // 1. WHATWG `/\` cross-origin redirect and backslash smuggling
+    const unsafeHrefs = [
+      '/\\evil.example/',
+      '/foo\\bar',
+      '\\evil.example',
+      'https://good.example/\\evil',
+      '///evil.example/phish',
+      '//evil.example/phish',
+      '\t/en/labs/wallet',
+      '/en/labs/wallet\n',
+      ' /en/labs/wallet',
+      '/en/labs/wallet ',
+      '/en/\tlabs',
+      '/en/labs wallet',
+      'java\tscript:alert(1)',
+      'http\ns://evil.example/',
+      '\u0000/en',
+      '/en\u007f',
+      '/en\u0085',
+      '/en\u00a0test',
+      '\u200b/en',
+      '\ufeffhttps://bhbtc.xyz/',
+      'https://bhbtc.xyz@evil.example/',
+      '',
+      null,
+      undefined,
+    ];
+    for (const badHref of unsafeHrefs) {
+      expect(sanitizeHtmlHref(badHref), `Expected null for ${JSON.stringify(badHref)}`).toBeNull();
+    }
+
+    expect(sanitizeHtmlHref('/data/web3-curriculum-index.html?lang=en#top')).toBe(
+      '/data/web3-curriculum-index.html?lang=en#top'
     );
-    expect(generatedCurrHtml).toContain(
-      'href="https://github.com/beihaili/web3-lab-first-dapp"'
+    expect(sanitizeHtmlHref('https://bhbtc.xyz/en/learn/module-1/1-1')).toBe(
+      'https://bhbtc.xyz/en/learn/module-1/1-1'
+    );
+
+    // 2. Fail closed on invalid canonicalUrl (never silently degrade to `#`)
+    const shellBaseArgs = {
+      title: 'Dataset Title',
+      description: 'Dataset Description',
+      canonicalUrl: 'https://bhbtc.xyz/data/test.html',
+      heading: 'Dataset Heading',
+      lead: 'Dataset Lead',
+      datasetId: 'test-dataset',
+      siblingHtmlUrl: '/data/web3-curriculum-index.html',
+      siblingLabel: 'Sibling',
+      rowCount: 1,
+      tableHeaders: ['Col'],
+      tableRowsHtml: '<tr><td>Val</td></tr>',
+    };
+    for (const badCanonical of [
+      'javascript:alert(1)',
+      '//evil.example/phish',
+      '/\\evil.example/',
+      '',
+      ' /data/test.html',
+    ]) {
+      expect(() =>
+        renderDatasetHtmlShell({ ...shellBaseArgs, canonicalUrl: badCanonical })
+      ).toThrow(/Invalid canonicalUrl/i);
+    }
+    expect(() =>
+      renderCurriculumHtml(
+        {
+          title: 'Curr',
+          description: 'Desc',
+          datasetId: 'web3-curriculum-index',
+          rows: [],
+        },
+        'javascript:alert(1)'
+      )
+    ).toThrow(/Invalid canonicalUrl/i);
+    expect(() =>
+      renderVectorsHtml(
+        {
+          title: 'Vec',
+          description: 'Desc',
+          datasetId: 'eip712-phishing-vectors',
+          rows: [],
+        },
+        '//evil.example'
+      )
+    ).toThrow(/Invalid canonicalUrl/i);
+
+    // 3. Structured safe extraLinks (escape label, sanitize href, forbid raw HTML string)
+    const safeExtraHtml = buildDatasetExtraLinksHtml([
+      {
+        label: 'Lab <script>alert(1)</script> & "Docs"',
+        href: '/en/labs/eip712-calldata',
+      },
+    ]);
+    expect(safeExtraHtml).toContain(
+      '<li><a href="/en/labs/eip712-calldata">Lab &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;Docs&quot;</a></li>'
+    );
+    expect(safeExtraHtml).not.toContain('<script>');
+
+    const shellWithExtra = renderDatasetHtmlShell({
+      ...shellBaseArgs,
+      extraLinks: [
+        {
+          label: '<img src=x onerror=alert(1)>',
+          href: 'https://bhbtc.xyz/en/labs/eip712-calldata',
+        },
+      ],
+    });
+    expect(shellWithExtra).toContain(
+      '<li><a href="https://bhbtc.xyz/en/labs/eip712-calldata">&lt;img src=x onerror=alert(1)&gt;</a></li>'
+    );
+    expect(shellWithExtra).not.toContain('<img src=x');
+
+    expect(() => buildDatasetExtraLinksHtml('<li><script>alert(1)</script></li>')).toThrow(
+      /array/i
+    );
+    expect(() => buildDatasetExtraLinksHtml([{ label: 'Evil', href: '/\\evil.example/' }])).toThrow(
+      /Invalid extraLinks/i
+    );
+    expect(() =>
+      buildDatasetExtraLinksHtml([{ label: 'XSS', href: 'javascript:alert(1)' }])
+    ).toThrow(/Invalid extraLinks/i);
+    expect(() => buildDatasetExtraLinksHtml([{ label: '   ', href: '/en/labs/wallet' }])).toThrow(
+      /label/i
     );
   });
 });

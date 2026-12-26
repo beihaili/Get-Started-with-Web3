@@ -9,7 +9,7 @@ import {
   EXPLICIT_ROBOTS_ALLOW_AGENTS,
   buildRobotsTxt,
 } from '../generate-sitemap.mjs';
-import { normalizeRootPrerenderHtml } from '../prerender.mjs';
+import { normalizeRootPrerenderHtml, parseHtmlTagAttributes } from '../prerender.mjs';
 import {
   auditAiCrawlerGeo,
   countVisibleWords,
@@ -91,9 +91,21 @@ async function seedValidDist(root) {
   await mkdir(path.join(root, 'data'), { recursive: true });
 
   await writeFile(path.join(root, 'robots.txt'), buildRobotsTxt(SITE_BASE), 'utf8');
-  await writeFile(path.join(root, 'index.html'), makePageHtml({ canonical: `${SITE_BASE}/` }), 'utf8');
-  await writeFile(path.join(root, 'en', 'index.html'), makePageHtml({ canonical: `${SITE_BASE}/en` }), 'utf8');
-  await writeFile(path.join(root, 'zh', 'index.html'), makePageHtml({ canonical: `${SITE_BASE}/zh` }), 'utf8');
+  await writeFile(
+    path.join(root, 'index.html'),
+    makePageHtml({ canonical: `${SITE_BASE}/` }),
+    'utf8'
+  );
+  await writeFile(
+    path.join(root, 'en', 'index.html'),
+    makePageHtml({ canonical: `${SITE_BASE}/en` }),
+    'utf8'
+  );
+  await writeFile(
+    path.join(root, 'zh', 'index.html'),
+    makePageHtml({ canonical: `${SITE_BASE}/zh` }),
+    'utf8'
+  );
 
   const currJson = JSON.stringify({ rows: [{ id: '1' }, { id: '2' }] });
   const currCsv = 'id\r\n1\r\n2\r\n';
@@ -104,23 +116,52 @@ async function seedValidDist(root) {
   await writeFile(path.join(root, 'data', 'web3-curriculum-index.csv'), currCsv, 'utf8');
   await writeFile(
     path.join(root, 'data', 'web3-curriculum-index.html'),
-    makeDatasetHtml('web3-curriculum-index', `${SITE_BASE}/data/web3-curriculum-index.html`, ['1', '2']),
+    makeDatasetHtml('web3-curriculum-index', `${SITE_BASE}/data/web3-curriculum-index.html`, [
+      '1',
+      '2',
+    ]),
     'utf8'
   );
   await writeFile(path.join(root, 'data', 'eip712-phishing-vectors.json'), vecJson, 'utf8');
   await writeFile(path.join(root, 'data', 'eip712-phishing-vectors.csv'), vecCsv, 'utf8');
   await writeFile(
     path.join(root, 'data', 'eip712-phishing-vectors.html'),
-    makeDatasetHtml('eip712-phishing-vectors', `${SITE_BASE}/data/eip712-phishing-vectors.html`, ['v1']),
+    makeDatasetHtml('eip712-phishing-vectors', `${SITE_BASE}/data/eip712-phishing-vectors.html`, [
+      'v1',
+    ]),
     'utf8'
   );
 
   const dp = {
     resources: [
-      { path: 'web3-curriculum-index.json', format: 'json', bytes: Buffer.byteLength(currJson), hash: `sha256:${sha256(currJson)}`, row_count: 2 },
-      { path: 'web3-curriculum-index.csv', format: 'csv', bytes: Buffer.byteLength(currCsv), hash: `sha256:${sha256(currCsv)}`, row_count: 2 },
-      { path: 'eip712-phishing-vectors.json', format: 'json', bytes: Buffer.byteLength(vecJson), hash: `sha256:${sha256(vecJson)}`, row_count: 1 },
-      { path: 'eip712-phishing-vectors.csv', format: 'csv', bytes: Buffer.byteLength(vecCsv), hash: `sha256:${sha256(vecCsv)}`, row_count: 1 },
+      {
+        path: 'web3-curriculum-index.json',
+        format: 'json',
+        bytes: Buffer.byteLength(currJson),
+        hash: `sha256:${sha256(currJson)}`,
+        row_count: 2,
+      },
+      {
+        path: 'web3-curriculum-index.csv',
+        format: 'csv',
+        bytes: Buffer.byteLength(currCsv),
+        hash: `sha256:${sha256(currCsv)}`,
+        row_count: 2,
+      },
+      {
+        path: 'eip712-phishing-vectors.json',
+        format: 'json',
+        bytes: Buffer.byteLength(vecJson),
+        hash: `sha256:${sha256(vecJson)}`,
+        row_count: 1,
+      },
+      {
+        path: 'eip712-phishing-vectors.csv',
+        format: 'csv',
+        bytes: Buffer.byteLength(vecCsv),
+        hash: `sha256:${sha256(vecCsv)}`,
+        row_count: 1,
+      },
     ],
   };
   await writeFile(path.join(root, 'data', 'datapackage.json'), JSON.stringify(dp), 'utf8');
@@ -170,17 +211,13 @@ Allow: /private/public$
     expect(isPathAllowedByRobots(parsed, 'OAI-SearchBot', '/private/public/sub')).toBe(false);
 
     // Astra W3-56: blank line ends preceding User-agent group (no bleed from Bar -> Foo)
-    const separated = parseRobotsTxt(
-      'User-agent: Foo\n\nUser-agent: Bar\nDisallow: /\n'
-    );
+    const separated = parseRobotsTxt('User-agent: Foo\n\nUser-agent: Bar\nDisallow: /\n');
     expect(hasExplicitRobotsGroup(separated, 'Foo')).toBe(true);
     expect(isPathAllowedByRobots(separated, 'Foo', '/')).toBe(true);
     expect(isPathAllowedByRobots(separated, 'Bar', '/')).toBe(false);
 
     // Comment-only line inside a group does not split it prematurely
-    const commented = parseRobotsTxt(
-      'User-agent: Baz\n# allow-all comment\nDisallow: /secret/\n'
-    );
+    const commented = parseRobotsTxt('User-agent: Baz\n# allow-all comment\nDisallow: /secret/\n');
     expect(isPathAllowedByRobots(commented, 'Baz', '/secret/file')).toBe(false);
     expect(isPathAllowedByRobots(commented, 'Baz', '/')).toBe(true);
   });
@@ -241,15 +278,99 @@ Allow: /private/public$
     </head><body></body></html>`;
 
     const normalized = normalizeRootPrerenderHtml(raw, 'https://bhbtc.xyz');
-    expect(normalized).toContain('rel = canonical data-href="https://keep.example/data" href="https://bhbtc.xyz/"');
-    expect(normalized).toContain('<link rel="alternate" hreflang="zh" href="https://bhbtc.xyz/zh">');
+    expect(normalized).toContain(
+      'rel = canonical data-href="https://keep.example/data" href="https://bhbtc.xyz/"'
+    );
+    expect(normalized).toContain(
+      '<link rel="alternate" hreflang="zh" href="https://bhbtc.xyz/zh">'
+    );
     expect(normalized).toContain('<link rel="canonical">');
-    expect(normalized).toContain('data-property="og:url" property = " og:url " content="https://bhbtc.xyz/"');
+    expect(normalized).toContain(
+      'data-property="og:url" property = " og:url " content="https://bhbtc.xyz/"'
+    );
     expect(normalized).toContain('<meta property="og:image" content="https://bhbtc.xyz/logo.png">');
     expect(normalized).toContain('"url":"https://bhbtc.xyz/platform"');
     expect(normalized).toContain('"url":"https://bhbtc.xyz/"');
-    expect(normalized).toContain('"publisher":{"url":"https://github.com/beihaili/Get-Started-with-Web3"}');
+    expect(normalized).toContain(
+      '"publisher":{"url":"https://github.com/beihaili/Get-Started-with-Web3"}'
+    );
     expect(normalized).not.toContain('https://bhbtc.xyz/en');
+  });
+
+  it('enforces HTML5 first-attribute-wins semantics and fails closed on duplicate critical tag attributes (Astra W3-77 Part B)', () => {
+    const parsedDupRel = parseHtmlTagAttributes(
+      'rel="canonical" href="//evil.example/" rel="alternate" data-x="first" data-x="second"'
+    );
+    expect(parsedDupRel.get('rel')?.value).toBe('canonical');
+    expect(parsedDupRel.get('data-x')?.value).toBe('first');
+    expect(parsedDupRel.duplicates.has('rel')).toBe(true);
+    expect(parsedDupRel.duplicates.has('data-x')).toBe(true);
+
+    // Non-critical duplicates preserve first-wins without breaking valid canonical rewriting,
+    // and quoted attribute values containing `href=...` are never corrupted.
+    const benignDupHtml = `<!doctype html><html><head>
+      <link title="note href=decoy" data-x="first" data-x="second" rel="canonical" href="https://bhbtc.xyz/en">
+    </head><body></body></html>`;
+    const normalizedBenign = normalizeRootPrerenderHtml(benignDupHtml, 'https://bhbtc.xyz');
+    expect(normalizedBenign).toContain(
+      '<link title="note href=decoy" data-x="first" data-x="second" rel="canonical" href="https://bhbtc.xyz/">'
+    );
+
+    // Duplicate `rel` canonical bypass PoCs
+    expect(() =>
+      normalizeRootPrerenderHtml(
+        '<!doctype html><html><head><link rel="canonical" href="//evil.example/" rel="alternate"></head></html>',
+        'https://bhbtc.xyz'
+      )
+    ).toThrow(/Duplicate critical attribute "rel"/i);
+    expect(() =>
+      normalizeRootPrerenderHtml(
+        '<!doctype html><html><head><link rel="alternate" href="//evil.example/" REL="canonical"></head></html>',
+        'https://bhbtc.xyz'
+      )
+    ).toThrow(/Duplicate critical attribute "rel"/i);
+
+    // Duplicate `href` canonical bypass PoC
+    expect(() =>
+      normalizeRootPrerenderHtml(
+        '<!doctype html><html><head><link rel="canonical" href="//evil.example/" href="https://bhbtc.xyz/en"></head></html>',
+        'https://bhbtc.xyz'
+      )
+    ).toThrow(/Duplicate critical attribute "href"/i);
+
+    // Duplicate `type` and `data-seo-head` JSON-LD bypass PoCs
+    expect(() =>
+      normalizeRootPrerenderHtml(
+        '<!doctype html><html><head><script type="application/ld+json" data-seo-head="true" type="text/plain">{"@context":"https://schema.org","url":"https://evil.example/"}</script></head></html>',
+        'https://bhbtc.xyz'
+      )
+    ).toThrow(/Duplicate critical attribute "type"/i);
+    expect(() =>
+      normalizeRootPrerenderHtml(
+        '<!doctype html><html><head><script type="text/plain" data-seo-head="true" type="application/ld+json">{"@context":"https://schema.org","url":"https://evil.example/"}</script></head></html>',
+        'https://bhbtc.xyz'
+      )
+    ).toThrow(/Duplicate critical attribute "type"/i);
+    expect(() =>
+      normalizeRootPrerenderHtml(
+        '<!doctype html><html><head><script type="application/ld+json" data-seo-head="true" data-seo-head="false">{"@context":"https://schema.org","url":"https://evil.example/"}</script></head></html>',
+        'https://bhbtc.xyz'
+      )
+    ).toThrow(/Duplicate critical attribute "data-seo-head"/i);
+
+    // Duplicate `property` / `content` og:url bypass PoCs
+    expect(() =>
+      normalizeRootPrerenderHtml(
+        '<!doctype html><html><head><meta property="og:url" content="//evil.example/" property="og:title"></head></html>',
+        'https://bhbtc.xyz'
+      )
+    ).toThrow(/Duplicate critical attribute "property"/i);
+    expect(() =>
+      normalizeRootPrerenderHtml(
+        '<!doctype html><html><head><meta property="og:url" content="//evil.example/" content="https://bhbtc.xyz/en"></head></html>',
+        'https://bhbtc.xyz'
+      )
+    ).toThrow(/Duplicate critical attribute "content"/i);
   });
 
   it('rejects HTML-in-CSV soft-200 fragments, schema header mismatches, non-HTML sitemap targets, and body canonicals', async () => {
@@ -262,7 +383,11 @@ Allow: /private/public$
 
     // 2. Valid RFC-4180 CSV with mismatched schema.fields header (bytes/hash/row_count all match)
     const wrongHeaderCsv = 'wrong_col\r\n1\r\n';
-    await writeFile(path.join(tempRoot, 'data', 'eip712-phishing-vectors.csv'), wrongHeaderCsv, 'utf8');
+    await writeFile(
+      path.join(tempRoot, 'data', 'eip712-phishing-vectors.csv'),
+      wrongHeaderCsv,
+      'utf8'
+    );
     const dp = JSON.parse(await readFile(path.join(tempRoot, 'data', 'datapackage.json'), 'utf8'));
     dp.resources[3] = {
       path: 'eip712-phishing-vectors.csv',
@@ -277,7 +402,11 @@ Allow: /private/public$
     // 3. HTML comment + tag in secondary CSV, and RFC-4180-valid mid-CSV HTML fragment in data row
     const commentHtmlCsv = '<!-- edge fallback -->\r\n<section>err</section>\r\n';
     await writeFile(path.join(tempRoot, 'data', 'extra.csv'), commentHtmlCsv, 'utf8');
-    await writeFile(path.join(tempRoot, 'data', 'cell-html.csv'), 'id,title\r\n1,<div>SPA</div>\r\n', 'utf8');
+    await writeFile(
+      path.join(tempRoot, 'data', 'cell-html.csv'),
+      'id,title\r\n1,<div>SPA</div>\r\n',
+      'utf8'
+    );
 
     // 4. Canonical placed inside <body> instead of <head>, and /zh canonical pushed past 64 KB
     await writeFile(
@@ -309,7 +438,10 @@ Allow: /private/public$
     );
     await writeFile(
       path.join(tempRoot, 'data', 'eip712-phishing-vectors.html'),
-      makeDatasetHtml('eip712-phishing-vectors', `${SITE_BASE}/data/eip712-phishing-vectors.html`, ['v1', 'v2']),
+      makeDatasetHtml('eip712-phishing-vectors', `${SITE_BASE}/data/eip712-phishing-vectors.html`, [
+        'v1',
+        'v2',
+      ]),
       'utf8'
     );
 
@@ -335,18 +467,26 @@ Allow: /private/public$
     expect(report.ok).toBe(false);
     const byId = new Map(report.checks.map((c) => [c.id, c]));
     expect(byId.get('check-1-robots').ok).toBe(false);
-    expect(byId.get('check-1-robots').errors.join('\n')).toMatch(/Missing explicit User-agent group/i);
+    expect(byId.get('check-1-robots').errors.join('\n')).toMatch(
+      /Missing explicit User-agent group/i
+    );
     expect(byId.get('check-3-first-byte-html').ok).toBe(false);
     expect(byId.get('check-3-first-byte-html').errors.join('\n')).toMatch(/Empty SPA shell/i);
-    expect(byId.get('check-3-first-byte-html').errors.join('\n')).toMatch(/<tbody> rows, expected 1/i);
+    expect(byId.get('check-3-first-byte-html').errors.join('\n')).toMatch(
+      /<tbody> rows, expected 1/i
+    );
     expect(byId.get('check-4-canonical').ok).toBe(false);
     expect(byId.get('check-4-canonical').errors.join('\n')).toMatch(/<head>/i);
-    expect(byId.get('check-4-canonical').errors.join('\n')).toMatch(/past first 64 KB|outside first 65,536/i);
+    expect(byId.get('check-4-canonical').errors.join('\n')).toMatch(
+      /past first 64 KB|outside first 65,536/i
+    );
     expect(byId.get('check-6-llms-txt').ok).toBe(false);
     expect(byId.get('check-6-llms-txt').errors.join('\n')).toMatch(/missing or empty local path/i);
     expect(byId.get('check-7-datasets').ok).toBe(false);
     expect(byId.get('check-7-datasets').errors.join('\n')).toMatch(/CSV header mismatch/i);
-    expect(byId.get('check-7-datasets').errors.join('\n')).toContain('cell-html.csv contains HTML markup fragment');
+    expect(byId.get('check-7-datasets').errors.join('\n')).toContain(
+      'cell-html.csv contains HTML markup fragment'
+    );
     expect(byId.get('check-8-sitemap').ok).toBe(false);
     expect(byId.get('check-8-sitemap').errors.join('\n')).toMatch(/HTML file/i);
   });
@@ -372,8 +512,20 @@ Allow: /private/public$
     // Inject defect into Check 1 (implicit robots + Disallow: /)
     await writeFile(path.join(tempRoot, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf8');
     // Inject defect into Check 3 (empty SPA shell + dataset HTML table missing row)
-    await writeFile(path.join(tempRoot, 'en', 'index.html'), '<html><head><link rel="canonical" href="https://bhbtc.xyz/en"></head><body><div id="root"></div></body></html>', 'utf8');
-    await writeFile(path.join(tempRoot, 'data', 'eip712-phishing-vectors.html'), makeDatasetHtml('eip712-phishing-vectors', `${SITE_BASE}/data/eip712-phishing-vectors.html`, []), 'utf8');
+    await writeFile(
+      path.join(tempRoot, 'en', 'index.html'),
+      '<html><head><link rel="canonical" href="https://bhbtc.xyz/en"></head><body><div id="root"></div></body></html>',
+      'utf8'
+    );
+    await writeFile(
+      path.join(tempRoot, 'data', 'eip712-phishing-vectors.html'),
+      makeDatasetHtml(
+        'eip712-phishing-vectors',
+        `${SITE_BASE}/data/eip712-phishing-vectors.html`,
+        []
+      ),
+      'utf8'
+    );
     // Inject defect into Check 4 (duplicate canonical + preview host) & Check 5 (noindex)
     await writeFile(
       path.join(tempRoot, 'index.html'),
@@ -394,7 +546,11 @@ Allow: /private/public$
     // Inject defect into Check 6 (llms.txt soft-200 HTML)
     await writeFile(path.join(tempRoot, 'llms.txt'), '<!doctype html><html></html>', 'utf8');
     // Inject defect into Check 7 (soft-200 HTML JSON + mismatched CSV hash)
-    await writeFile(path.join(tempRoot, 'data', 'web3-curriculum-index.json'), '<!doctype html><html></html>', 'utf8');
+    await writeFile(
+      path.join(tempRoot, 'data', 'web3-curriculum-index.json'),
+      '<!doctype html><html></html>',
+      'utf8'
+    );
     // Inject defect into Check 8 (unlinked URL and non-HTML JSON target in sitemap)
     await writeFile(
       path.join(tempRoot, 'sitemap.xml'),

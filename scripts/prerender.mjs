@@ -115,24 +115,47 @@ export function shouldAllowPrerenderRequest(requestUrl, port = PORT) {
 const HTML_TAG_ATTR_RE =
   /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
-function parseHtmlTagAttributes(attrSource) {
+export function parseHtmlTagAttributes(attrSource) {
   const attrs = new Map();
-  for (const match of attrSource.matchAll(HTML_TAG_ATTR_RE)) {
+  const duplicates = new Set();
+  for (const match of String(attrSource ?? '').matchAll(HTML_TAG_ATTR_RE)) {
     const key = match[1].toLowerCase();
     const hasValue =
       match[2] !== undefined || match[3] !== undefined || match[4] !== undefined;
     const val = match[2] ?? match[3] ?? match[4] ?? '';
-    attrs.set(key, { value: val, hasValue });
+    if (attrs.has(key)) {
+      // Match HTML5 first-attribute-wins semantics while recording duplicates for fail-closed checks.
+      duplicates.add(key);
+      continue;
+    }
+    attrs.set(key, {
+      name: match[1],
+      value: val,
+      hasValue,
+      start: match.index,
+      end: match.index + match[0].length,
+    });
   }
+  attrs.duplicates = duplicates;
   return attrs;
 }
 
-function replaceHtmlTagAttribute(attrSource, attrName, nextValue) {
-  const pattern = new RegExp(
-    `(^|\\s)(${attrName})\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'=<>\`]+)`,
-    'i'
+function assertNoDuplicateTagAttributes(attrs, tagName, criticalAttrs) {
+  for (const attrName of criticalAttrs) {
+    if (attrs.duplicates?.has(attrName)) {
+      throw new Error(
+        `Duplicate critical attribute "${attrName}" on <${tagName}> tag during prerender normalization`
+      );
+    }
+  }
+}
+
+function replaceHtmlTagAttribute(attrSource, attr, nextValue) {
+  return (
+    attrSource.slice(0, attr.start) +
+    `${attr.name}="${nextValue}"` +
+    attrSource.slice(attr.end)
   );
-  return attrSource.replace(pattern, (_, ws, originalName) => `${ws}${originalName}="${nextValue}"`);
 }
 
 export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
@@ -145,6 +168,7 @@ export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
     /<link\b((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>/gi,
     (full, attrSource, selfClose) => {
       const attrs = parseHtmlTagAttributes(attrSource);
+      assertNoDuplicateTagAttributes(attrs, 'link', ['rel', 'href']);
       const relTokens = (attrs.get('rel')?.value || '')
         .toLowerCase()
         .split(/\s+/)
@@ -153,7 +177,7 @@ export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
       if (!relTokens.includes('canonical') || !hrefAttr || !hrefAttr.hasValue) {
         return full;
       }
-      return `<link${replaceHtmlTagAttribute(attrSource, 'href', rootUrl)}${selfClose}>`;
+      return `<link${replaceHtmlTagAttribute(attrSource, hrefAttr, rootUrl)}${selfClose}>`;
     }
   );
 
@@ -161,12 +185,13 @@ export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
     /<meta\b((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>/gi,
     (full, attrSource, selfClose) => {
       const attrs = parseHtmlTagAttributes(attrSource);
+      assertNoDuplicateTagAttributes(attrs, 'meta', ['property', 'content']);
       const property = (attrs.get('property')?.value || '').trim().toLowerCase();
       const contentAttr = attrs.get('content');
       if (property !== 'og:url' || !contentAttr || !contentAttr.hasValue) {
         return full;
       }
-      return `<meta${replaceHtmlTagAttribute(attrSource, 'content', rootUrl)}${selfClose}>`;
+      return `<meta${replaceHtmlTagAttribute(attrSource, contentAttr, rootUrl)}${selfClose}>`;
     }
   );
 
@@ -174,6 +199,7 @@ export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
     /<script\b((?:"[^"]*"|'[^']*'|[^>"'])*)>([\s\S]*?)<\/script>/gi,
     (full, attrSource, jsonText) => {
       const attrs = parseHtmlTagAttributes(attrSource);
+      assertNoDuplicateTagAttributes(attrs, 'script', ['type', 'data-seo-head']);
       const type = (attrs.get('type')?.value || '').trim().toLowerCase();
       const seoHead = (attrs.get('data-seo-head')?.value || '').trim().toLowerCase();
       if (type !== 'application/ld+json' || seoHead !== 'true') {
