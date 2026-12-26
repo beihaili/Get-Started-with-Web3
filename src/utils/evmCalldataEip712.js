@@ -13,8 +13,10 @@ import {
 
 export const MAX_UINT256 = (1n << 256n) - 1n;
 export const UNLIMITED_THRESHOLD = 1n << 255n;
+const UNLIMITED_UINT160_THRESHOLD = 1n << 159n;
 const MAX_HEX_INPUT_CHARS = 524288;
 const MAX_DYNAMIC_ELEMENTS = 4096;
+const MAX_ABI_DEPTH = 8;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const DEAD_ADDRESS = '0x000000000000000000000000000000000000dead';
 const UTF8_ENCODER = new TextEncoder();
@@ -99,15 +101,24 @@ function splitTopLevelParams(paramListStr) {
   return parts;
 }
 
-function validateSolidityType(typeStr) {
-  if (!typeStr) return false;
-  if (typeStr.endsWith('[]')) {
-    return validateSolidityType(typeStr.slice(0, -2));
-  }
+function parseFixedArrayType(typeStr) {
   const fixedArrMatch = typeStr.match(/^(.+)\[(\d+)\]$/);
-  if (fixedArrMatch) {
-    const size = Number(fixedArrMatch[2]);
-    return size > 0 && size <= 1024 && validateSolidityType(fixedArrMatch[1]);
+  if (!fixedArrMatch) return null;
+  return { elemType: fixedArrMatch[1], size: Number(fixedArrMatch[2]) };
+}
+
+function validateSolidityType(typeStr, depth = 0) {
+  if (!typeStr || depth > MAX_ABI_DEPTH) return false;
+  if (typeStr.endsWith('[]')) {
+    return validateSolidityType(typeStr.slice(0, -2), depth + 1);
+  }
+  const fixedArr = parseFixedArrayType(typeStr);
+  if (fixedArr) {
+    return (
+      fixedArr.size > 0 &&
+      fixedArr.size <= 1024 &&
+      validateSolidityType(fixedArr.elemType, depth + 1)
+    );
   }
   if (['address', 'bool', 'string', 'bytes'].includes(typeStr)) return true;
   const uintMatch = typeStr.match(/^uint(\d+)$/);
@@ -132,17 +143,17 @@ function isDynamicAbiType(typeStr) {
   if (typeStr === 'bytes' || typeStr === 'string' || typeStr.endsWith('[]')) {
     return true;
   }
-  const fixedArrMatch = typeStr.match(/^(.+)\[(\d+)\]$/);
-  if (fixedArrMatch) {
-    return isDynamicAbiType(fixedArrMatch[1]);
+  const fixedArr = parseFixedArrayType(typeStr);
+  if (fixedArr) {
+    return isDynamicAbiType(fixedArr.elemType);
   }
   return false;
 }
 
 function getStaticWordCount(typeStr) {
-  const fixedArrMatch = typeStr.match(/^(.+)\[(\d+)\]$/);
-  if (fixedArrMatch) {
-    return Number(fixedArrMatch[2]) * getStaticWordCount(fixedArrMatch[1]);
+  const fixedArr = parseFixedArrayType(typeStr);
+  if (fixedArr) {
+    return fixedArr.size * getStaticWordCount(fixedArr.elemType);
   }
   return 1;
 }
@@ -181,16 +192,40 @@ export function parseFunctionSignature(rawSignature) {
     if (!part) {
       return { ok: false, error: `Empty parameter at index ${i}.` };
     }
-    // Split optional parameter name: e.g. "address indexed? spender" -> type + name
-    const tokens = part
-      .replace(/\s+(?:memory|calldata|storage|indexed)\s+/g, ' ')
-      .trim()
-      .split(/\s+/);
-    const type = normalizeSolidityType(tokens[0]);
-    if (!validateSolidityType(type)) {
-      return { ok: false, error: `Unsupported or invalid Solidity ABI type "${tokens[0]}".` };
+    // Strip valid Solidity data-location / indexed modifiers and reject stray tokens
+    const rawTokens = part.trim().split(/\s+/);
+    const filteredTokens = [];
+    for (let tIdx = 0; tIdx < rawTokens.length; tIdx += 1) {
+      const tok = rawTokens[tIdx];
+      if (tIdx > 0 && ['memory', 'calldata', 'storage', 'indexed'].includes(tok)) {
+        continue;
+      }
+      filteredTokens.push(tok);
     }
-    const paramName = tokens.length > 1 ? tokens[tokens.length - 1] : `arg${i}`;
+    if (filteredTokens.length === 0 || filteredTokens.length > 2) {
+      return {
+        ok: false,
+        error: `Malformed parameter "${part}" at index ${i} (unexpected extra tokens).`,
+      };
+    }
+    const type = normalizeSolidityType(filteredTokens[0]);
+    if (!validateSolidityType(type)) {
+      return {
+        ok: false,
+        error: `Unsupported or invalid Solidity ABI type "${filteredTokens[0]}".`,
+      };
+    }
+    let paramName = `arg${i}`;
+    if (filteredTokens.length === 2) {
+      const candidateName = filteredTokens[1];
+      if (!/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(candidateName)) {
+        return {
+          ok: false,
+          error: `Invalid parameter name "${candidateName}" at index ${i}.`,
+        };
+      }
+      paramName = candidateName;
+    }
     params.push({ name: paramName, type });
   }
 
@@ -298,20 +333,82 @@ function encodeStaticValue(type, rawValue) {
   if (bytesMatch) {
     const size = Number(bytesMatch[1]);
     const rawStr = String(rawValue ?? '').trim();
+    if (!/^0x[0-9a-fA-F]*$/i.test(rawStr)) {
+      throw new Error(`${type} expects a 0x-prefixed hex string of exactly ${size} byte(s).`);
+    }
     const hexBytes = hexToBytes(rawStr);
-    if (!hexBytes || hexBytes.length > size) {
-      throw new Error(`${type} expects hex of at most ${size} bytes.`);
+    if (!hexBytes || hexBytes.length !== size) {
+      throw new Error(
+        `${type} expects exactly ${size} byte(s), got ${hexBytes ? hexBytes.length : 'invalid hex'}.`
+      );
     }
     return {
       wordHex: bytesToHex(hexBytes).padEnd(64, '0'),
-      normalizedValue: `0x${bytesToHex(hexBytes).padEnd(size * 2, '0')}`,
+      normalizedValue: `0x${bytesToHex(hexBytes)}`,
     };
   }
 
   throw new Error(`Unsupported static type ${type}`);
 }
 
-function encodeDynamicValue(type, rawValue) {
+function parseArrayInput(rawValue, typeLabel) {
+  let items = rawValue;
+  if (typeof rawValue === 'string') {
+    const trimmed = rawValue.trim();
+    if (trimmed.startsWith('[')) {
+      items = JSON.parse(trimmed);
+    } else {
+      items = trimmed ? trimmed.split(',').map((s) => s.trim()) : [];
+    }
+  }
+  if (!Array.isArray(items)) {
+    throw new Error(`${typeLabel} expects an array or comma-separated list.`);
+  }
+  return items;
+}
+
+function encodeStaticAbiValue(type, rawValue, namePrefix = '', depth = 0) {
+  if (depth > MAX_ABI_DEPTH) {
+    throw new Error(`ABI nesting depth exceeds maximum (${MAX_ABI_DEPTH}).`);
+  }
+  const fixedArr = parseFixedArrayType(type);
+  if (fixedArr) {
+    const items = parseArrayInput(rawValue, type);
+    if (items.length !== fixedArr.size) {
+      throw new Error(`${type} requires exactly ${fixedArr.size} element(s).`);
+    }
+    const words = [];
+    const normArr = [];
+    for (let k = 0; k < fixedArr.size; k += 1) {
+      const subName = `${namePrefix}[${k}]`;
+      const enc = encodeStaticAbiValue(fixedArr.elemType, items[k], subName, depth + 1);
+      normArr.push(enc.normalizedValue);
+      words.push(...enc.words);
+    }
+    return { words, normalizedValue: normArr };
+  }
+  const enc = encodeStaticValue(type, rawValue);
+  return {
+    words: [
+      {
+        role: 'static',
+        paramName: namePrefix,
+        paramType: type,
+        wordHex: enc.wordHex,
+        display: namePrefix.includes('[')
+          ? `${namePrefix.slice(namePrefix.indexOf('['))} ${String(enc.normalizedValue)}`
+          : String(enc.normalizedValue),
+      },
+    ],
+    normalizedValue: enc.normalizedValue,
+    bigIntVal: enc.bigIntVal,
+  };
+}
+
+function encodeDynamicValue(type, rawValue, depth = 0) {
+  if (depth > MAX_ABI_DEPTH) {
+    throw new Error(`ABI nesting depth exceeds maximum (${MAX_ABI_DEPTH}).`);
+  }
   if (type === 'string') {
     const text = String(rawValue ?? '');
     const bytes = UTF8_ENCODER.encode(text);
@@ -351,20 +448,34 @@ function encodeDynamicValue(type, rawValue) {
     return { words, normalizedValue: `0x${bytesToHex(bytes)}` };
   }
 
+  // Fixed-size array of dynamic elements (e.g. bytes[2], string[2], uint256[][2])
+  const fixedArr = parseFixedArrayType(type);
+  if (fixedArr && isDynamicAbiType(fixedArr.elemType)) {
+    const items = parseArrayInput(rawValue, type);
+    if (items.length !== fixedArr.size) {
+      throw new Error(`${type} requires exactly ${fixedArr.size} element(s).`);
+    }
+    const tailEntries = [];
+    const norm = [];
+    let runningOffset = items.length * 32;
+    const headOffsetWords = [];
+    for (let i = 0; i < items.length; i += 1) {
+      const enc = encodeDynamicValue(fixedArr.elemType, items[i], depth + 1);
+      norm.push(enc.normalizedValue);
+      headOffsetWords.push({
+        role: 'head-offset',
+        wordHex: encodeUint256Word(BigInt(runningOffset)),
+        display: `[${i}] offset -> 0x${runningOffset.toString(16)}`,
+      });
+      runningOffset += enc.words.length * 32;
+      tailEntries.push(...enc.words);
+    }
+    return { words: [...headOffsetWords, ...tailEntries], normalizedValue: norm };
+  }
+
   if (type.endsWith('[]')) {
     const elemType = type.slice(0, -2);
-    let items = rawValue;
-    if (typeof rawValue === 'string') {
-      const trimmed = rawValue.trim();
-      if (trimmed.startsWith('[')) {
-        items = JSON.parse(trimmed);
-      } else {
-        items = trimmed ? trimmed.split(',').map((s) => s.trim()) : [];
-      }
-    }
-    if (!Array.isArray(items)) {
-      throw new Error(`${type} expects an array or comma-separated list.`);
-    }
+    const items = parseArrayInput(rawValue, type);
     if (items.length > MAX_DYNAMIC_ELEMENTS) {
       throw new Error(`Array exceeds max ${MAX_DYNAMIC_ELEMENTS} elements.`);
     }
@@ -378,23 +489,25 @@ function encodeDynamicValue(type, rawValue) {
     if (!isDynamicAbiType(elemType)) {
       const norm = [];
       for (let i = 0; i < items.length; i += 1) {
-        const enc = encodeStaticValue(elemType, items[i]);
+        const enc = encodeStaticAbiValue(elemType, items[i], `[${i}]`, depth + 1);
         norm.push(enc.normalizedValue);
-        words.push({
-          role: 'tail-element',
-          wordHex: enc.wordHex,
-          display: `[${i}] ${String(enc.normalizedValue)}`,
-        });
+        for (const w of enc.words) {
+          words.push({
+            role: 'tail-element',
+            wordHex: w.wordHex,
+            display: w.display,
+          });
+        }
       }
       return { words, normalizedValue: norm };
     }
-    // Dynamic element arrays (e.g. bytes[] or string[])
+    // Dynamic element arrays (e.g. bytes[], string[], uint256[][])
     const tailEntries = [];
     const norm = [];
     let runningOffset = items.length * 32;
     const headOffsetWords = [];
     for (let i = 0; i < items.length; i += 1) {
-      const enc = encodeDynamicValue(elemType, items[i]);
+      const enc = encodeDynamicValue(elemType, items[i], depth + 1);
       norm.push(enc.normalizedValue);
       headOffsetWords.push({
         role: 'tail-element',
@@ -464,54 +577,14 @@ export function buildEvmCalldata({ signature, args = [] } = {}) {
           value: enc.normalizedValue,
         });
       } else {
-        const fixedArrMatch = paramDef.type.match(/^(.+)\[(\d+)\]$/);
-        if (fixedArrMatch) {
-          const elemType = fixedArrMatch[1];
-          const fixedLen = Number(fixedArrMatch[2]);
-          const items = Array.isArray(rawVal)
-            ? rawVal
-            : typeof rawVal === 'string' && rawVal.trim().startsWith('[')
-              ? JSON.parse(rawVal)
-              : String(rawVal ?? '')
-                  .split(',')
-                  .map((s) => s.trim())
-                  .filter(Boolean);
-          if (!Array.isArray(items) || items.length !== fixedLen) {
-            throw new Error(`${paramDef.type} requires exactly ${fixedLen} element(s).`);
-          }
-          const normArr = [];
-          for (let k = 0; k < fixedLen; k += 1) {
-            const enc = encodeStaticValue(elemType, items[k]);
-            normArr.push(enc.normalizedValue);
-            headEntries.push({
-              role: 'static',
-              paramName: `${paramDef.name}[${k}]`,
-              paramType: elemType,
-              wordHex: enc.wordHex,
-              display: `[${k}] ${String(enc.normalizedValue)}`,
-            });
-          }
-          normalizedParams.push({
-            name: paramDef.name,
-            type: paramDef.type,
-            value: normArr,
-          });
-        } else {
-          const enc = encodeStaticValue(paramDef.type, rawVal);
-          headEntries.push({
-            role: 'static',
-            paramName: paramDef.name,
-            paramType: paramDef.type,
-            wordHex: enc.wordHex,
-            display: String(enc.normalizedValue),
-          });
-          normalizedParams.push({
-            name: paramDef.name,
-            type: paramDef.type,
-            value: enc.normalizedValue,
-            bigIntVal: enc.bigIntVal,
-          });
-        }
+        const enc = encodeStaticAbiValue(paramDef.type, rawVal, paramDef.name, 0);
+        headEntries.push(...enc.words);
+        normalizedParams.push({
+          name: paramDef.name,
+          type: paramDef.type,
+          value: enc.normalizedValue,
+          ...(enc.bigIntVal !== undefined ? { bigIntVal: enc.bigIntVal } : {}),
+        });
       }
     }
 
@@ -611,6 +684,324 @@ function decodeStaticWord(wordHex, type) {
     };
   }
   return { value: `0x${wordHex}`, dirtyPadding: false };
+}
+
+function decodeStaticRegion(
+  payloadHex,
+  words,
+  startWordIdx,
+  type,
+  paramName,
+  roleOverride = null,
+  depth = 0
+) {
+  if (depth > MAX_ABI_DEPTH) {
+    return { value: null, dirtyPadding: false };
+  }
+  const fixedArr = parseFixedArrayType(type);
+  if (fixedArr) {
+    const elemWords = getStaticWordCount(fixedArr.elemType);
+    const arrVals = [];
+    let anyDirty = false;
+    for (let k = 0; k < fixedArr.size; k += 1) {
+      const sub = decodeStaticRegion(
+        payloadHex,
+        words,
+        startWordIdx + k * elemWords,
+        fixedArr.elemType,
+        `${paramName}[${k}]`,
+        roleOverride,
+        depth + 1
+      );
+      arrVals.push(sub.value);
+      if (sub.dirtyPadding) anyDirty = true;
+    }
+    return { value: arrVals, dirtyPadding: anyDirty };
+  }
+  const slotHex = payloadHex.slice(startWordIdx * 64, (startWordIdx + 1) * 64);
+  const dec = decodeStaticWord(slotHex, type);
+  if (startWordIdx < words.length) {
+    words[startWordIdx].role = roleOverride || 'static';
+    words[startWordIdx].paramName = paramName;
+    words[startWordIdx].paramType = type;
+    words[startWordIdx].display = paramName.includes('[')
+      ? `${paramName.slice(paramName.indexOf('['))} ${String(dec.value)}`
+      : String(dec.value);
+  }
+  return dec;
+}
+
+function decodeDynamicRegion({
+  payloadHex,
+  payloadBytes,
+  words,
+  baseByteOffset,
+  relOffsetBig,
+  minRelOffsetBytes,
+  type,
+  paramName,
+  extraWarnings,
+  usedDynamicRanges,
+  depth = 0,
+}) {
+  if (depth > MAX_ABI_DEPTH) {
+    extraWarnings.push({
+      code: 'INVALID_DYNAMIC_OFFSET',
+      severity: 'high',
+      message: `Dynamic parameter "${paramName}" exceeds maximum ABI recursion depth (${MAX_ABI_DEPTH}).`,
+    });
+    return { ok: false, value: null };
+  }
+
+  if (relOffsetBig < BigInt(minRelOffsetBytes)) {
+    extraWarnings.push({
+      code: 'INVALID_DYNAMIC_OFFSET',
+      severity: 'high',
+      message: `Dynamic parameter "${paramName}" offset (${relOffsetBig.toString()}) points inside the ABI head (< ${minRelOffsetBytes} bytes).`,
+    });
+    return { ok: false, value: null };
+  }
+
+  const absOffsetBig = BigInt(baseByteOffset) + relOffsetBig;
+  if (relOffsetBig % 32n !== 0n || absOffsetBig + 32n > BigInt(payloadBytes)) {
+    extraWarnings.push({
+      code: 'INVALID_DYNAMIC_OFFSET',
+      severity: 'high',
+      message: `Dynamic parameter "${paramName}" offset (${relOffsetBig.toString()}) is unaligned or out of bounds (payload ${payloadBytes} bytes).`,
+    });
+    return { ok: false, value: null };
+  }
+
+  const absOffsetNum = Number(absOffsetBig);
+  const startWordIdx = absOffsetNum / 32;
+
+  const recordRange = (start, end) => {
+    const overlaps = usedDynamicRanges.some(([s, e]) => start < e && end > s);
+    if (overlaps) {
+      extraWarnings.push({
+        code: 'OVERLAPPING_DYNAMIC_OFFSET',
+        severity: 'high',
+        message: `Dynamic parameter "${paramName}" overlaps another dynamic tail region (ABI aliasing risk).`,
+      });
+    }
+    usedDynamicRanges.push([start, end]);
+  };
+
+  if (type === 'string' || type === 'bytes') {
+    const lenWordHex = payloadHex.slice(startWordIdx * 64, (startWordIdx + 1) * 64);
+    const lenBig = BigInt(`0x${lenWordHex}`);
+    const dataWordsNeededBig = (lenBig + 31n) / 32n;
+    const totalTailBytesBig = 32n + dataWordsNeededBig * 32n;
+
+    if (absOffsetBig + totalTailBytesBig > BigInt(payloadBytes)) {
+      extraWarnings.push({
+        code: 'TRUNCATED_DYNAMIC_DATA',
+        severity: 'high',
+        message: `Dynamic parameter "${paramName}" length (${lenBig.toString()}) extends past calldata end (${payloadBytes} bytes).`,
+      });
+      return { ok: false, value: null };
+    }
+
+    const dataWordsNeeded = Number(dataWordsNeededBig);
+    const lenNum = Number(lenBig);
+    recordRange(absOffsetNum, absOffsetNum + Number(totalTailBytesBig));
+
+    if (startWordIdx < words.length) {
+      words[startWordIdx].role = 'tail-length';
+      words[startWordIdx].paramName = paramName;
+      words[startWordIdx].paramType = type;
+      words[startWordIdx].display = `length = ${lenNum}`;
+    }
+
+    const rawSliceStart = (startWordIdx + 1) * 64;
+    const rawSliceHex = payloadHex.slice(rawSliceStart, rawSliceStart + lenNum * 2);
+    const trailingPaddingHex = payloadHex.slice(
+      rawSliceStart + lenNum * 2,
+      rawSliceStart + dataWordsNeeded * 64
+    );
+    if (trailingPaddingHex && !/^0*$/.test(trailingPaddingHex)) {
+      extraWarnings.push({
+        code: 'NON_CANONICAL_ABI_WORD',
+        severity: 'medium',
+        message: `Dynamic ${type} "${paramName}" contains non-zero trailing padding bytes.`,
+      });
+    }
+
+    const bytesVal = hexToBytes(rawSliceHex) || new Uint8Array(0);
+    const decodedVal = type === 'string' ? UTF8_DECODER.decode(bytesVal) : `0x${rawSliceHex}`;
+    for (let k = 0; k < dataWordsNeeded; k += 1) {
+      const wIdx = startWordIdx + 1 + k;
+      if (wIdx < words.length) {
+        words[wIdx].role = 'tail-data';
+        words[wIdx].paramName = paramName;
+        words[wIdx].paramType = type;
+        words[wIdx].display =
+          type === 'string' && k === 0 ? `"${decodedVal.slice(0, 32)}"` : `data[${k}]`;
+      }
+    }
+    return { ok: true, value: decodedVal };
+  }
+
+  // Fixed-size array of dynamic elements (e.g. bytes[2], string[2], uint256[][2])
+  const fixedArr = parseFixedArrayType(type);
+  if (fixedArr && isDynamicAbiType(fixedArr.elemType)) {
+    const headBytesBig = BigInt(fixedArr.size) * 32n;
+    if (absOffsetBig + headBytesBig > BigInt(payloadBytes)) {
+      extraWarnings.push({
+        code: 'TRUNCATED_DYNAMIC_DATA',
+        severity: 'high',
+        message: `Fixed dynamic array "${paramName}" (${type}) header extends past calldata end (${payloadBytes} bytes).`,
+      });
+      return { ok: false, value: null };
+    }
+    recordRange(absOffsetNum, absOffsetNum + Number(headBytesBig));
+    const arrValues = [];
+    let allOk = true;
+    for (let k = 0; k < fixedArr.size; k += 1) {
+      const elemSlotIdx = startWordIdx + k;
+      const elemOffsetHex = payloadHex.slice(elemSlotIdx * 64, (elemSlotIdx + 1) * 64);
+      const elemOffsetBig = BigInt(`0x${elemOffsetHex}`);
+      if (elemSlotIdx < words.length) {
+        words[elemSlotIdx].role = 'head-offset';
+        words[elemSlotIdx].paramName = `${paramName}[${k}]`;
+        words[elemSlotIdx].paramType = fixedArr.elemType;
+        words[elemSlotIdx].display =
+          BigInt(absOffsetNum) + elemOffsetBig <= BigInt(payloadBytes)
+            ? `[${k}] offset -> 0x${elemOffsetBig.toString(16)}`
+            : `INVALID OFFSET 0x${elemOffsetBig.toString(16)}`;
+      }
+      const sub = decodeDynamicRegion({
+        payloadHex,
+        payloadBytes,
+        words,
+        baseByteOffset: absOffsetNum,
+        relOffsetBig: elemOffsetBig,
+        minRelOffsetBytes: fixedArr.size * 32,
+        type: fixedArr.elemType,
+        paramName: `${paramName}[${k}]`,
+        extraWarnings,
+        usedDynamicRanges,
+        depth: depth + 1,
+      });
+      if (!sub.ok) allOk = false;
+      arrValues.push(sub.value);
+    }
+    return { ok: allOk, value: arrValues };
+  }
+
+  if (type.endsWith('[]')) {
+    const elemType = type.slice(0, -2);
+    const lenWordHex = payloadHex.slice(startWordIdx * 64, (startWordIdx + 1) * 64);
+    const lenBig = BigInt(`0x${lenWordHex}`);
+
+    if (lenBig > BigInt(MAX_DYNAMIC_ELEMENTS)) {
+      extraWarnings.push({
+        code: 'INVALID_DYNAMIC_LENGTH',
+        severity: 'high',
+        message: `Array "${paramName}" declares ${lenBig.toString()} elements (exceeds safe decoder cap ${MAX_DYNAMIC_ELEMENTS}).`,
+      });
+      return { ok: false, value: null };
+    }
+
+    const lenNum = Number(lenBig);
+    if (!isDynamicAbiType(elemType)) {
+      const elemWords = getStaticWordCount(elemType);
+      const totalTailBytesBig = 32n + lenBig * BigInt(elemWords) * 32n;
+      if (absOffsetBig + totalTailBytesBig > BigInt(payloadBytes)) {
+        extraWarnings.push({
+          code: 'TRUNCATED_DYNAMIC_DATA',
+          severity: 'high',
+          message: `Dynamic parameter "${paramName}" length (${lenBig.toString()}) extends past calldata end (${payloadBytes} bytes).`,
+        });
+        return { ok: false, value: null };
+      }
+
+      recordRange(absOffsetNum, absOffsetNum + Number(totalTailBytesBig));
+      if (startWordIdx < words.length) {
+        words[startWordIdx].role = 'tail-length';
+        words[startWordIdx].paramName = paramName;
+        words[startWordIdx].paramType = type;
+        words[startWordIdx].display = `length = ${lenNum}`;
+      }
+
+      const arrValues = [];
+      for (let k = 0; k < lenNum; k += 1) {
+        const dec = decodeStaticRegion(
+          payloadHex,
+          words,
+          startWordIdx + 1 + k * elemWords,
+          elemType,
+          `${paramName}[${k}]`,
+          'tail-element',
+          depth + 1
+        );
+        arrValues.push(dec.value);
+        if (dec.dirtyPadding) {
+          extraWarnings.push({
+            code: 'NON_CANONICAL_ABI_WORD',
+            severity: 'medium',
+            message: `Array "${paramName}[${k}]" (${elemType}) has dirty non-zero padding bits.`,
+          });
+        }
+      }
+      return { ok: true, value: arrValues };
+    }
+
+    // Dynamic element array (e.g. bytes[], string[], uint256[][])
+    const offsetTableBytesBig = 32n + lenBig * 32n;
+    if (absOffsetBig + offsetTableBytesBig > BigInt(payloadBytes)) {
+      extraWarnings.push({
+        code: 'TRUNCATED_DYNAMIC_DATA',
+        severity: 'high',
+        message: `Dynamic array "${paramName}" (${type}) offset table extends past calldata end (${payloadBytes} bytes).`,
+      });
+      return { ok: false, value: null };
+    }
+
+    recordRange(absOffsetNum, absOffsetNum + Number(offsetTableBytesBig));
+    if (startWordIdx < words.length) {
+      words[startWordIdx].role = 'tail-length';
+      words[startWordIdx].paramName = paramName;
+      words[startWordIdx].paramType = type;
+      words[startWordIdx].display = `length = ${lenNum}`;
+    }
+
+    const elemBaseByteOffset = absOffsetNum + 32;
+    const arrItems = [];
+    let allOk = true;
+    for (let k = 0; k < lenNum; k += 1) {
+      const elemSlotIdx = startWordIdx + 1 + k;
+      const elemOffsetHex = payloadHex.slice(elemSlotIdx * 64, (elemSlotIdx + 1) * 64);
+      const elemOffsetBig = BigInt(`0x${elemOffsetHex}`);
+      if (elemSlotIdx < words.length) {
+        words[elemSlotIdx].role = 'tail-element';
+        words[elemSlotIdx].paramName = `${paramName}[${k}]`;
+        words[elemSlotIdx].paramType = elemType;
+        words[elemSlotIdx].display =
+          BigInt(elemBaseByteOffset) + elemOffsetBig <= BigInt(payloadBytes)
+            ? `[${k}] offset -> 0x${elemOffsetBig.toString(16)}`
+            : `INVALID OFFSET 0x${elemOffsetBig.toString(16)}`;
+      }
+      const sub = decodeDynamicRegion({
+        payloadHex,
+        payloadBytes,
+        words,
+        baseByteOffset: elemBaseByteOffset,
+        relOffsetBig: elemOffsetBig,
+        minRelOffsetBytes: lenNum * 32,
+        type: elemType,
+        paramName: `${paramName}[${k}]`,
+        extraWarnings,
+        usedDynamicRanges,
+        depth: depth + 1,
+      });
+      if (!sub.ok) allOk = false;
+      arrItems.push(sub.value);
+    }
+    return { ok: allOk, value: arrItems };
+  }
+
+  return { ok: false, value: null };
 }
 
 /**
@@ -743,46 +1134,7 @@ export function decodeEvmCalldataAdvanced(rawCalldata, customSignature = '') {
     const headWordHex = payloadHex.slice(headCursor * 64, (headCursor + 1) * 64);
 
     if (!isDynamicAbiType(paramDef.type)) {
-      const fixedArrMatch = paramDef.type.match(/^(.+)\[(\d+)\]$/);
-      if (fixedArrMatch) {
-        const elemType = fixedArrMatch[1];
-        const fixedLen = Number(fixedArrMatch[2]);
-        const arrVals = [];
-        let anyDirty = false;
-        for (let k = 0; k < fixedLen; k += 1) {
-          const slotIdx = headCursor + k;
-          const slotHex = payloadHex.slice(slotIdx * 64, (slotIdx + 1) * 64);
-          const dec = decodeStaticWord(slotHex, elemType);
-          arrVals.push(dec.value);
-          words[slotIdx].role = 'static';
-          words[slotIdx].paramName = `${paramDef.name}[${k}]`;
-          words[slotIdx].paramType = elemType;
-          words[slotIdx].display = `[${k}] ${String(dec.value)}`;
-          if (dec.dirtyPadding) anyDirty = true;
-        }
-        if (anyDirty) {
-          extraWarnings.push({
-            code: 'NON_CANONICAL_ABI_WORD',
-            severity: 'medium',
-            message: `Fixed array "${paramDef.name}" (${paramDef.type}) has dirty non-zero padding bits.`,
-          });
-        }
-        decodedParams.push({
-          name: paramDef.name,
-          type: paramDef.type,
-          value: arrVals,
-          ...(anyDirty ? { dirtyPadding: true } : {}),
-        });
-        headCursor += slotSpan;
-        continue;
-      }
-
-      const dec = decodeStaticWord(headWordHex, paramDef.type);
-      words[headCursor].role = 'static';
-      words[headCursor].paramName = paramDef.name;
-      words[headCursor].paramType = paramDef.type;
-      words[headCursor].display = String(dec.value);
-
+      const dec = decodeStaticRegion(payloadHex, words, headCursor, paramDef.type, paramDef.name);
       if (dec.dirtyPadding) {
         extraWarnings.push({
           code: 'NON_CANONICAL_ABI_WORD',
@@ -790,15 +1142,14 @@ export function decodeEvmCalldataAdvanced(rawCalldata, customSignature = '') {
           message: `Parameter "${paramDef.name}" (${paramDef.type}) has dirty non-zero padding bits.`,
         });
       }
-
       decodedParams.push({
         name: paramDef.name,
         type: paramDef.type,
         value: dec.value,
-        bigIntVal: dec.bigIntVal,
+        ...(dec.bigIntVal !== undefined ? { bigIntVal: dec.bigIntVal } : {}),
         ...(dec.dirtyPadding ? { dirtyPadding: true } : {}),
       });
-      headCursor += 1;
+      headCursor += slotSpan;
     } else {
       const offsetWordIdx = headCursor;
       headCursor += 1;
@@ -811,152 +1162,26 @@ export function decodeEvmCalldataAdvanced(rawCalldata, customSignature = '') {
           ? `offset -> 0x${offsetBig.toString(16)} (${offsetBig.toString(10)}B)`
           : `INVALID OFFSET 0x${offsetBig.toString(16)}`;
 
-      if (offsetBig < BigInt(headSizeBytes)) {
-        extraWarnings.push({
-          code: 'INVALID_DYNAMIC_OFFSET',
-          severity: 'high',
-          message: `Dynamic parameter "${paramDef.name}" offset (${offsetBig.toString()}) points inside the ABI head (< ${headSizeBytes} bytes).`,
-        });
-        decodedParams.push({
-          name: paramDef.name,
-          type: paramDef.type,
-          value: null,
-          invalidOffset: true,
-        });
-        continue;
-      }
-      if (offsetBig % 32n !== 0n || offsetBig + 32n > BigInt(payloadBytes)) {
-        extraWarnings.push({
-          code: 'INVALID_DYNAMIC_OFFSET',
-          severity: 'high',
-          message: `Dynamic parameter "${paramDef.name}" offset (${offsetBig.toString()}) is unaligned or out of bounds (payload ${payloadBytes} bytes).`,
-        });
-        decodedParams.push({
-          name: paramDef.name,
-          type: paramDef.type,
-          value: null,
-          invalidOffset: true,
-        });
-        continue;
-      }
+      const dynRes = decodeDynamicRegion({
+        payloadHex,
+        payloadBytes,
+        words,
+        baseByteOffset: 0,
+        relOffsetBig: offsetBig,
+        minRelOffsetBytes: headSizeBytes,
+        type: paramDef.type,
+        paramName: paramDef.name,
+        extraWarnings,
+        usedDynamicRanges,
+        depth: 0,
+      });
 
-      const offsetNum = Number(offsetBig);
-      const lenWordIdx = offsetNum / 32;
-      const lenWordHex = payloadHex.slice(lenWordIdx * 64, (lenWordIdx + 1) * 64);
-      const lenBig = BigInt(`0x${lenWordHex}`);
-
-      if (lenBig > BigInt(MAX_DYNAMIC_ELEMENTS) && paramDef.type.endsWith('[]')) {
-        extraWarnings.push({
-          code: 'INVALID_DYNAMIC_LENGTH',
-          severity: 'high',
-          message: `Array "${paramDef.name}" declares ${lenBig.toString()} elements (exceeds safe decoder cap ${MAX_DYNAMIC_ELEMENTS}).`,
-        });
-        decodedParams.push({
-          name: paramDef.name,
-          type: paramDef.type,
-          value: null,
-          invalidOffset: true,
-        });
-        continue;
-      }
-
-      const isByteLike = paramDef.type === 'bytes' || paramDef.type === 'string';
-      const dataWordsNeededBig = isByteLike ? (lenBig + 31n) / 32n : lenBig;
-      const totalTailBytesBig = 32n + dataWordsNeededBig * 32n;
-
-      if (offsetBig + totalTailBytesBig > BigInt(payloadBytes)) {
-        extraWarnings.push({
-          code: 'TRUNCATED_DYNAMIC_DATA',
-          severity: 'high',
-          message: `Dynamic parameter "${paramDef.name}" length (${lenBig.toString()}) extends past calldata end (${payloadBytes} bytes).`,
-        });
-        decodedParams.push({
-          name: paramDef.name,
-          type: paramDef.type,
-          value: null,
-          invalidOffset: true,
-        });
-        continue;
-      }
-
-      const dataWordsNeeded = Number(dataWordsNeededBig);
-
-      const rangeStart = offsetNum;
-      const rangeEnd = offsetNum + Number(totalTailBytesBig);
-      const overlaps = usedDynamicRanges.some(([s, e]) => rangeStart < e && rangeEnd > s);
-      if (overlaps) {
-        extraWarnings.push({
-          code: 'OVERLAPPING_DYNAMIC_OFFSET',
-          severity: 'high',
-          message: `Dynamic parameter "${paramDef.name}" overlaps another dynamic tail region (ABI aliasing risk).`,
-        });
-      }
-      usedDynamicRanges.push([rangeStart, rangeEnd]);
-
-      const lenNum = Number(lenBig);
-      words[lenWordIdx].role = 'tail-length';
-      words[lenWordIdx].paramName = paramDef.name;
-      words[lenWordIdx].paramType = paramDef.type;
-      words[lenWordIdx].display = `length = ${lenNum}`;
-
-      if (paramDef.type === 'string' || paramDef.type === 'bytes') {
-        const rawSliceHex = payloadHex.slice(
-          (lenWordIdx + 1) * 64,
-          (lenWordIdx + 1) * 64 + lenNum * 2
-        );
-        const bytesVal = hexToBytes(rawSliceHex) || new Uint8Array(0);
-        const decodedVal =
-          paramDef.type === 'string' ? UTF8_DECODER.decode(bytesVal) : `0x${rawSliceHex}`;
-        for (let k = 0; k < dataWordsNeeded; k += 1) {
-          const wIdx = lenWordIdx + 1 + k;
-          if (wIdx < words.length) {
-            words[wIdx].role = 'tail-data';
-            words[wIdx].paramName = paramDef.name;
-            words[wIdx].paramType = paramDef.type;
-            words[wIdx].display =
-              paramDef.type === 'string' && k === 0 ? `"${decodedVal.slice(0, 32)}"` : `data[${k}]`;
-          }
-        }
-        decodedParams.push({ name: paramDef.name, type: paramDef.type, value: decodedVal });
-      } else if (paramDef.type.endsWith('[]')) {
-        const elemType = paramDef.type.slice(0, -2);
-        if (isDynamicAbiType(elemType)) {
-          // Nested dynamic element array (e.g. bytes[]): mark offset slots and keep raw representation
-          const arrItems = [];
-          for (let k = 0; k < lenNum; k += 1) {
-            const elemSlotIdx = lenWordIdx + 1 + k;
-            if (elemSlotIdx < words.length) {
-              words[elemSlotIdx].role = 'tail-element';
-              words[elemSlotIdx].paramName = paramDef.name;
-              words[elemSlotIdx].paramType = elemType;
-              arrItems.push(words[elemSlotIdx].wordHex);
-            }
-          }
-          decodedParams.push({ name: paramDef.name, type: paramDef.type, value: arrItems });
-        } else {
-          const arrValues = [];
-          for (let k = 0; k < lenNum; k += 1) {
-            const elemWordIdx = lenWordIdx + 1 + k;
-            const elemWordHex = payloadHex.slice(elemWordIdx * 64, (elemWordIdx + 1) * 64);
-            const dec = decodeStaticWord(elemWordHex, elemType);
-            arrValues.push(dec.value);
-            if (elemWordIdx < words.length) {
-              words[elemWordIdx].role = 'tail-element';
-              words[elemWordIdx].paramName = paramDef.name;
-              words[elemWordIdx].paramType = elemType;
-              words[elemWordIdx].display = `[${k}] ${String(dec.value)}`;
-            }
-            if (dec.dirtyPadding) {
-              extraWarnings.push({
-                code: 'NON_CANONICAL_ABI_WORD',
-                severity: 'medium',
-                message: `Array "${paramDef.name}[${k}]" (${elemType}) has dirty non-zero padding bits.`,
-              });
-            }
-          }
-          decodedParams.push({ name: paramDef.name, type: paramDef.type, value: arrValues });
-        }
-      }
+      decodedParams.push({
+        name: paramDef.name,
+        type: paramDef.type,
+        value: dynRes.value,
+        ...(!dynRes.ok ? { invalidOffset: true } : {}),
+      });
     }
   }
 
@@ -980,10 +1205,15 @@ export function decodeEvmCalldataAdvanced(rawCalldata, customSignature = '') {
 function analyzeCalldataRisks(functionName, params, existingWarnings = []) {
   const warnings = [...existingWarnings];
 
-  if (functionName === 'approve' || functionName === 'permit') {
-    const amountParam = params.find(
-      (p) => p.name === 'amount' || p.name === 'value' || p.type === 'uint256'
-    );
+  if (
+    functionName === 'approve' ||
+    functionName === 'increaseAllowance' ||
+    functionName === 'permit'
+  ) {
+    const amountParam =
+      params.find((p) => p.name === 'amount' || p.name === 'value' || p.name === 'addedValue') ||
+      (functionName === 'permit' && params[2]?.type === 'uint256' ? params[2] : null) ||
+      params.find((p) => p.type === 'uint256');
     if (amountParam?.bigIntVal !== undefined) {
       if (amountParam.bigIntVal >= UNLIMITED_THRESHOLD) {
         warnings.push({
@@ -992,7 +1222,7 @@ function analyzeCalldataRisks(functionName, params, existingWarnings = []) {
           message:
             'Unlimited token allowance (>= 2^255 / MAX_UINT256). A malicious or compromised spender can drain your entire token balance.',
         });
-      } else if (amountParam.bigIntVal === 0n) {
+      } else if (amountParam.bigIntVal === 0n && functionName !== 'increaseAllowance') {
         warnings.push({
           code: 'APPROVAL_REVOKE',
           severity: 'low',
@@ -1001,7 +1231,9 @@ function analyzeCalldataRisks(functionName, params, existingWarnings = []) {
       }
     }
     if (functionName === 'permit') {
-      const deadlineParam = params.find((p) => p.name === 'deadline');
+      const deadlineParam =
+        params.find((p) => p.name === 'deadline' || p.name === 'expiry') ||
+        (params[3]?.type === 'uint256' ? params[3] : null);
       if (deadlineParam?.bigIntVal !== undefined && deadlineParam.bigIntVal >= 2_000_000_000n) {
         warnings.push({
           code: 'INFINITE_OR_LONG_DEADLINE',
@@ -1039,25 +1271,40 @@ function analyzeCalldataRisks(functionName, params, existingWarnings = []) {
     }
   }
 
-  for (const p of params) {
-    if (p.type === 'address' && typeof p.value === 'string') {
-      const lower = p.value.toLowerCase();
-      if (lower === ZERO_ADDRESS || lower === DEAD_ADDRESS) {
+  const checkAddressValue = (val, label) => {
+    if (typeof val !== 'string') return;
+    const lower = val.toLowerCase();
+    if (lower === ZERO_ADDRESS || lower === DEAD_ADDRESS) {
+      warnings.push({
+        code: 'BURN_OR_ZERO_ADDRESS',
+        severity: 'high',
+        message: `Parameter "${label}" targets ${lower} (zero/burn address). Funds sent there are permanently lost.`,
+      });
+    } else {
+      const chk = inspectEip55Checksum(val);
+      if (chk.isMixedCase && !chk.checksumValid) {
         warnings.push({
-          code: 'BURN_OR_ZERO_ADDRESS',
+          code: 'EIP55_CHECKSUM_MISMATCH',
           severity: 'high',
-          message: `Parameter "${p.name}" targets ${lower} (zero/burn address). Funds sent there are permanently lost.`,
+          message: `Parameter "${label}" fails EIP-55 mixed-case checksum (possible address poisoning!). Expected ${chk.expectedChecksum}.`,
         });
-      } else {
-        const chk = inspectEip55Checksum(p.value);
-        if (chk.isMixedCase && !chk.checksumValid) {
-          warnings.push({
-            code: 'EIP55_CHECKSUM_MISMATCH',
-            severity: 'high',
-            message: `Parameter "${p.name}" fails EIP-55 mixed-case checksum (possible address poisoning!). Expected ${chk.expectedChecksum}.`,
-          });
-        }
       }
+    }
+  };
+
+  const inspectAddressArray = (val, label) => {
+    if (Array.isArray(val)) {
+      val.forEach((item, idx) => inspectAddressArray(item, `${label}[${idx}]`));
+    } else {
+      checkAddressValue(val, label);
+    }
+  };
+
+  for (const p of params) {
+    if (p.type === 'address') {
+      checkAddressValue(p.value, p.name);
+    } else if (getBaseTypeName(p.type) === 'address') {
+      inspectAddressArray(p.value, p.name);
     }
   }
 
@@ -1134,8 +1381,21 @@ function collectEip712Dependencies(primaryType, types, visited = new Set(), stac
   stack.add(primaryType);
   visited.add(primaryType);
   for (const field of fields) {
-    const base = getBaseTypeName(String(field?.type || ''));
-    if (!isEip712AtomicType(base) && safeOwnGet(types, base)) {
+    if (
+      !field ||
+      typeof field !== 'object' ||
+      typeof field.name !== 'string' ||
+      !field.name.trim() ||
+      typeof field.type !== 'string' ||
+      !field.type.trim()
+    ) {
+      throw new Error(`Malformed EIP-712 field definition inside "${primaryType}".`);
+    }
+    const base = getBaseTypeName(field.type);
+    if (!isEip712AtomicType(base)) {
+      if (!safeOwnGet(types, base)) {
+        throw new Error(`Referenced EIP-712 struct type "${base}" is missing from types.`);
+      }
       collectEip712Dependencies(base, types, visited, stack);
     }
   }
@@ -1154,13 +1414,35 @@ export function encodeEip712Type(primaryType, types) {
     .join('');
 }
 
-function encodeEip712ValueBytes(typeStr, value, types) {
+function encodeEip712ValueBytes(typeStr, value, types, depth = 0) {
+  if (depth > MAX_ABI_DEPTH) {
+    throw new Error(`EIP-712 value nesting exceeds max depth (${MAX_ABI_DEPTH}).`);
+  }
   // Arrays (T[] or T[N]) -> keccak256(concat(encodedItems))
   if (typeStr.endsWith(']')) {
     const bracketIdx = typeStr.lastIndexOf('[');
+    if (bracketIdx <= 0) {
+      throw new Error(`Malformed EIP-712 array type "${typeStr}".`);
+    }
     const elemType = typeStr.slice(0, bracketIdx);
-    const arr = Array.isArray(value) ? value : [];
-    const chunks = arr.map((item) => encodeEip712ValueBytes(elemType, item, types));
+    const lenSpec = typeStr.slice(bracketIdx + 1, -1);
+    if (!Array.isArray(value)) {
+      throw new Error(`EIP-712 field of type "${typeStr}" must be an array.`);
+    }
+    if (value.length > MAX_DYNAMIC_ELEMENTS) {
+      throw new Error(`EIP-712 array exceeds max ${MAX_DYNAMIC_ELEMENTS} elements.`);
+    }
+    if (lenSpec !== '') {
+      if (!/^\d+$/.test(lenSpec) || Number(lenSpec) === 0) {
+        throw new Error(`Invalid fixed array length in EIP-712 type "${typeStr}".`);
+      }
+      if (value.length !== Number(lenSpec)) {
+        throw new Error(
+          `EIP-712 fixed array "${typeStr}" expects ${lenSpec} item(s), got ${value.length}.`
+        );
+      }
+    }
+    const chunks = value.map((item) => encodeEip712ValueBytes(elemType, item, types, depth + 1));
     const total = new Uint8Array(chunks.length * 32);
     chunks.forEach((c, idx) => total.set(c, idx * 32));
     return keccak256Bytes(total);
@@ -1178,14 +1460,17 @@ function encodeEip712ValueBytes(typeStr, value, types) {
     if (value === null || value === undefined) {
       return new Uint8Array(32);
     }
-    return hashEip712StructBytes(typeStr, value, types).digest;
+    if (typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`EIP-712 struct "${typeStr}" value must be an object.`);
+    }
+    return hashEip712StructBytes(typeStr, value, types, depth + 1).digest;
   }
 
   const enc = encodeStaticValue(typeStr, value);
   return hexToBytes(enc.wordHex);
 }
 
-function hashEip712StructBytes(primaryType, data, types) {
+function hashEip712StructBytes(primaryType, data, types, depth = 0) {
   const encodedTypeStr = encodeEip712Type(primaryType, types);
   const typeHashBytes = keccak256Bytes(UTF8_ENCODER.encode(encodedTypeStr));
   const fields = safeOwnGet(types, primaryType);
@@ -1202,7 +1487,7 @@ function hashEip712StructBytes(primaryType, data, types) {
 
   for (const field of fields) {
     const val = safeOwnGet(data, field.name);
-    const encodedWord = encodeEip712ValueBytes(field.type, val, types);
+    const encodedWord = encodeEip712ValueBytes(field.type, val, types, depth);
     chunks.push(encodedWord);
     encodedFields.push({
       name: field.name,
@@ -1300,52 +1585,116 @@ export function evaluateEip712(typedData, options = {}) {
 export function analyzeEip712Risks(typedData, options = {}) {
   const warnings = [];
   const { domain = {}, primaryType = '', message = {}, types = {} } = typedData || {};
-  const expectedChainId =
-    options.expectedChainId !== undefined ? Number(options.expectedChainId) : null;
+
+  let expectedChainIdBig = null;
+  if (
+    options.expectedChainId !== undefined &&
+    options.expectedChainId !== null &&
+    options.expectedChainId !== ''
+  ) {
+    try {
+      expectedChainIdBig = parseBigIntInput(options.expectedChainId);
+    } catch {
+      expectedChainIdBig = null;
+    }
+  }
   const nowTs =
     options.currentTimestamp !== undefined
       ? Number(options.currentTimestamp)
       : Math.floor(Date.now() / 1000);
 
-  // 1. Domain replay protections
+  // Determine the actual signed EIP712Domain field set (prevents silent domain field omission)
+  const declaredDomainFields = safeOwnGet(types, 'EIP712Domain');
+  const hasExplicitDomainType = Array.isArray(declaredDomainFields);
+  const signedDomainFieldNames = hasExplicitDomainType
+    ? new Set(declaredDomainFields.map((f) => f?.name).filter(Boolean))
+    : new Set(
+        DEFAULT_EIP712_DOMAIN_FIELDS.filter((f) => safeOwnGet(domain, f.name) !== undefined).map(
+          (f) => f.name
+        )
+      );
+
+  if (hasExplicitDomainType && domain && typeof domain === 'object') {
+    for (const k of Object.keys(domain)) {
+      if (!RESERVED_PROTO_KEYS.has(k) && !signedDomainFieldNames.has(k)) {
+        warnings.push({
+          code: 'UNSIGNED_EXTRA_FIELD',
+          severity: 'high',
+          message: `Domain field "${k}" is displayed in domain JSON but omitted from types.EIP712Domain, so it is NOT bound by the signature!`,
+        });
+      }
+    }
+  }
+
+  // 1. Domain replay protections (must be BOTH present in domain AND signed in types.EIP712Domain)
   const chainIdRaw = safeOwnGet(domain, 'chainId');
-  if (chainIdRaw === undefined || chainIdRaw === null || chainIdRaw === '') {
+  const chainIdSigned = signedDomainFieldNames.has('chainId');
+  if (!chainIdSigned || chainIdRaw === undefined || chainIdRaw === null || chainIdRaw === '') {
     warnings.push({
       code: 'MISSING_CHAIN_ID',
       severity: 'high',
       message:
-        'EIP712Domain omits chainId: this off-chain signature can potentially be replayed across different EVM networks.',
+        'EIP712Domain omits chainId from the signed domain separator: this off-chain signature can potentially be replayed across different EVM networks.',
     });
-  } else if (expectedChainId !== null && Number(chainIdRaw) !== expectedChainId) {
-    warnings.push({
-      code: 'CHAIN_ID_MISMATCH',
-      severity: 'high',
-      message: `Domain chainId (${chainIdRaw}) does not match active chainId (${expectedChainId}). Never sign a cross-chain mismatched domain.`,
-    });
+  } else {
+    let domainChainIdBig = null;
+    try {
+      domainChainIdBig = parseBigIntInput(chainIdRaw);
+    } catch {
+      domainChainIdBig = null;
+    }
+    if (domainChainIdBig === null || domainChainIdBig <= 0n) {
+      warnings.push({
+        code: 'CHAIN_ID_MISMATCH',
+        severity: 'high',
+        message: `Domain chainId (${String(chainIdRaw)}) is invalid or zero.`,
+      });
+    } else if (expectedChainIdBig !== null && domainChainIdBig !== expectedChainIdBig) {
+      warnings.push({
+        code: 'CHAIN_ID_MISMATCH',
+        severity: 'high',
+        message: `Domain chainId (${domainChainIdBig.toString()}) does not match active chainId (${expectedChainIdBig.toString()}). Never sign a cross-chain mismatched domain.`,
+      });
+    }
   }
 
   const verifyingContract = safeOwnGet(domain, 'verifyingContract');
-  if (!verifyingContract) {
+  const verifyingContractSigned = signedDomainFieldNames.has('verifyingContract');
+  if (!verifyingContractSigned || !verifyingContract) {
     warnings.push({
       code: 'MISSING_VERIFYING_CONTRACT',
       severity: 'high',
       message:
-        'EIP712Domain omits verifyingContract: signature is not bound to a specific smart contract address.',
+        'EIP712Domain omits verifyingContract from the signed domain separator: signature is not bound to a specific smart contract address.',
     });
-  } else if (String(verifyingContract).toLowerCase() === ZERO_ADDRESS) {
-    warnings.push({
-      code: 'ZERO_VERIFYING_CONTRACT',
-      severity: 'high',
-      message:
-        'verifyingContract is the zero address (0x000...000) — suspicious replay or spoofed domain.',
-    });
+  } else {
+    const vcLower = String(verifyingContract).toLowerCase();
+    if (vcLower === ZERO_ADDRESS) {
+      warnings.push({
+        code: 'ZERO_VERIFYING_CONTRACT',
+        severity: 'high',
+        message:
+          'verifyingContract is the zero address (0x000...000) — suspicious replay or spoofed domain.',
+      });
+    } else if (vcLower === DEAD_ADDRESS) {
+      warnings.push({
+        code: 'BURN_OR_ZERO_ADDRESS',
+        severity: 'high',
+        message: `Domain verifyingContract targets ${vcLower} (burn address).`,
+      });
+    }
   }
 
-  // 2. Recursive scan of addresses, permit allowances, deadlines, and zero-consideration marketplace orders
-  const inspectAddressesInObject = (obj, pathPrefix = '') => {
-    if (!obj || typeof obj !== 'object') return;
+  // 2. Cycle-safe recursive scan of addresses, permit allowances, deadlines, and zero-consideration orders
+  const visitedObjects = new WeakSet();
+  const inspectAddressesInObject = (obj, pathPrefix = '', depth = 0) => {
+    if (!obj || typeof obj !== 'object' || depth > MAX_ABI_DEPTH * 2) return;
+    if (visitedObjects.has(obj)) return;
+    visitedObjects.add(obj);
     if (Array.isArray(obj)) {
-      obj.forEach((item, idx) => inspectAddressesInObject(item, `${pathPrefix}[${idx}]`));
+      obj.forEach((item, idx) =>
+        inspectAddressesInObject(item, `${pathPrefix}[${idx}]`, depth + 1)
+      );
       return;
     }
     for (const key of Object.keys(obj)) {
@@ -1373,7 +1722,7 @@ export function analyzeEip712Risks(typedData, options = {}) {
           });
         }
       } else if (val && typeof val === 'object') {
-        inspectAddressesInObject(val, fieldPath);
+        inspectAddressesInObject(val, fieldPath, depth + 1);
       }
     }
   };
@@ -1381,17 +1730,20 @@ export function analyzeEip712Risks(typedData, options = {}) {
   inspectAddressesInObject(domain, 'domain');
   inspectAddressesInObject(message, 'message');
 
-  // Check allowance / value fields on Permit-style signatures
-  const isPermitLike = /permit/i.test(primaryType) || safeOwnGet(message, 'spender') !== undefined;
-  const checkAmountField = (val, label) => {
+  // Check allowance / value fields on Permit, Permit2 (uint160), and DAI Permit (allowed: true)
+  const isPermitLike =
+    /permit|approv|allow/i.test(primaryType) ||
+    safeOwnGet(message, 'spender') !== undefined ||
+    safeOwnGet(message, 'permitted') !== undefined;
+  const checkAmountField = (val, label, threshold = UNLIMITED_THRESHOLD) => {
     if (val === undefined || val === null) return;
     try {
       const bi = parseBigIntInput(val);
-      if (bi >= UNLIMITED_THRESHOLD) {
+      if (bi >= threshold) {
         warnings.push({
           code: 'UNLIMITED_PERMIT_VALUE',
           severity: 'critical',
-          message: `Unlimited gasless approval in "${label}" (>= 2^255 / MAX_UINT256). Signing this lets the spender transfer your entire balance without an on-chain approval tx.`,
+          message: `Unlimited gasless approval in "${label}" (${bi.toString()}). Signing this lets the spender transfer your entire balance without an on-chain approval tx.`,
         });
       }
     } catch {
@@ -1402,17 +1754,41 @@ export function analyzeEip712Risks(typedData, options = {}) {
   if (isPermitLike) {
     checkAmountField(safeOwnGet(message, 'value'), 'message.value');
     checkAmountField(safeOwnGet(message, 'amount'), 'message.amount');
+    if (safeOwnGet(message, 'allowed') === true) {
+      warnings.push({
+        code: 'UNLIMITED_PERMIT_VALUE',
+        severity: 'critical',
+        message:
+          'DAI-style Permit sets "allowed: true", granting unlimited token allowance to spender.',
+      });
+    }
     const details = safeOwnGet(message, 'details');
     if (Array.isArray(details)) {
       details.forEach((d, idx) =>
-        checkAmountField(safeOwnGet(d, 'amount'), `details[${idx}].amount`)
+        checkAmountField(
+          safeOwnGet(d, 'amount'),
+          `details[${idx}].amount`,
+          UNLIMITED_UINT160_THRESHOLD
+        )
       );
     } else if (details && typeof details === 'object') {
-      checkAmountField(safeOwnGet(details, 'amount'), 'details.amount');
+      checkAmountField(
+        safeOwnGet(details, 'amount'),
+        'details.amount',
+        UNLIMITED_UINT160_THRESHOLD
+      );
+    }
+    const permitted = safeOwnGet(message, 'permitted');
+    if (Array.isArray(permitted)) {
+      permitted.forEach((p, idx) =>
+        checkAmountField(safeOwnGet(p, 'amount'), `permitted[${idx}].amount`)
+      );
+    } else if (permitted && typeof permitted === 'object') {
+      checkAmountField(safeOwnGet(permitted, 'amount'), 'permitted.amount');
     }
   }
 
-  // Check deadline / expiration
+  // Check deadline / expiration / expiry / endTime / validBefore
   const checkDeadline = (val, label) => {
     if (val === undefined || val === null) return;
     try {
@@ -1436,26 +1812,51 @@ export function analyzeEip712Risks(typedData, options = {}) {
   };
   checkDeadline(safeOwnGet(message, 'deadline'), 'message.deadline');
   checkDeadline(safeOwnGet(message, 'sigDeadline'), 'message.sigDeadline');
-  checkDeadline(safeOwnGet(safeOwnGet(message, 'details'), 'expiration'), 'details.expiration');
+  checkDeadline(safeOwnGet(message, 'expiry'), 'message.expiry');
+  checkDeadline(safeOwnGet(message, 'endTime'), 'message.endTime');
+  checkDeadline(safeOwnGet(message, 'validBefore'), 'message.validBefore');
+  const detailsForExp = safeOwnGet(message, 'details');
+  if (Array.isArray(detailsForExp)) {
+    detailsForExp.forEach((d, idx) =>
+      checkDeadline(safeOwnGet(d, 'expiration'), `details[${idx}].expiration`)
+    );
+  } else {
+    checkDeadline(safeOwnGet(detailsForExp, 'expiration'), 'details.expiration');
+  }
 
-  // Check Seaport / marketplace zero-consideration phishing orders
+  // Check Seaport / marketplace zero-consideration phishing orders (incl. omitted consideration, endAmount=0, or recipient != offerer)
   const offer = safeOwnGet(message, 'offer');
   const consideration = safeOwnGet(message, 'consideration');
-  if (Array.isArray(offer) && offer.length > 0 && Array.isArray(consideration)) {
-    const hasPositiveConsideration = consideration.some((c) => {
-      try {
-        const amt = parseBigIntInput(safeOwnGet(c, 'startAmount') ?? '0');
-        return amt > 0n;
-      } catch {
-        return false;
-      }
-    });
-    if (consideration.length === 0 || !hasPositiveConsideration) {
+  const offerer = safeOwnGet(message, 'offerer');
+  const offererLower = typeof offerer === 'string' ? offerer.toLowerCase() : null;
+  if (Array.isArray(offer) && offer.length > 0) {
+    const hasValidConsiderationToOfferer =
+      Array.isArray(consideration) &&
+      consideration.some((c) => {
+        try {
+          const startAmt = parseBigIntInput(safeOwnGet(c, 'startAmount') ?? '0');
+          const endRaw = safeOwnGet(c, 'endAmount');
+          const endAmt = endRaw !== undefined ? parseBigIntInput(endRaw) : startAmt;
+          if (startAmt <= 0n || endAmt <= 0n) return false;
+          const recipient = safeOwnGet(c, 'recipient');
+          if (offererLower && typeof recipient === 'string') {
+            return recipient.toLowerCase() === offererLower;
+          }
+          return true;
+        } catch {
+          return false;
+        }
+      });
+    if (
+      !Array.isArray(consideration) ||
+      consideration.length === 0 ||
+      !hasValidConsiderationToOfferer
+    ) {
       warnings.push({
         code: 'ZERO_CONSIDERATION_ORDER',
         severity: 'critical',
         message:
-          'Zero-Ether Marketplace Phishing Pattern: you are offering assets in "offer" while receiving 0 value in "consideration".',
+          'Zero-Ether Marketplace Phishing Pattern: you are offering assets in "offer" without guaranteed positive "consideration" paid to the offerer.',
       });
     }
   }

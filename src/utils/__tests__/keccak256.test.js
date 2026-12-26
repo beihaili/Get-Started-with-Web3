@@ -43,6 +43,25 @@ describe('keccak256 & EIP-55 pure-JS implementation', () => {
     expect(keccak256Hex('a'.repeat(136))).toBe(
       '0xa6c4d403279fe3e0af03729caada8374b5ca54d8065329a3ebcaeb4b60aa386e'
     );
+    expect(keccak256Utf8('The quick brown fox jumps over the lazy dog')).toBe(
+      '0x4d741b6f1eb29cb2a9b9911c82f56fa8d73b04959d3d9d222895df6c0b28aa15'
+    );
+    expect(keccak256Utf8('你好Web3🚀')).toBe(
+      '0xa24a119e72559de005e528d744470ec9b054dbeacf391370dbbad428ad27359a'
+    );
+    expect(keccak256Utf8('a'.repeat(135))).toBe(
+      '0x34367dc248bbd832f4e3e69dfaac2f92638bd0bbd18f2912ba4ef454919cf446'
+    );
+    expect(keccak256Utf8('a'.repeat(137))).toBe(
+      '0xd869f639c7046b4929fc92a4d988a8b22c55fbadb802c0c66ebcd484f1915f39'
+    );
+    expect(keccak256Utf8('a'.repeat(272))).toBe(
+      '0xcf7fcd4f705ee749930d19ca84561a9bf62516bd90a471545fa2f49fdc7e63c8'
+    );
+    expect(keccak256Hex('0x')).toBe(keccak256Utf8(''));
+    expect(keccak256Hex('0X616263')).toBe(keccak256Utf8('abc'));
+    expect(() => keccak256Hex('0x1')).toThrow(/hex/i);
+    expect(() => keccak256Hex('0xzz')).toThrow(/hex/i);
     expect(Buffer.from(h135).equals(Buffer.from(h136))).toBe(false);
     expect(Buffer.from(h136).equals(Buffer.from(h137))).toBe(false);
   });

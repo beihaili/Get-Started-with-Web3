@@ -196,15 +196,23 @@ export function hexToBytes(hexInput) {
 
 /**
  * Compute 0x-prefixed Keccak-256 hex digest from bytes, UTF-8 text, or hex input.
+ * Rejects malformed 0x-prefixed hex strings (odd length or non-hex chars) instead
+ * of silently hashing them as UTF-8 text.
  * @param {Uint8Array|string} data
  */
 export function keccak256Hex(data) {
-  const bytes =
-    data instanceof Uint8Array
-      ? data
-      : typeof data === 'string' && /^0x[0-9a-fA-F]*$/.test(data) && data.length % 2 === 0
-        ? hexToBytes(data)
-        : UTF8_ENCODER.encode(String(data ?? ''));
+  let bytes;
+  if (data instanceof Uint8Array) {
+    bytes = data;
+  } else if (typeof data === 'string' && /^0x/i.test(data.trim())) {
+    const parsed = hexToBytes(data);
+    if (parsed === null) {
+      throw new Error('Invalid 0x-prefixed hexadecimal input for keccak256Hex.');
+    }
+    bytes = parsed;
+  } else {
+    bytes = UTF8_ENCODER.encode(String(data ?? ''));
+  }
   return bytesToHex(keccak256Bytes(bytes), true);
 }
 

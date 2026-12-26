@@ -386,14 +386,24 @@ export function encodeScriptNum(num) {
   return encodeScriptNum(BigInt(n));
 }
 
-export function decodeScriptNum(bytes, maxNumSize = 4) {
-  if (!bytes || bytes.length === 0) return { ok: true, value: 0 };
+export function decodeScriptNum(bytes, maxNumSize = 4, requireMinimal = false) {
+  if (!bytes || bytes.length === 0) return { ok: true, value: 0, bigValue: 0n };
   if (bytes.length > maxNumSize) {
     return {
       ok: false,
       code: 'SCRIPTNUM_OVERFLOW',
       message: `Script number exceeds ${maxNumSize}-byte limit (got ${bytes.length} bytes).`,
     };
+  }
+  if (requireMinimal) {
+    const lastByte = bytes[bytes.length - 1];
+    if ((lastByte & 0x7f) === 0 && (bytes.length <= 1 || (bytes[bytes.length - 2] & 0x80) === 0)) {
+      return {
+        ok: false,
+        code: 'NON_MINIMAL_SCRIPTNUM',
+        message: `Non-minimally encoded Bitcoin Script number (0x${bytesToHex(bytes)}).`,
+      };
+    }
   }
   let result = 0;
   for (let i = 0; i < bytes.length; i += 1) {
@@ -1053,11 +1063,13 @@ export function disassembleBitcoinBytes(input) {
   };
 }
 
-function isP2shScriptPubKey(instructions) {
+function isP2shScriptPubKey(instructions, rawBytes) {
+  if (rawBytes && rawBytes.length !== 23) return false;
   return (
     instructions.length === 3 &&
     instructions[0].opcode === 0xa9 && // OP_HASH160
     instructions[1].kind === 'push' &&
+    instructions[1].opcode === 0x14 && // BIP-16 requires exact direct 20-byte push (0x14)
     instructions[1].data.length === 20 &&
     instructions[2].opcode === 0x87 // OP_EQUAL
   );
@@ -1146,19 +1158,22 @@ function defaultVerifySignature(sigBytes, pubkeyBytes, txContext) {
   if (txContext.invalidSignatureHexes?.has(sigHex)) {
     return false;
   }
+  if (typeof txContext.verifySignature === 'function') {
+    return Boolean(txContext.verifySignature(sigBytes, pubkeyBytes));
+  }
   if (txContext.validSignaturePairs && txContext.validSignaturePairs.length > 0) {
     return txContext.validSignaturePairs.some(
       (pair) => pair.sigHex === sigHex && pair.pubHex === pubHex
     );
   }
-  if (txContext.keySigPairs && Object.hasOwn(txContext.keySigPairs, pubHex)) {
-    return txContext.keySigPairs[pubHex] === sigHex;
+  if (txContext.keySigPairs && typeof txContext.keySigPairs === 'object') {
+    return Object.hasOwn(txContext.keySigPairs, pubHex) && txContext.keySigPairs[pubHex] === sigHex;
   }
-  if (typeof txContext.verifySignature === 'function') {
-    return Boolean(txContext.verifySignature(sigBytes, pubkeyBytes));
+  // Fail-closed by default: never accept arbitrary non-zero bytes as valid ECDSA/Schnorr signatures
+  if (txContext.allowDemoSignatures === true) {
+    return sigBytes.some((b) => b !== 0) && pubkeyBytes.some((b) => b !== 0);
   }
-  // Educational default for custom scripts: non-empty signature & non-all-zero pubkey
-  return sigBytes.some((b) => b !== 0) && pubkeyBytes.some((b) => b !== 0);
+  return false;
 }
 
 /**
@@ -1212,6 +1227,8 @@ export function traceBitcoinScript({
         : 0xfffffffe,
     version: Number.isFinite(Number(txContext.version)) ? Number(txContext.version) : 2,
     enforceNullDummy: txContext.enforceNullDummy !== false,
+    enforceMinimalData: txContext.enforceMinimalData !== false,
+    allowDemoSignatures: txContext.allowDemoSignatures === true,
     invalidSignatureHexes:
       txContext.invalidSignatureHexes instanceof Set
         ? txContext.invalidSignatureHexes
@@ -1221,7 +1238,7 @@ export function traceBitcoinScript({
     verifySignature: txContext.verifySignature,
   };
 
-  const p2shCandidate = isP2shScriptPubKey(pubCompiled.instructions);
+  const p2shCandidate = isP2shScriptPubKey(pubCompiled.instructions, pubCompiled.bytes);
   const sigIsPushOnly = sigCompiled.instructions.every((inst) => inst.kind === 'push');
 
   const stack = [];
@@ -1272,6 +1289,8 @@ export function traceBitcoinScript({
   let savedP2shStack = null;
 
   function runPhase(instructions, phaseName, globalOffset) {
+    // Bitcoin Core EvalScript starts every script phase (scriptSig, scriptPubKey, redeemScript) with an empty altstack
+    altStack.length = 0;
     const condStack = [];
     let opCount = 0;
 
@@ -1310,18 +1329,12 @@ export function traceBitcoinScript({
         return null;
       };
 
-      // Disabled opcodes fail unconditionally even inside skipped OP_IF branches
+      // Disabled opcodes fail unconditionally even inside skipped OP_IF branches.
+      // Unknown/unassigned opcodes (0xba..0xff) only fail when executed (inside an active branch).
       if (inst.kind === 'opcode' && DISABLED_OPCODES.has(inst.opcode)) {
         return failStep(
           'DISABLED_OPCODE',
           `Opcode ${inst.op} (${inst.opcodeHex}) is disabled in Bitcoin Script for security.`
-        );
-      }
-
-      if (inst.kind === 'opcode' && inst.op.startsWith('OP_UNKNOWN_')) {
-        return failStep(
-          'UNKNOWN_OPCODE',
-          `Unknown or unassigned opcode ${inst.op} (${inst.opcodeHex}).`
         );
       }
 
@@ -1628,7 +1641,7 @@ export function traceBitcoinScript({
         // OP_PICK / OP_ROLL
         const u = requireStack(1);
         if (u) return u;
-        const nRes = decodeScriptNum(stack.pop().bytes, 4);
+        const nRes = decodeScriptNum(stack.pop().bytes, 4, ctx.enforceMinimalData);
         if (!nRes.ok) return failStep(nRes.code, nRes.message);
         const n = nRes.value;
         if (n < 0 || n >= stack.length) {
@@ -1703,7 +1716,7 @@ export function traceBitcoinScript({
         // Unary arithmetic / logic
         const u = requireStack(1);
         if (u) return u;
-        const aRes = decodeScriptNum(stack.pop().bytes, 4);
+        const aRes = decodeScriptNum(stack.pop().bytes, 4, ctx.enforceMinimalData);
         if (!aRes.ok) return failStep(aRes.code, aRes.message);
         const a = aRes.value;
         let res;
@@ -1719,9 +1732,9 @@ export function traceBitcoinScript({
         // Binary arithmetic / comparison
         const u = requireStack(2);
         if (u) return u;
-        const bRes = decodeScriptNum(stack.pop().bytes, 4);
+        const bRes = decodeScriptNum(stack.pop().bytes, 4, ctx.enforceMinimalData);
         if (!bRes.ok) return failStep(bRes.code, bRes.message);
-        const aRes = decodeScriptNum(stack.pop().bytes, 4);
+        const aRes = decodeScriptNum(stack.pop().bytes, 4, ctx.enforceMinimalData);
         if (!aRes.ok) return failStep(aRes.code, aRes.message);
         const a = aRes.value;
         const b = bRes.value;
@@ -1752,11 +1765,11 @@ export function traceBitcoinScript({
         // OP_WITHIN (x, min, max -> min <= x < max)
         const u = requireStack(3);
         if (u) return u;
-        const maxRes = decodeScriptNum(stack.pop().bytes, 4);
+        const maxRes = decodeScriptNum(stack.pop().bytes, 4, ctx.enforceMinimalData);
         if (!maxRes.ok) return failStep(maxRes.code, maxRes.message);
-        const minRes = decodeScriptNum(stack.pop().bytes, 4);
+        const minRes = decodeScriptNum(stack.pop().bytes, 4, ctx.enforceMinimalData);
         if (!minRes.ok) return failStep(minRes.code, minRes.message);
-        const xRes = decodeScriptNum(stack.pop().bytes, 4);
+        const xRes = decodeScriptNum(stack.pop().bytes, 4, ctx.enforceMinimalData);
         if (!xRes.ok) return failStep(xRes.code, xRes.message);
         const ok = xRes.value >= minRes.value && xRes.value < maxRes.value ? 1 : 0;
         stack.push({ bytes: encodeScriptNum(ok), label: ok ? 'TRUE' : 'FALSE' });
@@ -1802,7 +1815,7 @@ export function traceBitcoinScript({
         // OP_CHECKMULTISIG / OP_CHECKMULTISIGVERIFY (includes Satoshi off-by-one dummy bug)
         const u1 = requireStack(1);
         if (u1) return u1;
-        const nKeysRes = decodeScriptNum(stack.pop().bytes, 4);
+        const nKeysRes = decodeScriptNum(stack.pop().bytes, 4, ctx.enforceMinimalData);
         if (!nKeysRes.ok) return failStep(nKeysRes.code, nKeysRes.message);
         const nKeys = nKeysRes.value;
         if (nKeys < 0 || nKeys > MAX_MULTISIG_KEYS) {
@@ -1824,7 +1837,7 @@ export function traceBitcoinScript({
         for (let k = 0; k < nKeys; k += 1) {
           pubkeys.push(stack.pop());
         }
-        const nSigsRes = decodeScriptNum(stack.pop().bytes, 4);
+        const nSigsRes = decodeScriptNum(stack.pop().bytes, 4, ctx.enforceMinimalData);
         if (!nSigsRes.ok) return failStep(nSigsRes.code, nSigsRes.message);
         const nSigs = nSigsRes.value;
         if (nSigs < 0 || nSigs > nKeys) {
@@ -1896,10 +1909,10 @@ export function traceBitcoinScript({
         // OP_CHECKLOCKTIMEVERIFY (BIP-65) - does NOT pop
         const u = requireStack(1);
         if (u) return u;
-        const lockRes = decodeScriptNum(stack[stack.length - 1].bytes, 5);
+        const lockRes = decodeScriptNum(stack[stack.length - 1].bytes, 5, ctx.enforceMinimalData);
         if (!lockRes.ok) {
           return failStep(
-            'CLTV_FAILED',
+            lockRes.code === 'NON_MINIMAL_SCRIPTNUM' ? 'NON_MINIMAL_SCRIPTNUM' : 'CLTV_FAILED',
             `OP_CHECKLOCKTIMEVERIFY invalid locktime number: ${lockRes.message}`
           );
         }
@@ -1932,40 +1945,41 @@ export function traceBitcoinScript({
         // OP_CHECKSEQUENCEVERIFY (BIP-112) - does NOT pop
         const u = requireStack(1);
         if (u) return u;
-        const seqRes = decodeScriptNum(stack[stack.length - 1].bytes, 5);
+        const seqRes = decodeScriptNum(stack[stack.length - 1].bytes, 5, ctx.enforceMinimalData);
         if (!seqRes.ok) {
           return failStep(
-            'CSV_FAILED',
+            seqRes.code === 'NON_MINIMAL_SCRIPTNUM' ? 'NON_MINIMAL_SCRIPTNUM' : 'CSV_FAILED',
             `OP_CHECKSEQUENCEVERIFY invalid sequence number: ${seqRes.message}`
           );
         }
-        const requiredSeq = seqRes.value;
-        if (requiredSeq < 0) {
+        const requiredSeqBig = seqRes.bigValue ?? BigInt(seqRes.value);
+        if (requiredSeqBig < 0n) {
           return failStep('CSV_FAILED', 'OP_CHECKSEQUENCEVERIFY sequence cannot be negative.');
         }
-        if ((requiredSeq & SEQUENCE_LOCKTIME_DISABLE_FLAG) === 0) {
+        const txSeqBig = BigInt(ctx.sequence >>> 0);
+        if ((requiredSeqBig & BigInt(SEQUENCE_LOCKTIME_DISABLE_FLAG)) === 0n) {
           if (ctx.version < 2) {
             return failStep(
               'CSV_FAILED',
               `OP_CHECKSEQUENCEVERIFY requires tx.version >= 2 (got ${ctx.version}).`
             );
           }
-          if ((ctx.sequence & SEQUENCE_LOCKTIME_DISABLE_FLAG) !== 0) {
+          if ((txSeqBig & BigInt(SEQUENCE_LOCKTIME_DISABLE_FLAG)) !== 0n) {
             return failStep(
               'CSV_FAILED',
               'OP_CHECKSEQUENCEVERIFY failed: tx.sequence has BIP-68 disable flag (bit 31) set.'
             );
           }
-          const reqTime = (requiredSeq & SEQUENCE_LOCKTIME_TYPE_FLAG) !== 0;
-          const txTime = (ctx.sequence & SEQUENCE_LOCKTIME_TYPE_FLAG) !== 0;
+          const reqTime = (requiredSeqBig & BigInt(SEQUENCE_LOCKTIME_TYPE_FLAG)) !== 0n;
+          const txTime = (txSeqBig & BigInt(SEQUENCE_LOCKTIME_TYPE_FLAG)) !== 0n;
           if (reqTime !== txTime) {
             return failStep(
               'CSV_FAILED',
               'OP_CHECKSEQUENCEVERIFY failed: relative locktime unit mismatch (blocks vs 512s intervals).'
             );
           }
-          const reqVal = requiredSeq & SEQUENCE_LOCKTIME_MASK;
-          const txVal = ctx.sequence & SEQUENCE_LOCKTIME_MASK;
+          const reqVal = Number(requiredSeqBig & BigInt(SEQUENCE_LOCKTIME_MASK));
+          const txVal = Number(txSeqBig & BigInt(SEQUENCE_LOCKTIME_MASK));
           if (reqVal > txVal) {
             return failStep(
               'CSV_FAILED',

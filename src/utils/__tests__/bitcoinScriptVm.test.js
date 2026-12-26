@@ -291,4 +291,125 @@ describe('bitcoinScriptVm', () => {
     expect(v09.valid).toBe(false);
     expect(v09.error.code).toBe('STACK_OVERFLOW');
   });
+
+  it('enforces fail-closed signatures, non-minimal CScriptNum, unexecuted unknown opcodes, altstack isolation, and BIP-16 P2SH exactness', () => {
+    // P0-1: Fail-closed signature verification (rejects forged non-zero bytes without explicit verifier/key binding)
+    const forgedSig = traceBitcoinScript({
+      scriptSig: '<01> <02>',
+      scriptPubKey: 'OP_CHECKSIG',
+    });
+    expect(forgedSig.ok).toBe(true);
+    expect(forgedSig.valid).toBe(false);
+    expect(forgedSig.error.code).toBe('FALSE_RESULT_AT_END');
+
+    // Unknown pubkey MUST NOT fall through when keySigPairs is provided
+    const unknownKey = traceBitcoinScript({
+      scriptSig: '<01> <02>',
+      scriptPubKey: 'OP_CHECKSIG',
+      txContext: BITCOIN_SCRIPT_PRESETS.p2pkh.txContext,
+    });
+    expect(unknownKey.valid).toBe(false);
+
+    // P0-2: Unknown/unassigned opcode (0xba) inside unexecuted OP_IF branch MUST be skipped cleanly,
+    // while executed 0xba MUST fail with UNKNOWN_OPCODE
+    const unexecUnknown = traceBitcoinScript({
+      scriptSig: '',
+      scriptPubKey: '0063ba6851',
+      format: 'hex',
+    });
+    expect(unexecUnknown.valid).toBe(true);
+    expect(unexecUnknown.steps.at(-1).mainStack[0].hex).toBe('01');
+
+    const execUnknown = traceBitcoinScript({
+      scriptSig: '',
+      scriptPubKey: '5163ba6851',
+      format: 'hex',
+    });
+    expect(execUnknown.valid).toBe(false);
+    expect(execUnknown.error.code).toBe('UNKNOWN_OPCODE');
+
+    // Nested unexecuted OP_IF with OP_RETURN + 0xff + OP_ELSE must skip safely
+    const nestedSkipped = traceBitcoinScript({
+      scriptSig: '',
+      scriptPubKey: '0063636a67ff686851',
+      format: 'hex',
+    });
+    expect(nestedSkipped.valid).toBe(true);
+
+    // P1-1: Non-minimal CScriptNum rejection under MINIMALDATA (default true in VM)
+    expect(decodeScriptNum(Uint8Array.of(0x00), 4, true).code).toBe('NON_MINIMAL_SCRIPTNUM');
+    expect(decodeScriptNum(Uint8Array.of(0x80), 4, true).code).toBe('NON_MINIMAL_SCRIPTNUM');
+    expect(decodeScriptNum(Uint8Array.of(0x01, 0x00), 4, true).code).toBe('NON_MINIMAL_SCRIPTNUM');
+    expect(decodeScriptNum(Uint8Array.of(0x01, 0x80), 4, true).code).toBe('NON_MINIMAL_SCRIPTNUM');
+    expect(decodeScriptNum(Uint8Array.of(0x80, 0x00), 4, true)).toMatchObject({
+      ok: true,
+      value: 128,
+    });
+
+    expect(
+      traceBitcoinScript({ scriptSig: '', scriptPubKey: '01005193', format: 'hex' }).error.code
+    ).toBe('NON_MINIMAL_SCRIPTNUM');
+    expect(
+      traceBitcoinScript({ scriptSig: '', scriptPubKey: '01805193', format: 'hex' }).error.code
+    ).toBe('NON_MINIMAL_SCRIPTNUM');
+    expect(
+      traceBitcoinScript({ scriptSig: '', scriptPubKey: '0201005193', format: 'hex' }).error.code
+    ).toBe('NON_MINIMAL_SCRIPTNUM');
+    expect(
+      traceBitcoinScript({ scriptSig: '', scriptPubKey: '0100b1', format: 'hex' }).error.code
+    ).toBe('NON_MINIMAL_SCRIPTNUM');
+
+    // Verify 4-byte CScriptNum minimum is -2147483647 (0x00000080 is non-minimal -0, NOT -2147483648)
+    expect(decodeScriptNum(Uint8Array.of(0x00, 0x00, 0x00, 0x80)).value).toBe(0);
+    expect(encodeScriptNum(-2147483648n)).toHaveLength(5);
+    expect(compileBitcoinAsm('-2147483648').code).toBe('SCRIPTNUM_OVERFLOW');
+
+    // P1-2: AltStack is cleared between scriptSig and scriptPubKey phases (Bitcoin Core VerifyScript)
+    const altLeak = traceBitcoinScript({
+      scriptSig: 'OP_1 OP_TOALTSTACK',
+      scriptPubKey: 'OP_FROMALTSTACK',
+    });
+    expect(altLeak.valid).toBe(false);
+    expect(altLeak.error.code).toBe('ALT_STACK_UNDERFLOW');
+
+    // P1-3: BIP-16 P2SH requires exact 23-byte pattern (0xa9 0x14 <20B> 0x87), NOT OP_PUSHDATA1 (0x4c 0x14)
+    const redeemHex = compileBitcoinAsm('OP_1').hex;
+    const redeemHash = bytesToHex(hash160Bytes(hexToBytes(redeemHex)));
+    const nonP2shPushdata1 = traceBitcoinScript({
+      scriptSig: `01${redeemHex}`,
+      scriptPubKey: `a94c14${redeemHash}87`,
+      format: 'hex',
+    });
+    expect(nonP2shPushdata1.valid).toBe(true);
+    expect(nonP2shPushdata1.isP2sh).toBe(false);
+
+    // OP_CHECKMULTISIG negative / oversized key & sig counts
+    expect(
+      traceBitcoinScript({ scriptSig: '', scriptPubKey: '-1 OP_CHECKMULTISIG' }).error.code
+    ).toBe('INVALID_MULTISIG_KEY_COUNT');
+    expect(
+      traceBitcoinScript({ scriptSig: '', scriptPubKey: '21 OP_CHECKMULTISIG' }).error.code
+    ).toBe('INVALID_MULTISIG_KEY_COUNT');
+    expect(
+      traceBitcoinScript({
+        scriptSig: '',
+        scriptPubKey: 'OP_2 <02> OP_1 OP_CHECKMULTISIG',
+      }).error.code
+    ).toBe('INVALID_MULTISIG_SIG_COUNT');
+    expect(
+      traceBitcoinScript({
+        scriptSig: '',
+        scriptPubKey: '-1 <02> OP_1 OP_CHECKMULTISIG',
+      }).error.code
+    ).toBe('INVALID_MULTISIG_SIG_COUNT');
+
+    // BIP-112 CSV with 5-byte sequence having disable flag clear vs set
+    const csvDisableFlag = traceBitcoinScript({
+      scriptSig: '',
+      scriptPubKey: '050000008000b27551', // 0x80000000 (disable bit 31 set) -> treated as NOP
+      format: 'hex',
+      txContext: { version: 1, sequence: 0 },
+    });
+    expect(csvDisableFlag.valid).toBe(true);
+  });
 });

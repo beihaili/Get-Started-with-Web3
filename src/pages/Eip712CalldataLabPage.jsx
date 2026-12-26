@@ -149,7 +149,9 @@ export default function Eip712CalldataLabPage() {
         if (p.type === 'address') return '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
         if (p.type === 'bool') return 'true';
         if (p.type.endsWith('[]')) return '[]';
-        if (p.type.startsWith('bytes')) return '0x';
+        const fixedBytesMatch = p.type.match(/^bytes(\d+)$/);
+        if (fixedBytesMatch) return `0x${'00'.repeat(Number(fixedBytesMatch[1]))}`;
+        if (p.type === 'bytes') return '0x';
         return '100';
       });
       setArgInputs(nextArgs);

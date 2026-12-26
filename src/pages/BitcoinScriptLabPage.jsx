@@ -205,7 +205,10 @@ export default function BitcoinScriptLabPage() {
                 }
             : presetId === 'htlc'
               ? { ...BITCOIN_SCRIPT_PRESETS.htlc.txContext, lockTime: Number(txLockTime) || 0 }
-              : {};
+              : {
+                  // Keep built-in demo key bindings active in Custom mode while remaining fail-closed for forged signatures
+                  keySigPairs: { ...BITCOIN_SCRIPT_PRESETS.p2shMultisig.txContext.keySigPairs },
+                };
 
     if (!sigValid && presetId === 'p2pkh') {
       const sigHex = Object.values(BITCOIN_SCRIPT_PRESETS.p2pkh.txContext.keySigPairs)[0];
