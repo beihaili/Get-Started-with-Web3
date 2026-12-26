@@ -9,7 +9,11 @@ import {
   GITHUB_REPO,
   GITHUB_USERNAME,
 } from '../src/config/courseData.js';
-import { buildSiteUrl, normalizeSiteBaseUrl } from '../src/config/siteConfig.js';
+import {
+  buildGithubBlobUrl,
+  buildSiteUrl,
+  normalizeSiteBaseUrl,
+} from '../src/config/siteConfig.js';
 import {
   CALLDATA_BUILDER_PRESETS,
   EIP712_PRESETS,
@@ -23,8 +27,11 @@ const SCRIPT_DIR = import.meta.dirname ?? path.dirname(fileURLToPath(import.meta
 const DEFAULT_PROJECT_ROOT = path.resolve(SCRIPT_DIR, '..');
 
 export const CHECKED_DATE_UTC = '2026-12-26';
+export const DATAPACKAGE_CREATED_UTC = '2026-12-26T00:00:00Z';
 export const LICENSE_SPDX = 'CC BY 4.0';
+export const LICENSE_SPDX_ID = 'CC-BY-4.0';
 export const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
+export const DATAPACKAGE_SCHEMA_URL = 'https://datapackage.org/profiles/2.0/datapackage.json';
 export const DEFAULT_REFERENCE_TIMESTAMP = 1766700000; // 2025-12-25T22:00:00Z
 export const MAX_UINT160 = (1n << 160n) - 1n;
 
@@ -40,63 +47,68 @@ export const DATASET_FILES = {
   curriculumCsv: 'public/data/web3-curriculum-index.csv',
   vectorsJson: 'public/data/eip712-phishing-vectors.json',
   vectorsCsv: 'public/data/eip712-phishing-vectors.csv',
+  datapackageJson: 'public/data/datapackage.json',
 };
 
-export const CURRICULUM_CSV_COLUMNS = [
-  'row_id',
-  'module_id',
-  'module_title_zh',
-  'module_title_en',
-  'lesson_id',
-  'title_zh',
-  'title_en',
-  'lesson_path',
-  'route_zh',
-  'route_en',
-  'canonical_url_zh',
-  'canonical_url_en',
-  'source_file_zh',
-  'source_file_en',
-  'sha256_zh',
-  'sha256_en',
-  'bytes_zh',
-  'bytes_en',
-  'has_zh',
-  'has_en',
-  'lab_kind',
-  'lab_path',
-  'lab_url_zh',
-  'lab_url_en',
-  'license',
-  'checked_date_utc',
+export const CURRICULUM_SCHEMA_FIELDS = [
+  { name: 'row_id', type: 'string' },
+  { name: 'module_id', type: 'string' },
+  { name: 'module_title_zh', type: 'string' },
+  { name: 'module_title_en', type: 'string' },
+  { name: 'lesson_id', type: 'string' },
+  { name: 'title_zh', type: 'string' },
+  { name: 'title_en', type: 'string' },
+  { name: 'lesson_path', type: 'string' },
+  { name: 'route_zh', type: 'string' },
+  { name: 'route_en', type: 'string' },
+  { name: 'canonical_url_zh', type: 'string' },
+  { name: 'canonical_url_en', type: 'string' },
+  { name: 'source_file_zh', type: 'string' },
+  { name: 'source_file_en', type: 'string' },
+  { name: 'sha256_zh', type: 'string' },
+  { name: 'sha256_en', type: 'string' },
+  { name: 'bytes_zh', type: 'integer' },
+  { name: 'bytes_en', type: 'integer' },
+  { name: 'has_zh', type: 'boolean' },
+  { name: 'has_en', type: 'boolean' },
+  { name: 'lab_kind', type: 'string' },
+  { name: 'lab_path', type: 'string' },
+  { name: 'lab_url_zh', type: 'string' },
+  { name: 'lab_url_en', type: 'string' },
+  { name: 'license', type: 'string' },
+  { name: 'checked_date_utc', type: 'date' },
 ];
 
-export const SECURITY_VECTORS_CSV_COLUMNS = [
-  'vector_id',
-  'category',
-  'vector_kind',
-  'standard',
-  'title_zh',
-  'title_en',
-  'is_malicious',
-  'risk_level',
-  'expected_chain_id',
-  'reference_timestamp_utc',
-  'canonical_signature',
-  'function_selector',
-  'primary_type',
-  'domain_separator',
-  'struct_hash',
-  'signing_digest',
-  'warning_codes',
-  'warning_zh',
-  'warning_en',
-  'payload_sha256',
-  'interactive_lab_url_zh',
-  'interactive_lab_url_en',
-  'license',
-  'checked_date_utc',
+export const CURRICULUM_CSV_COLUMNS = CURRICULUM_SCHEMA_FIELDS.map((field) => field.name);
+
+export const SECURITY_VECTORS_SCHEMA_FIELDS = [
+  { name: 'vector_id', type: 'string' },
+  { name: 'category', type: 'string' },
+  { name: 'vector_kind', type: 'string' },
+  { name: 'standard', type: 'string' },
+  { name: 'title_zh', type: 'string' },
+  { name: 'title_en', type: 'string' },
+  { name: 'is_malicious', type: 'boolean' },
+  { name: 'risk_level', type: 'string' },
+  { name: 'expected_chain_id', type: 'string' },
+  { name: 'reference_timestamp_utc', type: 'string' },
+  { name: 'canonical_signature', type: 'string' },
+  { name: 'function_selector', type: 'string' },
+  { name: 'primary_type', type: 'string' },
+  { name: 'domain_separator', type: 'string' },
+  { name: 'struct_hash', type: 'string' },
+  { name: 'signing_digest', type: 'string' },
+  { name: 'warning_codes', type: 'string' },
+  { name: 'warning_zh', type: 'string' },
+  { name: 'warning_en', type: 'string' },
+  { name: 'payload_sha256', type: 'string' },
+  { name: 'interactive_lab_url_zh', type: 'string' },
+  { name: 'interactive_lab_url_en', type: 'string' },
+  { name: 'license', type: 'string' },
+  { name: 'checked_date_utc', type: 'date' },
 ];
+
+export const SECURITY_VECTORS_CSV_COLUMNS = SECURITY_VECTORS_SCHEMA_FIELDS.map((field) => field.name);
 
 const WARNING_LABELS = {
   UNLIMITED_APPROVAL: {
@@ -250,21 +262,30 @@ function findLessonReadme(projectRoot, lang, lessonPath) {
 }
 
 /**
+ * CWE-1236 spreadsheet formula triggers (=, +, -, @, |, TAB, CR, Unicode minus −,
+ * fullwidth ＝＋－＠｜, and small-form ﹦﹢﹣﹫), including after any leading
+ * Unicode Cf/Zs/Zl/Zp/Cc characters, BOM (U+FEFF), or U+180E.
+ */
+export const CSV_FORMULA_TRIGGER_RE =
+  /^(?:[\t\r|]|[\p{Cf}\p{Zs}\p{Zl}\p{Zp}\p{Cc}\u180e\ufeff]*[=+\-@\t\r|\u2212\uff1d\uff0b\uff0d\uff20\uff5c\ufe66\ufe62\ufe63\ufe6b])/u;
+
+/**
  * Neutralize CSV spreadsheet formula injection (CWE-1236).
- * Prefixes leading trigger characters (=, +, -, @, tab, CR) or leading whitespace
- * followed by (=, +, -, @) with a single quote.
+ * Prefixes leading formula triggers (ASCII or fullwidth, directly or preceded by
+ * Unicode Cf/Zs/Zl/Zp/Cc/BOM) with a single quote.
  */
 export function sanitizeCsvCell(value) {
   if (value === null || value === undefined) return '';
+  if (typeof value === 'number' && !Number.isFinite(value)) {
+    throw new Error(`Cannot export non-finite number to CSV: ${String(value)}`);
+  }
   let text;
   if (Array.isArray(value)) {
     text = value.join('|');
-  } else if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'bigint') {
-    text = String(value);
   } else {
     text = String(value);
   }
-  if (/^(?:[=+\-@\t\r]| +[=+\-@])/.test(text)) {
+  if (text.length > 0 && CSV_FORMULA_TRIGGER_RE.test(text)) {
     return `'${text}`;
   }
   return text;
@@ -1010,19 +1031,198 @@ export function buildEip712PhishingVectorsDataset() {
   };
 }
 
+export function buildDataPackage({
+  curriculum,
+  curriculumJson,
+  curriculumCsv,
+  vectors,
+  vectorsJson,
+  vectorsCsv,
+}) {
+  const ccBy40License = {
+    name: LICENSE_SPDX_ID,
+    title: 'Creative Commons Attribution 4.0 International',
+    path: LICENSE_URL,
+  };
+  const curriculumSource = {
+    title: 'Get Started with Web3 — Course Curriculum Config (src/config/courseData.js)',
+    path: buildGithubBlobUrl('src/config/courseData.js'),
+  };
+  const eip712Source = {
+    title: 'EVM Calldata & EIP-712 Pure-JS Engine (src/utils/evmCalldataEip712.js)',
+    path: buildGithubBlobUrl('src/utils/evmCalldataEip712.js'),
+  };
+  const allSources = [curriculumSource, eip712Source];
+
+  const makeResource = ({
+    name,
+    fileName,
+    title,
+    description,
+    format,
+    mediatype,
+    content,
+    rowCount,
+    sources,
+    schemaFields,
+  }) => {
+    const buf = Buffer.from(content, 'utf8');
+    const resource = {
+      profile: format === 'csv' ? 'tabular-data-resource' : 'data-resource',
+      name,
+      path: fileName,
+      url: buildSiteUrl(`/data/${fileName}`, SITE_BASE_URL),
+      title,
+      description,
+      format,
+      mediatype,
+      encoding: 'utf-8',
+      bytes: buf.byteLength,
+      hash: `sha256:${sha256Hex(buf)}`,
+      row_count: rowCount,
+      license: LICENSE_SPDX_ID,
+      licenses: [ccBy40License],
+      checked_date_utc: CHECKED_DATE_UTC,
+      sources,
+    };
+    if (format === 'csv' && schemaFields) {
+      resource.dialect = {
+        delimiter: ',',
+        lineTerminator: '\r\n',
+        quoteChar: '"',
+        doubleQuote: true,
+        header: true,
+      };
+      resource.schema = {
+        fields: schemaFields.map((field) => ({ name: field.name, type: field.type })),
+      };
+    }
+    return resource;
+  };
+
+  const resources = [
+    makeResource({
+      name: 'web3-curriculum-index-json',
+      fileName: 'web3-curriculum-index.json',
+      title: 'Bilingual Web3 Curriculum Index (ZH/EN, JSON)',
+      description:
+        'Machine-readable index of all 11 modules and 62 bilingual lessons with canonical routes, interactive lab URLs, and raw-file SHA-256 fingerprints.',
+      format: 'json',
+      mediatype: 'application/json',
+      content: curriculumJson,
+      rowCount: curriculum.rows.length,
+      sources: [curriculumSource],
+    }),
+    makeResource({
+      name: 'web3-curriculum-index-csv',
+      fileName: 'web3-curriculum-index.csv',
+      title: 'Bilingual Web3 Curriculum Index (ZH/EN, CSV)',
+      description:
+        'Strict RFC 4180 CRLF, CWE-1236 formula-safe CSV export maintaining 1:1 row and column parity with web3-curriculum-index.json.',
+      format: 'csv',
+      mediatype: 'text/csv',
+      content: curriculumCsv,
+      rowCount: curriculum.rows.length,
+      sources: [curriculumSource],
+      schemaFields: CURRICULUM_SCHEMA_FIELDS,
+    }),
+    makeResource({
+      name: 'eip712-phishing-vectors-json',
+      fileName: 'eip712-phishing-vectors.json',
+      title: 'Bilingual EIP-712, Permit2 & ERC-20 Calldata Security Vectors (ZH/EN, JSON)',
+      description:
+        'Deterministic, zero-private-key EIP-712, Permit2 (uint160), DAI Permit, Seaport 1.5, and ERC-20/ERC-721 calldata vectors computed live via src/utils/evmCalldataEip712.js.',
+      format: 'json',
+      mediatype: 'application/json',
+      content: vectorsJson,
+      rowCount: vectors.rows.length,
+      sources: [eip712Source],
+    }),
+    makeResource({
+      name: 'eip712-phishing-vectors-csv',
+      fileName: 'eip712-phishing-vectors.csv',
+      title: 'Bilingual EIP-712, Permit2 & ERC-20 Calldata Security Vectors (ZH/EN, CSV)',
+      description:
+        'Strict RFC 4180 CRLF, CWE-1236 formula-safe CSV export maintaining 1:1 row parity with eip712-phishing-vectors.json.',
+      format: 'csv',
+      mediatype: 'text/csv',
+      content: vectorsCsv,
+      rowCount: vectors.rows.length,
+      sources: [eip712Source],
+      schemaFields: SECURITY_VECTORS_SCHEMA_FIELDS,
+    }),
+  ];
+
+  return {
+    $schema: DATAPACKAGE_SCHEMA_URL,
+    profile: 'data-package',
+    name: 'get-started-with-web3-geo-datasets',
+    id: buildSiteUrl('/data/datapackage.json', SITE_BASE_URL),
+    title: 'Get Started with Web3 — Bilingual Curriculum & EIP-712 Security Datasets',
+    description:
+      'Deterministic Frictionless Data Package indexing the Get Started with Web3 bilingual curriculum (11 modules, 62 lessons) and zero-private-key EIP-712 / Permit2 / ERC-20 calldata security vectors with exact SHA-256 checksums, byte lengths, and row counts. Licensed CC-BY-4.0.',
+    version: '1.0.0',
+    created: DATAPACKAGE_CREATED_UTC,
+    checked_date_utc: CHECKED_DATE_UTC,
+    homepage: `${SITE_BASE_URL}/`,
+    sourceUrl: REPO_URL,
+    generated_by: 'scripts/build-geo-datasets.mjs',
+    license: LICENSE_SPDX_ID,
+    licenses: [ccBy40License],
+    keywords: [
+      'web3',
+      'bitcoin',
+      'ethereum',
+      'eip-712',
+      'permit2',
+      'calldata',
+      'smart-contract-security',
+      'curriculum',
+      'bilingual',
+      'open-data',
+      'frictionless',
+    ],
+    contributors: [
+      {
+        title: `${GITHUB_USERNAME} (@bhbtc1337)`,
+        path: `${SITE_BASE_URL}/`,
+        roles: ['maintainer', 'curator'],
+      },
+    ],
+    sources: allSources,
+    resources,
+  };
+}
+
 export async function buildGeoDatasets(options = {}) {
   const projectRoot = options.projectRoot || DEFAULT_PROJECT_ROOT;
   const curriculum = await buildCurriculumDataset(projectRoot);
   const vectors = buildEip712PhishingVectorsDataset();
 
+  const curriculumJson = `${JSON.stringify(curriculum, null, 2)}\n`;
+  const curriculumCsv = toRfc4180Csv(CURRICULUM_CSV_COLUMNS, curriculum.rows);
+  const vectorsJson = `${JSON.stringify(vectors, null, 2)}\n`;
+  const vectorsCsv = toRfc4180Csv(SECURITY_VECTORS_CSV_COLUMNS, vectors.rows);
+  const datapackage = buildDataPackage({
+    curriculum,
+    curriculumJson,
+    curriculumCsv,
+    vectors,
+    vectorsJson,
+    vectorsCsv,
+  });
+  const datapackageJson = `${JSON.stringify(datapackage, null, 2)}\n`;
+
   return {
     curriculum,
     vectors,
+    datapackage,
     outputs: {
-      [DATASET_FILES.curriculumJson]: `${JSON.stringify(curriculum, null, 2)}\n`,
-      [DATASET_FILES.curriculumCsv]: toRfc4180Csv(CURRICULUM_CSV_COLUMNS, curriculum.rows),
-      [DATASET_FILES.vectorsJson]: `${JSON.stringify(vectors, null, 2)}\n`,
-      [DATASET_FILES.vectorsCsv]: toRfc4180Csv(SECURITY_VECTORS_CSV_COLUMNS, vectors.rows),
+      [DATASET_FILES.curriculumJson]: curriculumJson,
+      [DATASET_FILES.curriculumCsv]: curriculumCsv,
+      [DATASET_FILES.vectorsJson]: vectorsJson,
+      [DATASET_FILES.vectorsCsv]: vectorsCsv,
+      [DATASET_FILES.datapackageJson]: datapackageJson,
     },
   };
 }
@@ -1043,6 +1243,7 @@ export async function writeGeoDatasets(options = {}) {
     files: writtenFiles,
     curriculumCounts: built.curriculum.counts,
     vectorCounts: built.vectors.counts,
+    resourceCount: built.datapackage.resources.length,
   };
 }
 
@@ -1074,6 +1275,7 @@ export async function checkGeoDatasets(options = {}) {
     mismatches,
     curriculumCounts: built.curriculum.counts,
     vectorCounts: built.vectors.counts,
+    resourceCount: built.datapackage.resources.length,
   };
 }
 
@@ -1096,7 +1298,7 @@ async function main() {
     }
     console.log(
       `[geo:check] OK — ${result.checkedFiles.length} files match byte-for-byte ` +
-        `(${result.curriculumCounts.lessons} curriculum rows, ${result.vectorCounts.totalRows} security vectors)`
+        `(${result.curriculumCounts.lessons} curriculum rows, ${result.vectorCounts.totalRows} security vectors, ${result.resourceCount} datapackage resources)`
     );
     return;
   }
@@ -1112,6 +1314,7 @@ async function main() {
   console.log(
     `[geo:build] Security vectors: ${result.vectorCounts.totalRows} total (${result.vectorCounts.eip712Vectors} EIP-712, ${result.vectorCounts.calldataVectors} calldata, ${result.vectorCounts.maliciousVectors} malicious)`
   );
+  console.log(`[geo:build] Frictionless datapackage: ${result.resourceCount} resources`);
 }
 
 const isMain =

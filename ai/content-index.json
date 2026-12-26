@@ -11,6 +11,7 @@
       "public/llms.txt",
       "public/ai/manifest.json",
       "public/ai/content-index.json",
+      "public/data/datapackage.json",
       "public/data/web3-curriculum-index.json",
       "public/data/web3-curriculum-index.csv",
       "public/data/eip712-phishing-vectors.json",
@@ -36,7 +37,7 @@
       "preferredFirstPath": "manual sponsorship or GitHub Sponsors-supported access before x402 or Stripe"
     }
   },
-  "generatedAt": "2026-12-26T04:18:55.402Z",
+  "generatedAt": "2026-12-26T04:32:06.465Z",
   "repository": {
     "name": "Get-Started-with-Web3",
     "owner": "beihaili",

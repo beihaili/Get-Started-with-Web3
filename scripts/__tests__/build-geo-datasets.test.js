@@ -14,10 +14,15 @@ import {
 } from '../../src/utils/evmCalldataEip712.js';
 import {
   CHECKED_DATE_UTC,
+  CSV_FORMULA_TRIGGER_RE,
   CURRICULUM_CSV_COLUMNS,
+  CURRICULUM_SCHEMA_FIELDS,
+  DATAPACKAGE_SCHEMA_URL,
   DATASET_FILES,
   LICENSE_SPDX,
+  LICENSE_SPDX_ID,
   SECURITY_VECTORS_CSV_COLUMNS,
+  SECURITY_VECTORS_SCHEMA_FIELDS,
   buildGeoDatasets,
   canonicalJsonStringify,
   checkGeoDatasets,
@@ -40,11 +45,20 @@ afterEach(async () => {
 
 /**
  * Strict RFC 4180 parser for verifying generated CSV files byte-for-byte.
+ * Rejects missing CRLF termination, bare CR/LF, unclosed quotes, stray mid-field
+ * quotes, trailing characters after closing quotes, and ragged row widths.
  */
 function parseRfc4180Csv(text) {
-  expect(text.endsWith('\r\n')).toBe(true);
-  // Ensure there are no bare LF characters outside CRLF line endings or quoted fields
+  if (typeof text !== 'string' || text.length === 0) {
+    throw new Error('CSV input must be a non-empty string');
+  }
+  if (!text.endsWith('\r\n')) {
+    throw new Error('RFC 4180 CSV must terminate with CRLF');
+  }
+
   let inQuotes = false;
+  let fieldStarted = false;
+  let justClosedQuote = false;
   const rows = [];
   let row = [];
   let field = '';
@@ -59,38 +73,77 @@ function parseRfc4180Csv(text) {
         i += 1;
       } else if (ch === '"') {
         inQuotes = false;
+        justClosedQuote = true;
       } else {
         field += ch;
       }
       continue;
     }
 
+    if (justClosedQuote) {
+      if (ch === ',') {
+        row.push(field);
+        field = '';
+        fieldStarted = false;
+        justClosedQuote = false;
+        continue;
+      }
+      if (ch === '\r' && next === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+        fieldStarted = false;
+        justClosedQuote = false;
+        i += 1;
+        continue;
+      }
+      throw new Error(`Invalid character after closing quote at offset ${i}`);
+    }
+
     if (ch === '"') {
-      expect(field).toBe('');
+      if (fieldStarted) {
+        throw new Error(`Unescaped quote inside unquoted field at offset ${i}`);
+      }
       inQuotes = true;
+      fieldStarted = true;
     } else if (ch === ',') {
       row.push(field);
       field = '';
-    } else if (ch === '\r' && next === '\n') {
+      fieldStarted = false;
+    } else if (ch === '\r') {
+      if (next !== '\n') {
+        throw new Error(`Bare CR outside quoted field at offset ${i}`);
+      }
       row.push(field);
       rows.push(row);
       row = [];
       field = '';
+      fieldStarted = false;
       i += 1;
+    } else if (ch === '\n') {
+      throw new Error(`Bare LF outside quoted field at offset ${i}`);
     } else {
-      expect(ch).not.toBe('\n');
-      expect(ch).not.toBe('\r');
       field += ch;
+      fieldStarted = true;
     }
   }
 
-  expect(inQuotes).toBe(false);
-  expect(row.length).toBe(0);
-  expect(field).toBe('');
+  if (inQuotes) {
+    throw new Error('Unterminated quoted field in CSV');
+  }
+  if (row.length > 0 || fieldStarted) {
+    throw new Error('Trailing unterminated record in CSV');
+  }
+  if (rows.length === 0) {
+    throw new Error('CSV is missing header row');
+  }
 
   const [header, ...body] = rows;
-  const objects = body.map((cells) => {
-    expect(cells.length).toBe(header.length);
+  const objects = body.map((cells, rowIdx) => {
+    if (cells.length !== header.length) {
+      throw new Error(`CSV row ${rowIdx + 1} has ${cells.length} fields, expected ${header.length}`);
+    }
     return Object.fromEntries(header.map((col, idx) => [col, cells[idx]]));
   });
   return { header, rows: objects };
@@ -202,10 +255,15 @@ describe('build-geo-datasets', () => {
         });
         expect(live.ok).toBe(true);
         expect(jsonRow.primary_type).toBe(live.primaryType);
+        expect(jsonRow.canonical_signature).toBe(live.encodedMessageType);
+        expect(jsonRow.encoded_domain_type).toBe(live.encodedDomainType);
+        expect(jsonRow.domain_type_hash).toBe(live.domainTypeHash);
+        expect(jsonRow.message_type_hash).toBe(live.messageTypeHash);
         expect(jsonRow.domain_separator).toBe(live.domainSeparator);
         expect(jsonRow.struct_hash).toBe(live.structHash);
         expect(jsonRow.signing_digest).toBe(live.signingDigest);
         expect(jsonRow.risk_level).toBe(live.riskLevel);
+        expect(jsonRow.warning_codes).toEqual([...new Set(live.warnings.map((w) => w.code))]);
         expect(jsonRow.payload_sha256).toBe(sha256(canonicalJsonStringify(jsonRow.typed_data)));
 
         // Exact CSV hash parity
@@ -222,10 +280,17 @@ describe('build-geo-datasets', () => {
         });
         expect(built.ok).toBe(true);
         const decoded = decodeEvmCalldataAdvanced(jsonRow.calldata, jsonRow.canonical_signature);
+        const decodedDefault = decodeEvmCalldataAdvanced(jsonRow.calldata);
         expect(decoded.ok).toBe(true);
+        expect(decodedDefault.ok).toBe(true);
         expect(jsonRow.calldata).toBe(built.calldata);
         expect(jsonRow.function_selector).toBe(built.selector);
         expect(jsonRow.risk_level).toBe(decoded.riskLevel);
+        expect(jsonRow.decoded_params).toEqual(decodedDefault.params);
+        expect(jsonRow.decoded_params.map(({ type, value }) => ({ type, value }))).toEqual(
+          decoded.params.map(({ type, value }) => ({ type, value }))
+        );
+        expect(jsonRow.warning_codes).toEqual([...new Set(decoded.warnings.map((w) => w.code))]);
         expect(jsonRow.payload_sha256).toBe(sha256(jsonRow.calldata.toLowerCase()));
 
         expect(csvRow.function_selector).toBe(built.selector);
@@ -281,10 +346,88 @@ describe('build-geo-datasets', () => {
       const parsed = parseRfc4180Csv(csvText);
       for (const row of parsed.rows) {
         for (const val of Object.values(row)) {
-          expect(/^(?:[=+\-@\t\r]| +[=+\-@])/.test(val)).toBe(false);
+          expect(CSV_FORMULA_TRIGGER_RE.test(val)).toBe(false);
         }
       }
     }
+  });
+
+  it('neutralizes Unicode Cf/Zs/Zl/Zp/Cc, BOM, pipe, and fullwidth CWE-1236 formula bypasses', () => {
+    const unicodeHostileCells = [
+      '\u2060=1+1', // Cf WORD JOINER
+      '\u200b+cmd|"/C calc"!A0', // Cf ZERO WIDTH SPACE
+      '\u202e@SUM(1)', // Cf RIGHT-TO-LEFT OVERRIDE
+      '\u00ad-1+1', // Cf SOFT HYPHEN
+      '\ufeff=1+1', // BOM
+      '\u180e\u2060\uff1d1+1', // MONGOLIAN VOWEL SEPARATOR + WJ + fullwidth =
+      '\u00a0=1+1', // Zs NBSP
+      '\u2003+1+1', // Zs EM SPACE
+      '\u3000-1+1', // Zs IDEOGRAPHIC SPACE
+      '\u2028=1+1', // Zl LINE SEPARATOR
+      '\u2029@SUM(1)', // Zp PARAGRAPH SEPARATOR
+      '\u0000=1+1', // Cc NUL
+      '\u000b=1+1', // Cc VT
+      '\n=1+1', // Cc LF
+      '\u0085=1+1', // Cc NEL
+      '|cmd|"/C calc"!A0', // ASCII pipe
+      '\uff1d1+1', // fullwidth =
+      '\uff0b1+1', // fullwidth +
+      '\uff0d1+1', // fullwidth -
+      '\uff20SUM(1)', // fullwidth @
+      '\uff5ccmd', // fullwidth |
+      '\u22121+1', // Unicode minus
+      '\u2060\u22121+1', // Cf + Unicode minus
+      '\ufe661+1', // small-form =
+      '\ufe621+1', // small-form +
+      '\ufe631+1', // small-form -
+      '\ufe6bSUM(1)', // small-form @
+    ];
+
+    for (const payload of unicodeHostileCells) {
+      const safe = sanitizeCsvCell(payload);
+      expect(safe, `Expected leading quote for ${JSON.stringify(payload)}`).toBe(`'${payload}`);
+      expect(CSV_FORMULA_TRIGGER_RE.test(safe)).toBe(false);
+    }
+
+    expect(() => sanitizeCsvCell(Number.NaN)).toThrow(/non-finite/i);
+    expect(() => sanitizeCsvCell(Number.POSITIVE_INFINITY)).toThrow(/non-finite/i);
+
+    const encoded = toRfc4180Csv(
+      ['payload'],
+      unicodeHostileCells.map((payload) => ({ payload }))
+    );
+    const reparsed = parseRfc4180Csv(encoded);
+    expect(reparsed.rows).toHaveLength(unicodeHostileCells.length);
+    for (let i = 0; i < unicodeHostileCells.length; i += 1) {
+      expect(reparsed.rows[i].payload).toBe(`'${unicodeHostileCells[i]}`);
+    }
+  });
+
+  it('rejects unclosed quotes, stray quotes, trailing chars, and bad line endings in strict parseRfc4180Csv', () => {
+    expect(() => parseRfc4180Csv('')).toThrow(/non-empty/i);
+    expect(() => parseRfc4180Csv('a,b\n1,2\r\n')).toThrow(/Bare LF/i);
+    expect(() => parseRfc4180Csv('a,b\r1,2\r\n')).toThrow(/Bare CR/i);
+    expect(() => parseRfc4180Csv('a,b\r\n1,2')).toThrow(/CRLF/i);
+    expect(() => parseRfc4180Csv('a,b\r\n"unclosed,2\r\n')).toThrow(/Unterminated quoted field/i);
+    expect(() => parseRfc4180Csv('a,b\r\n"escaped""still-open\r\n')).toThrow(
+      /Unterminated quoted field/i
+    );
+    expect(() => parseRfc4180Csv('a,b\r\nstray"quote,2\r\n')).toThrow(
+      /Unescaped quote inside unquoted field/i
+    );
+    expect(() => parseRfc4180Csv('a,b\r\n "leading-space",2\r\n')).toThrow(
+      /Unescaped quote inside unquoted field/i
+    );
+    expect(() => parseRfc4180Csv('a,b\r\n"closed"trailing,2\r\n')).toThrow(
+      /Invalid character after closing quote/i
+    );
+    expect(() => parseRfc4180Csv('a,b\r\n""x,2\r\n')).toThrow(
+      /Invalid character after closing quote/i
+    );
+    expect(() => parseRfc4180Csv('a,b\r\n"closed" ,2\r\n')).toThrow(
+      /Invalid character after closing quote/i
+    );
+    expect(() => parseRfc4180Csv('a,b\r\nonly-one\r\n')).toThrow(/expected 2/i);
   });
 
   it('contains zero private-key, mnemonic, or secret token leaks across generated GEO files', async () => {
@@ -314,6 +457,7 @@ describe('build-geo-datasets', () => {
     );
 
     const expectedUrls = [
+      'https://bhbtc.xyz/data/datapackage.json',
       'https://bhbtc.xyz/data/web3-curriculum-index.json',
       'https://bhbtc.xyz/data/web3-curriculum-index.csv',
       'https://bhbtc.xyz/data/eip712-phishing-vectors.json',
@@ -325,9 +469,16 @@ describe('build-geo-datasets', () => {
     }
     expect(publicLlms).toContain('CC BY 4.0');
 
+    expect(publicManifest.artifactContract.publicSurfaces).toContain('public/data/datapackage.json');
     expect(publicManifest.datasets.license).toBe('CC BY 4.0');
+    expect(publicManifest.datasets.licenseSpdx).toBe('CC-BY-4.0');
     expect(publicManifest.datasets.checkedDateUtc).toBe('2026-12-26');
-    const manifestUrls = publicManifest.datasets.entries.flatMap((e) => [e.jsonUrl, e.csvUrl]);
+    expect(publicManifest.datasets.datapackagePath).toBe('public/data/datapackage.json');
+    expect(publicManifest.datasets.datapackageUrl).toBe('https://bhbtc.xyz/data/datapackage.json');
+    const manifestUrls = [
+      publicManifest.datasets.datapackageUrl,
+      ...publicManifest.datasets.entries.flatMap((e) => [e.jsonUrl, e.csvUrl]),
+    ];
     expect(manifestUrls).toEqual(expect.arrayContaining(expectedUrls));
 
     const sourceLlms = await readFile(path.join(PROJECT_ROOT, 'ai', 'llms.txt'), 'utf8');
@@ -357,12 +508,13 @@ describe('build-geo-datasets', () => {
     const clean = await checkGeoDatasets({ projectRoot: tempRoot });
     expect(clean.ok).toBe(true);
 
-    // Tamper one CSV file and delete one JSON file
+    // Tamper one CSV file, tamper datapackage.json, and delete one JSON file
     await writeFile(
       path.join(tempRoot, DATASET_FILES.vectorsCsv),
       'tampered,csv\r\n1,2\r\n',
       'utf8'
     );
+    await writeFile(path.join(tempRoot, DATASET_FILES.datapackageJson), '{}\n', 'utf8');
     await unlink(path.join(tempRoot, DATASET_FILES.curriculumJson));
 
     const drifted = await checkGeoDatasets({ projectRoot: tempRoot });
@@ -370,9 +522,133 @@ describe('build-geo-datasets', () => {
     expect(drifted.mismatches).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ file: DATASET_FILES.vectorsCsv, reason: 'content-mismatch' }),
+        expect.objectContaining({
+          file: DATASET_FILES.datapackageJson,
+          reason: 'content-mismatch',
+        }),
         expect.objectContaining({ file: DATASET_FILES.curriculumJson, reason: 'missing' }),
       ])
     );
+  });
+
+  it('publishes a Frictionless datapackage.json with exact byte lengths, SHA-256 checksums, and row counts', async () => {
+    const dpRaw = await readFile(path.join(PROJECT_ROOT, DATASET_FILES.datapackageJson), 'utf8');
+    const dp = JSON.parse(dpRaw);
+
+    expect(dp.$schema).toBe(DATAPACKAGE_SCHEMA_URL);
+    expect(dp.profile).toBe('data-package');
+    expect(dp.license).toBe(LICENSE_SPDX_ID);
+    expect(dp.checked_date_utc).toBe(CHECKED_DATE_UTC);
+    expect(dp.resources).toHaveLength(4);
+
+    const curriculumDataset = JSON.parse(
+      await readFile(path.join(PROJECT_ROOT, DATASET_FILES.curriculumJson), 'utf8')
+    );
+    const vectorsDataset = JSON.parse(
+      await readFile(path.join(PROJECT_ROOT, DATASET_FILES.vectorsJson), 'utf8')
+    );
+
+    const expectedResources = [
+      {
+        file: DATASET_FILES.curriculumJson,
+        path: 'web3-curriculum-index.json',
+        mediatype: 'application/json',
+        rowCount: curriculumDataset.rows.length,
+        schemaFields: null,
+      },
+      {
+        file: DATASET_FILES.curriculumCsv,
+        path: 'web3-curriculum-index.csv',
+        mediatype: 'text/csv',
+        rowCount: curriculumDataset.rows.length,
+        schemaFields: CURRICULUM_SCHEMA_FIELDS,
+      },
+      {
+        file: DATASET_FILES.vectorsJson,
+        path: 'eip712-phishing-vectors.json',
+        mediatype: 'application/json',
+        rowCount: vectorsDataset.rows.length,
+        schemaFields: null,
+      },
+      {
+        file: DATASET_FILES.vectorsCsv,
+        path: 'eip712-phishing-vectors.csv',
+        mediatype: 'text/csv',
+        rowCount: vectorsDataset.rows.length,
+        schemaFields: SECURITY_VECTORS_SCHEMA_FIELDS,
+      },
+    ];
+
+    expect(dp.resources.map((r) => r.path)).toEqual(expectedResources.map((e) => e.path));
+
+    for (const expected of expectedResources) {
+      const res = dp.resources.find((r) => r.path === expected.path);
+      const rawBytes = await readFile(path.join(PROJECT_ROOT, expected.file));
+      expect(res.bytes).toBe(rawBytes.byteLength);
+      expect(res.hash).toBe(`sha256:${sha256(rawBytes)}`);
+      expect(res.row_count).toBe(expected.rowCount);
+      expect(res.mediatype).toBe(expected.mediatype);
+      expect(res.license).toBe('CC-BY-4.0');
+      expect(res.checked_date_utc).toBe('2026-12-26');
+      expect(res.url).toBe(`https://bhbtc.xyz/data/${expected.path}`);
+      if (expected.schemaFields) {
+        expect(res.profile).toBe('tabular-data-resource');
+        expect(res.dialect.lineTerminator).toBe('\r\n');
+        expect(res.schema.fields).toEqual(expected.schemaFields);
+      }
+    }
+  });
+
+  it('retains Node <20.11 import.meta.dirname fallback in both generator script and test file', async () => {
+    const scriptSrc = await readFile(path.join(PROJECT_ROOT, 'scripts', 'build-geo-datasets.mjs'), 'utf8');
+    const testSrc = await readFile(
+      path.join(PROJECT_ROOT, 'scripts', '__tests__', 'build-geo-datasets.test.js'),
+      'utf8'
+    );
+    const fallbackPattern =
+      /import\.meta\.dirname\s*\?\?\s*path\.dirname\(fileURLToPath\(import\.meta\.url\)\)/;
+    expect(scriptSrc).toMatch(fallbackPattern);
+    expect(testSrc).toMatch(fallbackPattern);
+  });
+
+  it('validates Frictionless datapackage.json metadata, HTTPS URLs, and zero-leak invariants', async () => {
+    const dp = JSON.parse(
+      await readFile(path.join(PROJECT_ROOT, DATASET_FILES.datapackageJson), 'utf8')
+    );
+
+    expect(dp.id).toBe('https://bhbtc.xyz/data/datapackage.json');
+    expect(dp.homepage).toBe('https://bhbtc.xyz/');
+    expect(dp.licenses).toEqual([
+      {
+        name: 'CC-BY-4.0',
+        title: 'Creative Commons Attribution 4.0 International',
+        path: 'https://creativecommons.org/licenses/by/4.0/',
+      },
+    ]);
+    expect(dp.sources.length).toBeGreaterThanOrEqual(2);
+    for (const src of dp.sources) {
+      expect(src.path).toMatch(/^https:\/\/github\.com\//);
+    }
+    for (const resource of dp.resources) {
+      expect(resource.url).toMatch(/^https:\/\/bhbtc\.xyz\/data\//);
+      expect(resource.encoding).toBe('utf-8');
+      expect(resource.licenses).toEqual(dp.licenses);
+    }
+  });
+
+  it('executes writeGeoDatasets + checkGeoDatasets end-to-end in a clean temp workspace', async () => {
+    tempRoot = await mkdtemp(path.join(os.tmpdir(), 'web3-geo-write-'));
+    await cp(path.join(PROJECT_ROOT, 'zh'), path.join(tempRoot, 'zh'), { recursive: true });
+    await cp(path.join(PROJECT_ROOT, 'en'), path.join(tempRoot, 'en'), { recursive: true });
+
+    const written = await writeGeoDatasets({ projectRoot: tempRoot });
+    expect(written.files).toEqual(Object.values(DATASET_FILES));
+    expect(written.resourceCount).toBe(4);
+
+    const verified = await checkGeoDatasets({ projectRoot: tempRoot });
+    expect(verified.ok).toBe(true);
+    expect(verified.checkedFiles).toEqual(Object.values(DATASET_FILES));
+    expect(verified.mismatches).toEqual([]);
   });
 
   it('covers Permit2 uint160, DAI allowed:true, Seaport hijack, domain omission, and EIP-55 poisoning', async () => {

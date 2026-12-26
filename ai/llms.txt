@@ -4,7 +4,7 @@ This repository exposes bilingual Web3 learning content for AI agents.
 
 Source: https://github.com/beihaili/Get-Started-with-Web3
 Homepage: https://bhbtc.xyz/
-Generated: 2026-12-26T04:18:55.402Z
+Generated: 2026-12-26T04:32:06.465Z
 
 ## Artifacts
 - Artifact contract: v1.0.0 (stable)
@@ -47,6 +47,7 @@ Generated: 2026-12-26T04:18:55.402Z
 
 ## Open Datasets (CC BY 4.0)
 License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Checked: 2026-12-26
+- Data Package (Frictionless JSON, CC-BY-4.0, SHA-256 + byte lengths + row counts): https://bhbtc.xyz/data/datapackage.json
 - web3-curriculum-index: All modules, bilingual lesson titles, canonical routes, interactive lab URLs, and raw-file SHA-256 content fingerprints.
   - JSON: https://bhbtc.xyz/data/web3-curriculum-index.json
   - CSV: https://bhbtc.xyz/data/web3-curriculum-index.csv

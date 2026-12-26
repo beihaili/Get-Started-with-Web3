@@ -29,6 +29,7 @@ export const AI_ARTIFACT_CONTRACT = {
     'public/llms.txt',
     'public/ai/manifest.json',
     'public/ai/content-index.json',
+    'public/data/datapackage.json',
     'public/data/web3-curriculum-index.json',
     'public/data/web3-curriculum-index.csv',
     'public/data/eip712-phishing-vectors.json',
@@ -84,8 +85,11 @@ export const PUBLIC_AI_ENTRYPOINTS = {
 
 export const GEO_DATASETS_METADATA = {
   license: 'CC BY 4.0',
+  licenseSpdx: 'CC-BY-4.0',
   licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
   checkedDateUtc: '2026-12-26',
+  datapackagePath: 'public/data/datapackage.json',
+  datapackageUrl: buildSiteUrl('/data/datapackage.json', SITE_BASE_URL),
   entries: [
     {
       id: 'web3-curriculum-index',
@@ -772,6 +776,7 @@ export function createLlmsTxt(index) {
     '',
     '## Open Datasets (CC BY 4.0)',
     `License: ${GEO_DATASETS_METADATA.license} (${GEO_DATASETS_METADATA.licenseUrl}) | Checked: ${GEO_DATASETS_METADATA.checkedDateUtc}`,
+    `- Data Package (Frictionless JSON, CC-BY-4.0, SHA-256 + byte lengths + row counts): ${GEO_DATASETS_METADATA.datapackageUrl}`,
     ...GEO_DATASETS_METADATA.entries.flatMap((entry) => [
       `- ${entry.id}: ${entry.description}`,
       `  - JSON: ${entry.jsonUrl}`,
