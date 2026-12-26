@@ -536,6 +536,59 @@ Allow: /private/public$
     ).toBe(`${embeddedNonLive}<link rel="canonical" href="https://site.example/">`);
   });
 
+  it('matches Chromium HTML5 tokenizer on Astra W3-126 PoCs (script <!-->/<!--->, DOCTYPE quotes, and unclosed end-tag attrs)', () => {
+    // Astra W3-126 P1-1 PoCs: HTML5 13.2.5.19-23 transitions <!-- directly to escaped-dash-dash;
+    // immediate '>' or '->' returns to script data state (mode 0), so inner </script> closes the script
+    // and Chromium parses the trailing <link> as a live tag (verified via Playwright Chromium).
+    for (const opener of ['<!-->', '<!--->']) {
+      const html =
+        `<script>${opener}<script></script>` +
+        `<link rel="canonical" href="https://old.test/"></script>`;
+      expect(normalizeRootPrerenderHtml(html, 'https://new.test/')).toBe(
+        `<script>${opener}<script></script><link rel="canonical" href="https://new.test/"></script>`
+      );
+    }
+
+    // By contrast, non-abrupt <!-- and <!--- followed by <script> stay in escaped -> double-escaped
+    // state (matching Chromium), so the trailing <link> remains inert script text.
+    for (const opener of ['<!-- ', '<!--x', '<!---x']) {
+      const html =
+        `<script>${opener}<script></script>` +
+        `<link rel="canonical" href="https://old.test/"></script>`;
+      expect(normalizeRootPrerenderHtml(html, 'https://new.test/')).toBe(html);
+    }
+
+    // Astra W3-126 P1-2 PoC: HTML5 13.2.5.58-65 exits DOCTYPE immediately on '>' even inside
+    // quoted PUBLIC/SYSTEM identifiers (unlike XML), so the following <link> is live in Chromium.
+    const doctypeSystemGt =
+      `<!DOCTYPE html SYSTEM "x> <link rel='canonical' href='https://old.test/'> y">`;
+    expect(normalizeRootPrerenderHtml(doctypeSystemGt, 'https://new.test/')).toBe(
+      `<!DOCTYPE html SYSTEM "x> <link rel='canonical' href="https://new.test/"> y">`
+    );
+
+    const doctypePublicGt =
+      `<!DOCTYPE html PUBLIC "x> <link rel='canonical' href='https://old.test/'>" "y">`;
+    expect(normalizeRootPrerenderHtml(doctypePublicGt, 'https://new.test/')).toBe(
+      `<!DOCTYPE html PUBLIC "x> <link rel='canonical' href="https://new.test/">" "y">`
+    );
+
+    // Unclosed DOCTYPE (no '>') still consumes to EOF without rewriting trailing tags.
+    const unclosedDoctype = `<!DOCTYPE html SYSTEM "x <link rel='canonical' href='https://old.test/'>`;
+    expect(normalizeRootPrerenderHtml(unclosedDoctype, 'https://new.test/')).toBe(unclosedDoctype);
+
+    // Genuine Chromium parity fix: </script or </style with an unclosed attribute quote consumes
+    // to EOF in tag/attribute state rather than backtracking to match a later closing tag.
+    for (const unclosedEndAttr of [
+      `<script>var x = "</script title='x>";</script><link rel="canonical" href="https://old.test/">`,
+      `<script><!-- var x = "</script title='x>";</script><link rel="canonical" href="https://old.test/">`,
+      `<style>/* </style title='x> */</style><link rel="canonical" href="https://old.test/">`,
+    ]) {
+      expect(normalizeRootPrerenderHtml(unclosedEndAttr, 'https://new.test/')).toBe(
+        unclosedEndAttr
+      );
+    }
+  });
+
   it('rejects HTML-in-CSV soft-200 fragments, schema header mismatches, non-HTML sitemap targets, and body canonicals', async () => {
     tempRoot = await mkdtemp(path.join(os.tmpdir(), 'web3-geo-audit-edge-'));
     await seedValidDist(tempRoot);

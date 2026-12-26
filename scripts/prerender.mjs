@@ -279,10 +279,8 @@ function matchEndTagAt(html, idx, lowerTagName) {
     return null;
   }
   const parsed = scanHtmlTagAttributes(html, afterName, true);
-  if (parsed.tagEnd === -1) {
-    return null;
-  }
-  return { start: idx, end: parsed.tagEnd };
+  // Once </tagName reaches whitespace/slash, HTML5 enters tag/attribute states until '>' or EOF.
+  return parsed.tagEnd === -1 ? { unclosed: true } : { start: idx, end: parsed.tagEnd };
 }
 
 function findRawTextEndTag(html, startIndex, lowerTagName) {
@@ -295,7 +293,7 @@ function findRawTextEndTag(html, startIndex, lowerTagName) {
     }
     const matched = matchEndTagAt(html, lt, lowerTagName);
     if (matched) {
-      return matched;
+      return matched.unclosed ? null : matched;
     }
     i = lt + 2;
   }
@@ -311,6 +309,7 @@ function findScriptEndTag(html, startIndex) {
   while (i < len) {
     if (mode === 0) {
       if (html.startsWith('<!--', i)) {
+        // HTML5 13.2.5.19–23: <!-- enters escaped-dash-dash; immediate > or -> returns to mode 0.
         if (i + 4 < len && html[i + 4] === '>') {
           i += 5;
         } else if (i + 5 < len && html[i + 4] === '-' && html[i + 5] === '>') {
@@ -324,7 +323,7 @@ function findScriptEndTag(html, startIndex) {
       if (html[i] === '<' && html[i + 1] === '/') {
         const matched = matchEndTagAt(html, i, 'script');
         if (matched) {
-          return matched;
+          return matched.unclosed ? null : matched;
         }
       }
       i++;
@@ -340,7 +339,7 @@ function findScriptEndTag(html, startIndex) {
       if (html[i] === '<' && html[i + 1] === '/') {
         const matched = matchEndTagAt(html, i, 'script');
         if (matched) {
-          return matched;
+          return matched.unclosed ? null : matched;
         }
       } else if (
         html[i] === '<' &&
@@ -442,6 +441,7 @@ function replaceHtmlStartTag(html, tagName, onTag) {
       if (html.startsWith('<!--', i)) {
         i = skipHtmlComment(html, i);
       } else {
+        // HTML5 13.2.5.42 & 13.2.5.58–67: bogus comments and DOCTYPE states (even inside quotes) close on '>'.
         const gt = html.indexOf('>', i + 2);
         i = gt === -1 ? len : gt + 1;
       }
