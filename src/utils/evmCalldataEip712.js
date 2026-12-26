@@ -102,6 +102,10 @@ function splitTopLevelParams(paramListStr) {
 }
 
 function parseFixedArrayType(typeStr) {
+  const len = typeStr.length;
+  if (len < 4 || typeStr.charCodeAt(len - 1) !== 93 || typeStr.charCodeAt(len - 2) === 91) {
+    return null;
+  }
   const fixedArrMatch = typeStr.match(/^(.+)\[(\d+)\]$/);
   if (!fixedArrMatch) return null;
   return { elemType: fixedArrMatch[1], size: Number(fixedArrMatch[2]) };
@@ -109,6 +113,26 @@ function parseFixedArrayType(typeStr) {
 
 function validateSolidityType(typeStr, depth = 0) {
   if (!typeStr || depth > MAX_ABI_DEPTH) return false;
+  switch (typeStr) {
+    case 'address':
+    case 'bool':
+    case 'string':
+    case 'bytes':
+    case 'uint256':
+    case 'uint160':
+    case 'uint128':
+    case 'uint64':
+    case 'uint48':
+    case 'uint32':
+    case 'uint16':
+    case 'uint8':
+    case 'int256':
+    case 'bytes32':
+    case 'bytes4':
+      return true;
+    default:
+      break;
+  }
   if (typeStr.endsWith('[]')) {
     return validateSolidityType(typeStr.slice(0, -2), depth + 1);
   }
@@ -120,7 +144,6 @@ function validateSolidityType(typeStr, depth = 0) {
       validateSolidityType(fixedArr.elemType, depth + 1)
     );
   }
-  if (['address', 'bool', 'string', 'bytes'].includes(typeStr)) return true;
   const uintMatch = typeStr.match(/^uint(\d+)$/);
   if (uintMatch) {
     const bits = Number(uintMatch[1]);
@@ -156,6 +179,17 @@ function getStaticWordCount(typeStr) {
     return fixedArr.size * getStaticWordCount(fixedArr.elemType);
   }
   return 1;
+}
+
+const PARSED_KNOWN_SIGNATURES = new Map();
+
+function getParsedKnownSignature(selector) {
+  let cached = PARSED_KNOWN_SIGNATURES.get(selector);
+  if (!cached) {
+    cached = parseFunctionSignature(KNOWN_SIGNATURES[selector].namedSignature);
+    PARSED_KNOWN_SIGNATURES.set(selector, cached);
+  }
+  return cached;
 }
 
 /**
@@ -590,7 +624,9 @@ export function buildEvmCalldata({ signature, args = [] } = {}) {
 
     const words = [];
     let wordIdx = 0;
+    let calldata = parsed.selector;
     for (const h of headEntries) {
+      calldata += h.wordHex;
       words.push({
         index: wordIdx,
         byteOffset: 4 + wordIdx * 32,
@@ -605,6 +641,7 @@ export function buildEvmCalldata({ signature, args = [] } = {}) {
     }
     for (const tb of tailBlocks) {
       for (const tw of tb.words) {
+        calldata += tw.wordHex;
         words.push({
           index: wordIdx,
           byteOffset: 4 + wordIdx * 32,
@@ -619,7 +656,6 @@ export function buildEvmCalldata({ signature, args = [] } = {}) {
       }
     }
 
-    const calldata = `${parsed.selector}${words.map((w) => w.wordHex.slice(2)).join('')}`;
     const risk = analyzeCalldataRisks(parsed.name, normalizedParams, []);
 
     return {
@@ -1037,17 +1073,18 @@ export function decodeEvmCalldataAdvanced(rawCalldata, customSignature = '') {
   const wordCount = Math.floor(payloadBytes / 32);
   const remainderBytes = payloadBytes % 32;
 
-  const rawWords = [];
+  const words = [];
   for (let i = 0; i < wordCount; i += 1) {
-    rawWords.push({
+    const wordHex = `0x${payloadHex.slice(i * 64, (i + 1) * 64)}`;
+    words.push({
       index: i,
       byteOffset: 4 + i * 32,
       argOffset: i * 32,
       role: 'raw',
       paramName: `word[${i}]`,
       paramType: 'bytes32',
-      wordHex: `0x${payloadHex.slice(i * 64, (i + 1) * 64)}`,
-      display: `0x${payloadHex.slice(i * 64, (i + 1) * 64)}`,
+      wordHex,
+      display: wordHex,
     });
   }
 
@@ -1076,9 +1113,8 @@ export function decodeEvmCalldataAdvanced(rawCalldata, customSignature = '') {
       });
     }
   } else if (Object.hasOwn(KNOWN_SIGNATURES, selector)) {
-    const entry = KNOWN_SIGNATURES[selector];
-    parsedSig = parseFunctionSignature(entry.namedSignature);
-    standard = entry.standard;
+    parsedSig = getParsedKnownSignature(selector);
+    standard = KNOWN_SIGNATURES[selector].standard;
   }
 
   if (!parsedSig || !parsedSig.ok) {
@@ -1096,7 +1132,7 @@ export function decodeEvmCalldataAdvanced(rawCalldata, customSignature = '') {
       standard: null,
       byteLength: lowerHex.length / 2,
       params: [],
-      words: rawWords,
+      words,
       riskLevel: 'medium',
       warnings: extraWarnings,
     };
@@ -1107,7 +1143,6 @@ export function decodeEvmCalldataAdvanced(rawCalldata, customSignature = '') {
     0
   );
   const headSizeBytes = headWordCount * 32;
-  const words = rawWords.map((w) => ({ ...w }));
   const decodedParams = [];
   const usedDynamicRanges = [];
   let headCursor = 0;
@@ -1346,7 +1381,26 @@ function getBaseTypeName(typeStr) {
 }
 
 function isEip712AtomicType(typeStr) {
-  if (['address', 'bool', 'string', 'bytes'].includes(typeStr)) return true;
+  switch (typeStr) {
+    case 'address':
+    case 'bool':
+    case 'string':
+    case 'bytes':
+    case 'uint256':
+    case 'uint160':
+    case 'uint128':
+    case 'uint64':
+    case 'uint48':
+    case 'uint32':
+    case 'uint16':
+    case 'uint8':
+    case 'int256':
+    case 'bytes32':
+    case 'bytes4':
+      return true;
+    default:
+      break;
+  }
   if (
     /^uint(8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)$/.test(
       typeStr
@@ -1414,7 +1468,7 @@ export function encodeEip712Type(primaryType, types) {
     .join('');
 }
 
-function encodeEip712ValueBytes(typeStr, value, types, depth = 0) {
+function encodeEip712ValueBytes(typeStr, value, types, depth = 0, typeHashCache = null) {
   if (depth > MAX_ABI_DEPTH) {
     throw new Error(`EIP-712 value nesting exceeds max depth (${MAX_ABI_DEPTH}).`);
   }
@@ -1442,9 +1496,11 @@ function encodeEip712ValueBytes(typeStr, value, types, depth = 0) {
         );
       }
     }
-    const chunks = value.map((item) => encodeEip712ValueBytes(elemType, item, types, depth + 1));
-    const total = new Uint8Array(chunks.length * 32);
-    chunks.forEach((c, idx) => total.set(c, idx * 32));
+    const total = new Uint8Array(value.length * 32);
+    for (let idx = 0; idx < value.length; idx += 1) {
+      const encoded = encodeEip712ValueBytes(elemType, value[idx], types, depth + 1, typeHashCache);
+      total.set(encoded, idx * 32);
+    }
     return keccak256Bytes(total);
   }
 
@@ -1463,32 +1519,44 @@ function encodeEip712ValueBytes(typeStr, value, types, depth = 0) {
     if (typeof value !== 'object' || Array.isArray(value)) {
       throw new Error(`EIP-712 struct "${typeStr}" value must be an object.`);
     }
-    return hashEip712StructBytes(typeStr, value, types, depth + 1).digest;
+    return hashEip712StructBytes(typeStr, value, types, depth + 1, typeHashCache).digest;
   }
 
   const enc = encodeStaticValue(typeStr, value);
   return hexToBytes(enc.wordHex);
 }
 
-function hashEip712StructBytes(primaryType, data, types, depth = 0) {
-  const encodedTypeStr = encodeEip712Type(primaryType, types);
-  const typeHashBytes = keccak256Bytes(UTF8_ENCODER.encode(encodedTypeStr));
+function hashEip712StructBytes(primaryType, data, types, depth = 0, typeHashCache = null) {
+  let typeMeta = typeHashCache ? typeHashCache.get(primaryType) : null;
+  if (!typeMeta) {
+    const encodedTypeStr = encodeEip712Type(primaryType, types);
+    const typeHashBytes = keccak256Bytes(UTF8_ENCODER.encode(encodedTypeStr));
+    typeMeta = {
+      encodedTypeStr,
+      typeHashBytes,
+      typeHashWordHex: `0x${bytesToHex(typeHashBytes)}`,
+    };
+    if (typeHashCache) typeHashCache.set(primaryType, typeMeta);
+  }
+  const { encodedTypeStr, typeHashBytes, typeHashWordHex } = typeMeta;
   const fields = safeOwnGet(types, primaryType);
 
-  const chunks = [typeHashBytes];
+  const concat = new Uint8Array((fields.length + 1) * 32);
+  concat.set(typeHashBytes, 0);
   const encodedFields = [
     {
       name: 'typeHash',
       type: 'bytes32',
-      wordHex: `0x${bytesToHex(typeHashBytes)}`,
+      wordHex: typeHashWordHex,
       note: `keccak256("${encodedTypeStr}")`,
     },
   ];
 
-  for (const field of fields) {
+  for (let i = 0; i < fields.length; i += 1) {
+    const field = fields[i];
     const val = safeOwnGet(data, field.name);
-    const encodedWord = encodeEip712ValueBytes(field.type, val, types, depth);
-    chunks.push(encodedWord);
+    const encodedWord = encodeEip712ValueBytes(field.type, val, types, depth, typeHashCache);
+    concat.set(encodedWord, (i + 1) * 32);
     encodedFields.push({
       name: field.name,
       type: field.type,
@@ -1504,11 +1572,9 @@ function hashEip712StructBytes(primaryType, data, types, depth = 0) {
     });
   }
 
-  const concat = new Uint8Array(chunks.length * 32);
-  chunks.forEach((c, idx) => concat.set(c, idx * 32));
   return {
     encodedType: encodedTypeStr,
-    typeHash: `0x${bytesToHex(typeHashBytes)}`,
+    typeHash: typeHashWordHex,
     encodedFields,
     digest: keccak256Bytes(concat),
   };
@@ -1551,8 +1617,21 @@ export function evaluateEip712(typedData, options = {}) {
       );
     }
 
-    const domainRes = hashEip712StructBytes('EIP712Domain', domain, normalizedTypes);
-    const messageRes = hashEip712StructBytes(primaryType, message, normalizedTypes);
+    const typeHashCache = new Map();
+    const domainRes = hashEip712StructBytes(
+      'EIP712Domain',
+      domain,
+      normalizedTypes,
+      0,
+      typeHashCache
+    );
+    const messageRes = hashEip712StructBytes(
+      primaryType,
+      message,
+      normalizedTypes,
+      0,
+      typeHashCache
+    );
 
     const preimage = new Uint8Array(2 + 32 + 32);
     preimage[0] = 0x19;
@@ -1701,25 +1780,29 @@ export function analyzeEip712Risks(typedData, options = {}) {
       if (RESERVED_PROTO_KEYS.has(key)) continue;
       const val = obj[key];
       const fieldPath = pathPrefix ? `${pathPrefix}.${key}` : key;
-      if (typeof val === 'string' && /^0x[0-9a-fA-F]{40}$/.test(val)) {
-        const lower = val.toLowerCase();
-        if (
-          (lower === ZERO_ADDRESS || lower === DEAD_ADDRESS) &&
-          !['verifyingContract'].includes(key)
-        ) {
-          warnings.push({
-            code: 'BURN_OR_ZERO_ADDRESS',
-            severity: 'high',
-            message: `Field "${fieldPath}" references ${lower} (zero/burn address).`,
-          });
-        }
+      if (
+        typeof val === 'string' &&
+        val.length === 42 &&
+        val.charCodeAt(0) === 48 &&
+        val.charCodeAt(1) === 120
+      ) {
         const chk = inspectEip55Checksum(val);
-        if (chk.isMixedCase && !chk.checksumValid) {
-          warnings.push({
-            code: 'EIP55_CHECKSUM_MISMATCH',
-            severity: 'high',
-            message: `Address "${fieldPath}" fails EIP-55 checksum validation (possible lookalike poisoning).`,
-          });
+        if (chk.validSyntax) {
+          const lower = val.toLowerCase();
+          if ((lower === ZERO_ADDRESS || lower === DEAD_ADDRESS) && key !== 'verifyingContract') {
+            warnings.push({
+              code: 'BURN_OR_ZERO_ADDRESS',
+              severity: 'high',
+              message: `Field "${fieldPath}" references ${lower} (zero/burn address).`,
+            });
+          }
+          if (chk.isMixedCase && !chk.checksumValid) {
+            warnings.push({
+              code: 'EIP55_CHECKSUM_MISMATCH',
+              severity: 'high',
+              message: `Address "${fieldPath}" fails EIP-55 checksum validation (possible lookalike poisoning).`,
+            });
+          }
         }
       } else if (val && typeof val === 'object') {
         inspectAddressesInObject(val, fieldPath, depth + 1);

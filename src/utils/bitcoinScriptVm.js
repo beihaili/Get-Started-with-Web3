@@ -16,6 +16,27 @@ const SEQUENCE_LOCKTIME_MASK = 0x0000ffff;
 
 const BYTE_HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
 const UTF8_ENCODER = new TextEncoder();
+const EMPTY_BYTES = new Uint8Array(0);
+const EMPTY_SET = new Set();
+const SINGLE_BYTE_CHUNKS = Array.from({ length: 256 }, (_, i) => Uint8Array.of(i));
+
+// Lookup table for ASCII hex digits -> nibble 0..15, or -1 for non-hex
+const HEX_LUT = new Int8Array(128).fill(-1);
+for (let i = 0; i <= 9; i += 1) HEX_LUT[48 + i] = i;
+for (let i = 0; i < 6; i += 1) {
+  HEX_LUT[65 + i] = 10 + i;
+  HEX_LUT[97 + i] = 10 + i;
+}
+
+// Reusable scratch buffers for synchronous pure-JS hash primitives
+const SHA256_W = new Uint32Array(64);
+const SHA1_W = new Uint32Array(80);
+const RMD_W = new Uint32Array(16);
+const HASH_PAD = new Uint8Array(128);
+
+function isAsciiWhitespace(code) {
+  return code === 32 || code === 9 || code === 10 || code === 13 || code === 11 || code === 12;
+}
 
 export function bytesToHex(bytes) {
   if (!bytes || bytes.length === 0) return '';
@@ -26,15 +47,59 @@ export function bytesToHex(bytes) {
   return out;
 }
 
-export function hexToBytes(hex) {
-  if (typeof hex !== 'string') return null;
+function hexToBytesSlow(hex) {
   const cleaned = hex.trim().replace(/^0x/i, '').replace(/\s+/g, '');
   if (cleaned.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(cleaned)) {
     return null;
   }
-  const out = new Uint8Array(cleaned.length / 2);
+  const out = new Uint8Array(cleaned.length >>> 1);
   for (let i = 0; i < out.length; i += 1) {
-    out[i] = parseInt(cleaned.slice(i * 2, i * 2 + 2), 16);
+    const c0 = cleaned.charCodeAt(i << 1);
+    const c1 = cleaned.charCodeAt((i << 1) + 1);
+    out[i] = (HEX_LUT[c0] << 4) | HEX_LUT[c1];
+  }
+  return out;
+}
+
+export function hexToBytes(hex) {
+  if (typeof hex !== 'string') return null;
+  let start = 0;
+  let end = hex.length;
+  while (start < end) {
+    const c = hex.charCodeAt(start);
+    if (c >= 128) return hexToBytesSlow(hex);
+    if (!isAsciiWhitespace(c)) break;
+    start += 1;
+  }
+  while (end > start) {
+    const c = hex.charCodeAt(end - 1);
+    if (c >= 128) return hexToBytesSlow(hex);
+    if (!isAsciiWhitespace(c)) break;
+    end -= 1;
+  }
+  if (
+    end - start >= 2 &&
+    hex.charCodeAt(start) === 48 &&
+    (hex.charCodeAt(start + 1) === 120 || hex.charCodeAt(start + 1) === 88)
+  ) {
+    start += 2;
+  }
+  const len = end - start;
+  if (len === 0) return new Uint8Array(0);
+  if ((len & 1) !== 0) {
+    return hexToBytesSlow(hex);
+  }
+  const byteLen = len >>> 1;
+  const out = new Uint8Array(byteLen);
+  for (let i = 0; i < byteLen; i += 1) {
+    const idx = start + (i << 1);
+    const c0 = hex.charCodeAt(idx);
+    const c1 = hex.charCodeAt(idx + 1);
+    if (c0 >= 128 || c1 >= 128) return hexToBytesSlow(hex);
+    const hi = HEX_LUT[c0];
+    const lo = HEX_LUT[c1];
+    if (hi < 0 || lo < 0) return hexToBytesSlow(hex);
+    out[i] = (hi << 4) | lo;
   }
   return out;
 }
@@ -58,24 +123,43 @@ const SHA256_K = new Uint32Array([
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
-export function sha256Bytes(input) {
-  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
+function padBlock64(bytes, bigEndianLen) {
   const len = bytes.length;
-  const paddedLen = Math.ceil((len + 9) / 64) * 64;
-  const padded = new Uint8Array(paddedLen);
-  padded.set(bytes);
+  const paddedLen = (len + 9 + 63) & ~63;
+  const padded = paddedLen <= 128 ? HASH_PAD : new Uint8Array(paddedLen);
+  if (paddedLen <= 128) {
+    padded.fill(0, len, paddedLen - 8);
+  }
+  padded.set(bytes, 0);
   padded[len] = 0x80;
   const bitLen = len * 8;
-  const hiBits = Math.floor(bitLen / 0x100000000);
+  const hiBits = Math.floor(bitLen / 0x100000000) >>> 0;
   const loBits = bitLen >>> 0;
-  padded[paddedLen - 8] = (hiBits >>> 24) & 0xff;
-  padded[paddedLen - 7] = (hiBits >>> 16) & 0xff;
-  padded[paddedLen - 6] = (hiBits >>> 8) & 0xff;
-  padded[paddedLen - 5] = hiBits & 0xff;
-  padded[paddedLen - 4] = (loBits >>> 24) & 0xff;
-  padded[paddedLen - 3] = (loBits >>> 16) & 0xff;
-  padded[paddedLen - 2] = (loBits >>> 8) & 0xff;
-  padded[paddedLen - 1] = loBits & 0xff;
+  if (bigEndianLen) {
+    padded[paddedLen - 8] = (hiBits >>> 24) & 0xff;
+    padded[paddedLen - 7] = (hiBits >>> 16) & 0xff;
+    padded[paddedLen - 6] = (hiBits >>> 8) & 0xff;
+    padded[paddedLen - 5] = hiBits & 0xff;
+    padded[paddedLen - 4] = (loBits >>> 24) & 0xff;
+    padded[paddedLen - 3] = (loBits >>> 16) & 0xff;
+    padded[paddedLen - 2] = (loBits >>> 8) & 0xff;
+    padded[paddedLen - 1] = loBits & 0xff;
+  } else {
+    padded[paddedLen - 8] = loBits & 0xff;
+    padded[paddedLen - 7] = (loBits >>> 8) & 0xff;
+    padded[paddedLen - 6] = (loBits >>> 16) & 0xff;
+    padded[paddedLen - 5] = (loBits >>> 24) & 0xff;
+    padded[paddedLen - 4] = hiBits & 0xff;
+    padded[paddedLen - 3] = (hiBits >>> 8) & 0xff;
+    padded[paddedLen - 2] = (hiBits >>> 16) & 0xff;
+    padded[paddedLen - 1] = (hiBits >>> 24) & 0xff;
+  }
+  return { padded, paddedLen };
+}
+
+export function sha256Bytes(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
+  const { padded, paddedLen } = padBlock64(bytes, true);
 
   let h0 = 0x6a09e667;
   let h1 = 0xbb67ae85;
@@ -85,20 +169,19 @@ export function sha256Bytes(input) {
   let h5 = 0x9b05688c;
   let h6 = 0x1f83d9ab;
   let h7 = 0x5be0cd19;
-  const w = new Uint32Array(64);
+  const w = SHA256_W;
 
   for (let offset = 0; offset < paddedLen; offset += 64) {
     for (let i = 0; i < 16; i += 1) {
       const p = offset + (i << 2);
-      w[i] =
-        ((padded[p] << 24) | (padded[p + 1] << 16) | (padded[p + 2] << 8) | padded[p + 3]) >>> 0;
+      w[i] = (padded[p] << 24) | (padded[p + 1] << 16) | (padded[p + 2] << 8) | padded[p + 3];
     }
     for (let i = 16; i < 64; i += 1) {
       const w15 = w[i - 15];
       const w2 = w[i - 2];
       const s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3);
       const s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10);
-      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
     }
     let a = h0;
     let b = h1;
@@ -111,37 +194,62 @@ export function sha256Bytes(input) {
     for (let i = 0; i < 64; i += 1) {
       const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
       const ch = (e & f) ^ (~e & g);
-      const temp1 = (hh + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const temp1 = (hh + S1 + ch + SHA256_K[i] + w[i]) | 0;
       const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
       const maj = (a & b) ^ (a & c) ^ (b & c);
-      const temp2 = (S0 + maj) >>> 0;
+      const temp2 = (S0 + maj) | 0;
       hh = g;
       g = f;
       f = e;
-      e = (d + temp1) >>> 0;
+      e = (d + temp1) | 0;
       d = c;
       c = b;
       b = a;
-      a = (temp1 + temp2) >>> 0;
+      a = (temp1 + temp2) | 0;
     }
-    h0 = (h0 + a) >>> 0;
-    h1 = (h1 + b) >>> 0;
-    h2 = (h2 + c) >>> 0;
-    h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0;
-    h5 = (h5 + f) >>> 0;
-    h6 = (h6 + g) >>> 0;
-    h7 = (h7 + hh) >>> 0;
+    h0 = (h0 + a) | 0;
+    h1 = (h1 + b) | 0;
+    h2 = (h2 + c) | 0;
+    h3 = (h3 + d) | 0;
+    h4 = (h4 + e) | 0;
+    h5 = (h5 + f) | 0;
+    h6 = (h6 + g) | 0;
+    h7 = (h7 + hh) | 0;
   }
 
   const out = new Uint8Array(32);
-  const hs = [h0, h1, h2, h3, h4, h5, h6, h7];
-  for (let i = 0; i < 8; i += 1) {
-    out[i * 4] = (hs[i] >>> 24) & 0xff;
-    out[i * 4 + 1] = (hs[i] >>> 16) & 0xff;
-    out[i * 4 + 2] = (hs[i] >>> 8) & 0xff;
-    out[i * 4 + 3] = hs[i] & 0xff;
-  }
+  out[0] = (h0 >>> 24) & 0xff;
+  out[1] = (h0 >>> 16) & 0xff;
+  out[2] = (h0 >>> 8) & 0xff;
+  out[3] = h0 & 0xff;
+  out[4] = (h1 >>> 24) & 0xff;
+  out[5] = (h1 >>> 16) & 0xff;
+  out[6] = (h1 >>> 8) & 0xff;
+  out[7] = h1 & 0xff;
+  out[8] = (h2 >>> 24) & 0xff;
+  out[9] = (h2 >>> 16) & 0xff;
+  out[10] = (h2 >>> 8) & 0xff;
+  out[11] = h2 & 0xff;
+  out[12] = (h3 >>> 24) & 0xff;
+  out[13] = (h3 >>> 16) & 0xff;
+  out[14] = (h3 >>> 8) & 0xff;
+  out[15] = h3 & 0xff;
+  out[16] = (h4 >>> 24) & 0xff;
+  out[17] = (h4 >>> 16) & 0xff;
+  out[18] = (h4 >>> 8) & 0xff;
+  out[19] = h4 & 0xff;
+  out[20] = (h5 >>> 24) & 0xff;
+  out[21] = (h5 >>> 16) & 0xff;
+  out[22] = (h5 >>> 8) & 0xff;
+  out[23] = h5 & 0xff;
+  out[24] = (h6 >>> 24) & 0xff;
+  out[25] = (h6 >>> 16) & 0xff;
+  out[26] = (h6 >>> 8) & 0xff;
+  out[27] = h6 & 0xff;
+  out[28] = (h7 >>> 24) & 0xff;
+  out[29] = (h7 >>> 16) & 0xff;
+  out[30] = (h7 >>> 8) & 0xff;
+  out[31] = h7 & 0xff;
   return out;
 }
 
@@ -168,50 +276,21 @@ const RMD_SR = [
 const RMD_KL = [0x00000000, 0x5a827999, 0x6ed9eba1, 0x8f1bbcdc, 0xa953fd4e];
 const RMD_KR = [0x50a28be6, 0x5c4dd124, 0x6d703ef3, 0x7a6d76e9, 0x00000000];
 
-function rotl32(x, n) {
-  return ((x << n) | (x >>> (32 - n))) >>> 0;
-}
-
-function rmdF(j, x, y, z) {
-  if (j < 16) return (x ^ y ^ z) >>> 0;
-  if (j < 32) return ((x & y) | (~x & z)) >>> 0;
-  if (j < 48) return ((x | ~y) ^ z) >>> 0;
-  if (j < 64) return ((x & z) | (y & ~z)) >>> 0;
-  return (x ^ (y | ~z)) >>> 0;
-}
-
 export function ripemd160Bytes(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
-  const len = bytes.length;
-  const paddedLen = Math.ceil((len + 9) / 64) * 64;
-  const padded = new Uint8Array(paddedLen);
-  padded.set(bytes);
-  padded[len] = 0x80;
-  const bitLen = len * 8;
-  const loBits = bitLen >>> 0;
-  const hiBits = Math.floor(bitLen / 0x100000000) >>> 0;
-  // Little-endian 64-bit bit length
-  padded[paddedLen - 8] = loBits & 0xff;
-  padded[paddedLen - 7] = (loBits >>> 8) & 0xff;
-  padded[paddedLen - 6] = (loBits >>> 16) & 0xff;
-  padded[paddedLen - 5] = (loBits >>> 24) & 0xff;
-  padded[paddedLen - 4] = hiBits & 0xff;
-  padded[paddedLen - 3] = (hiBits >>> 8) & 0xff;
-  padded[paddedLen - 2] = (hiBits >>> 16) & 0xff;
-  padded[paddedLen - 1] = (hiBits >>> 24) & 0xff;
+  const { padded, paddedLen } = padBlock64(bytes, false);
 
   let h0 = 0x67452301;
   let h1 = 0xefcdab89;
   let h2 = 0x98badcfe;
   let h3 = 0x10325476;
   let h4 = 0xc3d2e1f0;
-  const words = new Uint32Array(16);
+  const words = RMD_W;
 
   for (let offset = 0; offset < paddedLen; offset += 64) {
     for (let i = 0; i < 16; i += 1) {
-      const p = offset + i * 4;
-      words[i] =
-        (padded[p] | (padded[p + 1] << 8) | (padded[p + 2] << 16) | (padded[p + 3] << 24)) >>> 0;
+      const p = offset + (i << 2);
+      words[i] = padded[p] | (padded[p + 1] << 8) | (padded[p + 2] << 16) | (padded[p + 3] << 24);
     }
     let al = h0;
     let bl = h1;
@@ -224,129 +303,234 @@ export function ripemd160Bytes(input) {
     let dr = h3;
     let er = h4;
 
-    for (let j = 0; j < 80; j += 1) {
-      const round = Math.floor(j / 16);
-      const tl =
-        (rotl32((al + rmdF(j, bl, cl, dl) + words[RMD_ZL[j]] + RMD_KL[round]) >>> 0, RMD_SL[j]) +
-          el) >>>
-        0;
+    let j = 0;
+    let tl;
+    let tr;
+    let sl;
+    let sr;
+    let xl;
+    let xr;
+
+    // Round 0: j = 0..15
+    for (; j < 16; j += 1) {
+      xl = (al + (bl ^ cl ^ dl) + words[RMD_ZL[j]] + RMD_KL[0]) | 0;
+      sl = RMD_SL[j];
+      tl = (((xl << sl) | (xl >>> (32 - sl))) + el) | 0;
       al = el;
       el = dl;
-      dl = rotl32(cl, 10);
+      dl = (cl << 10) | (cl >>> 22);
       cl = bl;
       bl = tl;
 
-      const tr =
-        (rotl32(
-          (ar + rmdF(79 - j, br, cr, dr) + words[RMD_ZR[j]] + RMD_KR[round]) >>> 0,
-          RMD_SR[j]
-        ) +
-          er) >>>
-        0;
+      xr = (ar + (br ^ (cr | ~dr)) + words[RMD_ZR[j]] + RMD_KR[0]) | 0;
+      sr = RMD_SR[j];
+      tr = (((xr << sr) | (xr >>> (32 - sr))) + er) | 0;
       ar = er;
       er = dr;
-      dr = rotl32(cr, 10);
+      dr = (cr << 10) | (cr >>> 22);
+      cr = br;
+      br = tr;
+    }
+    // Round 1: j = 16..31
+    for (; j < 32; j += 1) {
+      xl = (al + ((bl & cl) | (~bl & dl)) + words[RMD_ZL[j]] + RMD_KL[1]) | 0;
+      sl = RMD_SL[j];
+      tl = (((xl << sl) | (xl >>> (32 - sl))) + el) | 0;
+      al = el;
+      el = dl;
+      dl = (cl << 10) | (cl >>> 22);
+      cl = bl;
+      bl = tl;
+
+      xr = (ar + ((br & dr) | (cr & ~dr)) + words[RMD_ZR[j]] + RMD_KR[1]) | 0;
+      sr = RMD_SR[j];
+      tr = (((xr << sr) | (xr >>> (32 - sr))) + er) | 0;
+      ar = er;
+      er = dr;
+      dr = (cr << 10) | (cr >>> 22);
+      cr = br;
+      br = tr;
+    }
+    // Round 2: j = 32..47
+    for (; j < 48; j += 1) {
+      xl = (al + ((bl | ~cl) ^ dl) + words[RMD_ZL[j]] + RMD_KL[2]) | 0;
+      sl = RMD_SL[j];
+      tl = (((xl << sl) | (xl >>> (32 - sl))) + el) | 0;
+      al = el;
+      el = dl;
+      dl = (cl << 10) | (cl >>> 22);
+      cl = bl;
+      bl = tl;
+
+      xr = (ar + ((br | ~cr) ^ dr) + words[RMD_ZR[j]] + RMD_KR[2]) | 0;
+      sr = RMD_SR[j];
+      tr = (((xr << sr) | (xr >>> (32 - sr))) + er) | 0;
+      ar = er;
+      er = dr;
+      dr = (cr << 10) | (cr >>> 22);
+      cr = br;
+      br = tr;
+    }
+    // Round 3: j = 48..63
+    for (; j < 64; j += 1) {
+      xl = (al + ((bl & dl) | (cl & ~dl)) + words[RMD_ZL[j]] + RMD_KL[3]) | 0;
+      sl = RMD_SL[j];
+      tl = (((xl << sl) | (xl >>> (32 - sl))) + el) | 0;
+      al = el;
+      el = dl;
+      dl = (cl << 10) | (cl >>> 22);
+      cl = bl;
+      bl = tl;
+
+      xr = (ar + ((br & cr) | (~br & dr)) + words[RMD_ZR[j]] + RMD_KR[3]) | 0;
+      sr = RMD_SR[j];
+      tr = (((xr << sr) | (xr >>> (32 - sr))) + er) | 0;
+      ar = er;
+      er = dr;
+      dr = (cr << 10) | (cr >>> 22);
+      cr = br;
+      br = tr;
+    }
+    // Round 4: j = 64..79
+    for (; j < 80; j += 1) {
+      xl = (al + (bl ^ (cl | ~dl)) + words[RMD_ZL[j]] + RMD_KL[4]) | 0;
+      sl = RMD_SL[j];
+      tl = (((xl << sl) | (xl >>> (32 - sl))) + el) | 0;
+      al = el;
+      el = dl;
+      dl = (cl << 10) | (cl >>> 22);
+      cl = bl;
+      bl = tl;
+
+      xr = (ar + (br ^ cr ^ dr) + words[RMD_ZR[j]] + RMD_KR[4]) | 0;
+      sr = RMD_SR[j];
+      tr = (((xr << sr) | (xr >>> (32 - sr))) + er) | 0;
+      ar = er;
+      er = dr;
+      dr = (cr << 10) | (cr >>> 22);
       cr = br;
       br = tr;
     }
 
-    const t = (h1 + cl + dr) >>> 0;
-    h1 = (h2 + dl + er) >>> 0;
-    h2 = (h3 + el + ar) >>> 0;
-    h3 = (h4 + al + br) >>> 0;
-    h4 = (h0 + bl + cr) >>> 0;
+    const t = (h1 + cl + dr) | 0;
+    h1 = (h2 + dl + er) | 0;
+    h2 = (h3 + el + ar) | 0;
+    h3 = (h4 + al + br) | 0;
+    h4 = (h0 + bl + cr) | 0;
     h0 = t;
   }
 
   const out = new Uint8Array(20);
-  const hs = [h0, h1, h2, h3, h4];
-  for (let i = 0; i < 5; i += 1) {
-    out[i * 4] = hs[i] & 0xff;
-    out[i * 4 + 1] = (hs[i] >>> 8) & 0xff;
-    out[i * 4 + 2] = (hs[i] >>> 16) & 0xff;
-    out[i * 4 + 3] = (hs[i] >>> 24) & 0xff;
-  }
+  out[0] = h0 & 0xff;
+  out[1] = (h0 >>> 8) & 0xff;
+  out[2] = (h0 >>> 16) & 0xff;
+  out[3] = (h0 >>> 24) & 0xff;
+  out[4] = h1 & 0xff;
+  out[5] = (h1 >>> 8) & 0xff;
+  out[6] = (h1 >>> 16) & 0xff;
+  out[7] = (h1 >>> 24) & 0xff;
+  out[8] = h2 & 0xff;
+  out[9] = (h2 >>> 8) & 0xff;
+  out[10] = (h2 >>> 16) & 0xff;
+  out[11] = (h2 >>> 24) & 0xff;
+  out[12] = h3 & 0xff;
+  out[13] = (h3 >>> 8) & 0xff;
+  out[14] = (h3 >>> 16) & 0xff;
+  out[15] = (h3 >>> 24) & 0xff;
+  out[16] = h4 & 0xff;
+  out[17] = (h4 >>> 8) & 0xff;
+  out[18] = (h4 >>> 16) & 0xff;
+  out[19] = (h4 >>> 24) & 0xff;
   return out;
 }
 
 export function sha1Bytes(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
-  const len = bytes.length;
-  const paddedLen = Math.ceil((len + 9) / 64) * 64;
-  const padded = new Uint8Array(paddedLen);
-  padded.set(bytes);
-  padded[len] = 0x80;
-  const bitLen = len * 8;
-  const hiBits = Math.floor(bitLen / 0x100000000);
-  const loBits = bitLen >>> 0;
-  padded[paddedLen - 8] = (hiBits >>> 24) & 0xff;
-  padded[paddedLen - 7] = (hiBits >>> 16) & 0xff;
-  padded[paddedLen - 6] = (hiBits >>> 8) & 0xff;
-  padded[paddedLen - 5] = hiBits & 0xff;
-  padded[paddedLen - 4] = (loBits >>> 24) & 0xff;
-  padded[paddedLen - 3] = (loBits >>> 16) & 0xff;
-  padded[paddedLen - 2] = (loBits >>> 8) & 0xff;
-  padded[paddedLen - 1] = loBits & 0xff;
+  const { padded, paddedLen } = padBlock64(bytes, true);
 
   let h0 = 0x67452301;
   let h1 = 0xefcdab89;
   let h2 = 0x98badcfe;
   let h3 = 0x10325476;
   let h4 = 0xc3d2e1f0;
-  const w = new Uint32Array(80);
+  const w = SHA1_W;
 
   for (let offset = 0; offset < paddedLen; offset += 64) {
     for (let i = 0; i < 16; i += 1) {
-      const p = offset + i * 4;
-      w[i] =
-        ((padded[p] << 24) | (padded[p + 1] << 16) | (padded[p + 2] << 8) | padded[p + 3]) >>> 0;
+      const p = offset + (i << 2);
+      w[i] = (padded[p] << 24) | (padded[p + 1] << 16) | (padded[p + 2] << 8) | padded[p + 3];
     }
     for (let i = 16; i < 80; i += 1) {
-      w[i] = rotl32(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+      const v = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16];
+      w[i] = (v << 1) | (v >>> 31);
     }
     let a = h0;
     let b = h1;
     let c = h2;
     let d = h3;
     let e = h4;
-    for (let i = 0; i < 80; i += 1) {
-      let f;
-      let k;
-      if (i < 20) {
-        f = ((b & c) | (~b & d)) >>> 0;
-        k = 0x5a827999;
-      } else if (i < 40) {
-        f = (b ^ c ^ d) >>> 0;
-        k = 0x6ed9eba1;
-      } else if (i < 60) {
-        f = ((b & c) | (b & d) | (c & d)) >>> 0;
-        k = 0x8f1bbcdc;
-      } else {
-        f = (b ^ c ^ d) >>> 0;
-        k = 0xca62c1d6;
-      }
-      const temp = (rotl32(a, 5) + f + e + k + w[i]) >>> 0;
+    let i = 0;
+    for (; i < 20; i += 1) {
+      const temp = (((a << 5) | (a >>> 27)) + ((b & c) | (~b & d)) + e + 0x5a827999 + w[i]) | 0;
       e = d;
       d = c;
-      c = rotl32(b, 30);
+      c = (b << 30) | (b >>> 2);
       b = a;
       a = temp;
     }
-    h0 = (h0 + a) >>> 0;
-    h1 = (h1 + b) >>> 0;
-    h2 = (h2 + c) >>> 0;
-    h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0;
+    for (; i < 40; i += 1) {
+      const temp = (((a << 5) | (a >>> 27)) + (b ^ c ^ d) + e + 0x6ed9eba1 + w[i]) | 0;
+      e = d;
+      d = c;
+      c = (b << 30) | (b >>> 2);
+      b = a;
+      a = temp;
+    }
+    for (; i < 60; i += 1) {
+      const temp =
+        (((a << 5) | (a >>> 27)) + ((b & c) | (b & d) | (c & d)) + e + 0x8f1bbcdc + w[i]) | 0;
+      e = d;
+      d = c;
+      c = (b << 30) | (b >>> 2);
+      b = a;
+      a = temp;
+    }
+    for (; i < 80; i += 1) {
+      const temp = (((a << 5) | (a >>> 27)) + (b ^ c ^ d) + e + 0xca62c1d6 + w[i]) | 0;
+      e = d;
+      d = c;
+      c = (b << 30) | (b >>> 2);
+      b = a;
+      a = temp;
+    }
+    h0 = (h0 + a) | 0;
+    h1 = (h1 + b) | 0;
+    h2 = (h2 + c) | 0;
+    h3 = (h3 + d) | 0;
+    h4 = (h4 + e) | 0;
   }
 
   const out = new Uint8Array(20);
-  const hs = [h0, h1, h2, h3, h4];
-  for (let i = 0; i < 5; i += 1) {
-    out[i * 4] = (hs[i] >>> 24) & 0xff;
-    out[i * 4 + 1] = (hs[i] >>> 16) & 0xff;
-    out[i * 4 + 2] = (hs[i] >>> 8) & 0xff;
-    out[i * 4 + 3] = hs[i] & 0xff;
-  }
+  out[0] = (h0 >>> 24) & 0xff;
+  out[1] = (h0 >>> 16) & 0xff;
+  out[2] = (h0 >>> 8) & 0xff;
+  out[3] = h0 & 0xff;
+  out[4] = (h1 >>> 24) & 0xff;
+  out[5] = (h1 >>> 16) & 0xff;
+  out[6] = (h1 >>> 8) & 0xff;
+  out[7] = h1 & 0xff;
+  out[8] = (h2 >>> 24) & 0xff;
+  out[9] = (h2 >>> 16) & 0xff;
+  out[10] = (h2 >>> 8) & 0xff;
+  out[11] = h2 & 0xff;
+  out[12] = (h3 >>> 24) & 0xff;
+  out[13] = (h3 >>> 16) & 0xff;
+  out[14] = (h3 >>> 8) & 0xff;
+  out[15] = h3 & 0xff;
+  out[16] = (h4 >>> 24) & 0xff;
+  out[17] = (h4 >>> 16) & 0xff;
+  out[18] = (h4 >>> 8) & 0xff;
+  out[19] = h4 & 0xff;
   return out;
 }
 
@@ -689,36 +873,37 @@ function encodeDataPushBytes(dataBytes) {
 function tokenizeAsmSource(asmText) {
   const tokens = [];
   let i = 0;
-  const s = String(asmText || '');
-  while (i < s.length) {
-    while (i < s.length && /\s/.test(s[i])) i += 1;
-    if (i >= s.length) break;
+  const s = typeof asmText === 'string' ? asmText : String(asmText || '');
+  const len = s.length;
+  const isSpace = (idx) => {
+    const c = s.charCodeAt(idx);
+    return c < 128 ? isAsciiWhitespace(c) : /\s/.test(s[idx]);
+  };
+  while (i < len) {
+    while (i < len && isSpace(i)) i += 1;
+    if (i >= len) break;
+    const ch = s.charCodeAt(i);
     // Allow # or // comments until end of line
-    if (s[i] === '#' || (s[i] === '/' && s[i + 1] === '/')) {
-      while (i < s.length && s[i] !== '\n') i += 1;
+    if (ch === 35 || (ch === 47 && s.charCodeAt(i + 1) === 47)) {
+      while (i < len && s.charCodeAt(i) !== 10) i += 1;
       continue;
     }
-    if (s[i] === '"' || s[i] === "'") {
-      const quote = s[i];
-      i += 1;
-      let val = '';
-      while (i < s.length && s[i] !== quote) {
-        val += s[i];
-        i += 1;
+    if (ch === 34 || ch === 39) {
+      const start = i + 1;
+      i = start;
+      while (i < len && s.charCodeAt(i) !== ch) i += 1;
+      if (i >= len) {
+        return { ok: false, error: `Unterminated string literal starting with ${s[start - 1]}` };
       }
-      if (i >= s.length) {
-        return { ok: false, error: `Unterminated string literal starting with ${quote}` };
-      }
+      const val = s.slice(start, i);
+      const quote = s[start - 1];
       i += 1;
       tokens.push({ raw: `${quote}${val}${quote}`, stringLiteral: val });
       continue;
     }
-    let word = '';
-    while (i < s.length && !/\s/.test(s[i])) {
-      word += s[i];
-      i += 1;
-    }
-    tokens.push({ raw: word });
+    const start = i;
+    while (i < len && !isSpace(i)) i += 1;
+    tokens.push({ raw: s.slice(start, i) });
   }
   return { ok: true, tokens };
 }
@@ -772,19 +957,19 @@ export function compileBitcoinAsm(asmSource) {
       const opcode = OPCODE_TABLE[upper];
       if (opcode === 0x00) {
         totalBytes += 1;
-        byteChunks.push(Uint8Array.of(0x00));
+        byteChunks.push(SINGLE_BYTE_CHUNKS[0x00]);
         instructions.push({
           kind: 'push',
           op: upper === 'OP_FALSE' ? 'OP_FALSE' : 'OP_0',
           opcode: 0x00,
           opcodeHex: '0x00',
-          data: new Uint8Array(0),
+          data: EMPTY_BYTES,
           dataHex: '',
           label: 'OP_0',
         });
       } else if (opcode === 0x4f) {
         totalBytes += 1;
-        byteChunks.push(Uint8Array.of(0x4f));
+        byteChunks.push(SINGLE_BYTE_CHUNKS[0x4f]);
         instructions.push({
           kind: 'push',
           op: 'OP_1NEGATE',
@@ -797,7 +982,7 @@ export function compileBitcoinAsm(asmSource) {
       } else if (opcode >= 0x51 && opcode <= 0x60) {
         const val = opcode - 0x50;
         totalBytes += 1;
-        byteChunks.push(Uint8Array.of(opcode));
+        byteChunks.push(SINGLE_BYTE_CHUNKS[opcode]);
         instructions.push({
           kind: 'push',
           op: upper,
@@ -809,7 +994,7 @@ export function compileBitcoinAsm(asmSource) {
         });
       } else {
         totalBytes += 1;
-        byteChunks.push(Uint8Array.of(opcode));
+        byteChunks.push(SINGLE_BYTE_CHUNKS[opcode]);
         instructions.push({
           kind: 'opcode',
           op: CODE_TO_NAME[opcode] || upper,
@@ -821,17 +1006,25 @@ export function compileBitcoinAsm(asmSource) {
     }
 
     // <hex> or 0x<hex> literal push
-    if ((raw.startsWith('<') && raw.endsWith('>')) || /^0x[0-9a-fA-F]*$/i.test(raw)) {
-      const inner = raw.startsWith('<') ? raw.slice(1, -1).trim() : raw.slice(2);
+    const c0 = raw.charCodeAt(0);
+    const isAngleHex = c0 === 60 && raw.charCodeAt(raw.length - 1) === 62;
+    const isPrefixedHex =
+      !isAngleHex &&
+      c0 === 48 &&
+      raw.length >= 2 &&
+      (raw.charCodeAt(1) === 120 || raw.charCodeAt(1) === 88) &&
+      /^0x[0-9a-fA-F]*$/i.test(raw);
+    if (isAngleHex || isPrefixedHex) {
+      const inner = isAngleHex ? raw.slice(1, -1).trim() : raw.slice(2);
       if (inner.length === 0) {
         totalBytes += 1;
-        byteChunks.push(Uint8Array.of(0x00));
+        byteChunks.push(SINGLE_BYTE_CHUNKS[0x00]);
         instructions.push({
           kind: 'push',
           op: 'OP_0',
           opcode: 0x00,
           opcodeHex: '0x00',
-          data: new Uint8Array(0),
+          data: EMPTY_BYTES,
           dataHex: '',
           label: 'empty',
         });
@@ -868,7 +1061,7 @@ export function compileBitcoinAsm(asmSource) {
     }
 
     // Signed integer literal (e.g. 0, -1, 144, 850000)
-    if (/^-?\d+$/.test(raw)) {
+    if ((c0 === 45 || (c0 >= 48 && c0 <= 57)) && /^-?\d+$/.test(raw)) {
       const big = BigInt(raw);
       if (big < -2147483647n || big > 0xffffffffn) {
         return {
@@ -1148,12 +1341,14 @@ const OPCODE_EXPLANATIONS = {
   OP_CODESEPARATOR: 'Mark sighash code separator position (no stack effect).',
 };
 
-function defaultVerifySignature(sigBytes, pubkeyBytes, txContext) {
+function defaultVerifySignature(sigItem, pubkeyItem, txContext) {
+  const sigBytes = sigItem.bytes;
+  const pubkeyBytes = pubkeyItem.bytes;
   if (!sigBytes || sigBytes.length === 0 || !pubkeyBytes || pubkeyBytes.length === 0) {
     return false;
   }
-  const sigHex = bytesToHex(sigBytes);
-  const pubHex = bytesToHex(pubkeyBytes);
+  const sigHex = sigItem._formatted ? sigItem._formatted.hex : bytesToHex(sigBytes);
+  const pubHex = pubkeyItem._formatted ? pubkeyItem._formatted.hex : bytesToHex(pubkeyBytes);
 
   if (txContext.invalidSignatureHexes?.has(sigHex)) {
     return false;
@@ -1232,7 +1427,9 @@ export function traceBitcoinScript({
     invalidSignatureHexes:
       txContext.invalidSignatureHexes instanceof Set
         ? txContext.invalidSignatureHexes
-        : new Set(txContext.invalidSignatureHexes || []),
+        : txContext.invalidSignatureHexes
+          ? new Set(txContext.invalidSignatureHexes)
+          : EMPTY_SET,
     validSignaturePairs: txContext.validSignaturePairs || null,
     keySigPairs: txContext.keySigPairs || null,
     verifySignature: txContext.verifySignature,
@@ -1265,10 +1462,8 @@ export function traceBitcoinScript({
     }
     return item._formatted;
   };
-  const snapshotStacks = () => ({
-    mainStack: stack.map(getFormatted),
-    altStack: altStack.map(getFormatted),
-  });
+  const snapshotMain = () => (stack.length === 0 ? [] : stack.map(getFormatted));
+  const snapshotAlt = () => (altStack.length === 0 ? [] : altStack.map(getFormatted));
 
   steps.push({
     stepIndex: 0,
@@ -1278,7 +1473,8 @@ export function traceBitcoinScript({
     op: 'INIT',
     opcodeHex: null,
     executed: true,
-    ...snapshotStacks(),
+    mainStack: snapshotMain(),
+    altStack: snapshotAlt(),
     condStack: [],
     opCount: 0,
     explanation: 'Initial VM state: Main Stack and Alt Stack are empty before scriptSig begins.',
@@ -1297,7 +1493,7 @@ export function traceBitcoinScript({
     for (let idx = 0; idx < instructions.length; idx += 1) {
       const inst = instructions[idx];
       const globalIdx = globalOffset + idx;
-      const inExec = condStack.every(Boolean);
+      const inExec = condStack.length === 0 || condStack.every(Boolean);
 
       const failStep = (code, message) => {
         const err = { code, message, phase: phaseName, op: inst.op };
@@ -1309,7 +1505,8 @@ export function traceBitcoinScript({
           op: inst.op,
           opcodeHex: inst.opcodeHex,
           executed: inExec,
-          ...snapshotStacks(),
+          mainStack: snapshotMain(),
+          altStack: snapshotAlt(),
           condStack: [...condStack],
           opCount,
           explanation: `FAILED (${code}): ${message}`,
@@ -1369,7 +1566,8 @@ export function traceBitcoinScript({
           op: inst.op,
           opcodeHex: inst.opcodeHex,
           executed: inExec,
-          ...snapshotStacks(),
+          mainStack: snapshotMain(),
+          altStack: snapshotAlt(),
           condStack: [...condStack],
           opCount,
           explanation: detail,
@@ -1400,7 +1598,8 @@ export function traceBitcoinScript({
           op: inst.op,
           opcodeHex: inst.opcodeHex,
           executed: true,
-          ...snapshotStacks(),
+          mainStack: snapshotMain(),
+          altStack: snapshotAlt(),
           condStack: [...condStack],
           opCount,
           explanation: `OP_ELSE: flipped branch -> now ${nowExec ? 'executing' : 'skipping'}.`,
@@ -1428,7 +1627,8 @@ export function traceBitcoinScript({
           op: inst.op,
           opcodeHex: inst.opcodeHex,
           executed: true,
-          ...snapshotStacks(),
+          mainStack: snapshotMain(),
+          altStack: snapshotAlt(),
           condStack: [...condStack],
           opCount,
           explanation: 'OP_ENDIF: closed current conditional block.',
@@ -1457,7 +1657,8 @@ export function traceBitcoinScript({
           op: inst.op,
           opcodeHex: inst.opcodeHex,
           executed: false,
-          ...snapshotStacks(),
+          mainStack: snapshotMain(),
+          altStack: snapshotAlt(),
           condStack: [...condStack],
           opCount,
           explanation: `Skipped ${inst.op} (inside inactive conditional branch).`,
@@ -1486,7 +1687,8 @@ export function traceBitcoinScript({
           op: inst.op,
           opcodeHex: inst.opcodeHex,
           executed: true,
-          ...snapshotStacks(),
+          mainStack: snapshotMain(),
+          altStack: snapshotAlt(),
           condStack: [...condStack],
           opCount,
           explanation:
@@ -1795,7 +1997,7 @@ export function traceBitcoinScript({
         if (u) return u;
         const pubkey = stack.pop();
         const sig = stack.pop();
-        const validSig = defaultVerifySignature(sig.bytes, pubkey.bytes, ctx);
+        const validSig = defaultVerifySignature(sig, pubkey, ctx);
         if (op === 0xad) {
           if (!validSig) {
             return failStep(
@@ -1880,7 +2082,7 @@ export function traceBitcoinScript({
             success = false;
             break;
           }
-          const ok = defaultVerifySignature(sigs[isig].bytes, pubkeys[ikey].bytes, ctx);
+          const ok = defaultVerifySignature(sigs[isig], pubkeys[ikey], ctx);
           if (ok) {
             isig += 1;
           }
@@ -2005,7 +2207,8 @@ export function traceBitcoinScript({
         op: inst.op,
         opcodeHex: inst.opcodeHex,
         executed: true,
-        ...snapshotStacks(),
+        mainStack: snapshotMain(),
+        altStack: snapshotAlt(),
         condStack: [...condStack],
         opCount,
         explanation: detail,
@@ -2028,7 +2231,8 @@ export function traceBitcoinScript({
         op: 'END_OF_SCRIPT',
         opcodeHex: null,
         executed: true,
-        ...snapshotStacks(),
+        mainStack: snapshotMain(),
+        altStack: snapshotAlt(),
         condStack: [...condStack],
         opCount,
         explanation: `FAILED (${err.code}): ${err.message}`,
@@ -2091,7 +2295,8 @@ export function traceBitcoinScript({
       op: 'RESULT',
       opcodeHex: null,
       executed: true,
-      ...snapshotStacks(),
+      mainStack: snapshotMain(),
+      altStack: snapshotAlt(),
       condStack: [],
       opCount: 0,
       explanation: `FAILED (${err.code}): ${err.message}`,
@@ -2115,7 +2320,8 @@ export function traceBitcoinScript({
       op: 'RESULT',
       opcodeHex: null,
       executed: true,
-      ...snapshotStacks(),
+      mainStack: snapshotMain(),
+      altStack: snapshotAlt(),
       condStack: [],
       opCount: 0,
       explanation: `FAILED (${err.code}): ${err.message}`,
@@ -2141,7 +2347,8 @@ export function traceBitcoinScript({
         op: 'P2SH_ERROR',
         opcodeHex: null,
         executed: true,
-        ...snapshotStacks(),
+        mainStack: snapshotMain(),
+        altStack: snapshotAlt(),
         condStack: [],
         opCount: 0,
         explanation: `FAILED (${err.code}): ${err.message}`,
@@ -2181,7 +2388,8 @@ export function traceBitcoinScript({
         op: 'P2SH_DESERIALIZE',
         opcodeHex: null,
         executed: true,
-        ...snapshotStacks(),
+        mainStack: snapshotMain(),
+        altStack: snapshotAlt(),
         condStack: [],
         opCount: 0,
         explanation: `FAILED (${err.code}): ${err.message}`,
@@ -2209,7 +2417,8 @@ export function traceBitcoinScript({
       op: 'P2SH_UNWRAP',
       opcodeHex: null,
       executed: true,
-      ...snapshotStacks(),
+      mainStack: snapshotMain(),
+      altStack: snapshotAlt(),
       condStack: [],
       opCount: 0,
       explanation: `BIP-16 P2SH Phase 2: scriptPubKey verified redeemScript hash! Restored post-scriptSig stack (${stack.length} item(s)) and unpacked ${redeemDisasm.instructions.length} redeemScript instruction(s).`,
@@ -2246,7 +2455,8 @@ export function traceBitcoinScript({
         op: 'RESULT',
         opcodeHex: null,
         executed: true,
-        ...snapshotStacks(),
+        mainStack: snapshotMain(),
+        altStack: snapshotAlt(),
         condStack: [],
         opCount: 0,
         explanation: `FAILED (${err.code}): ${err.message}`,
@@ -2265,7 +2475,8 @@ export function traceBitcoinScript({
     op: 'SCRIPT_VALID',
     opcodeHex: null,
     executed: true,
-    ...snapshotStacks(),
+    mainStack: snapshotMain(),
+    altStack: snapshotAlt(),
     condStack: [],
     opCount: 0,
     explanation: 'SUCCESS: Script execution completed with a truthy value on top of Main Stack.',

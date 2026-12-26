@@ -18,149 +18,425 @@ const RC_LO = new Uint32Array([
   0x00008002, 0x00000080, 0x0000800a, 0x8000000a, 0x80008081, 0x00008080, 0x80000001, 0x80008008,
 ]);
 
-// Rho rotation offsets for lanes 0..24 (in x + 5*y order)
-const RHO_OFFSETS = new Uint8Array([
-  0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14,
-]);
-
-// Pi permutation destination index for lane index i -> PI_TARGET[i]
-const PI_TARGET = new Uint8Array([
-  0, 10, 20, 5, 15, 16, 1, 11, 21, 6, 7, 17, 2, 12, 22, 23, 8, 18, 3, 13, 14, 24, 9, 19, 4,
-]);
-
 const BYTE_HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
 const UTF8_ENCODER = new TextEncoder();
 
-function rotl64(hi, lo, shift) {
-  if (shift === 0) return [hi, lo];
-  if (shift < 32) {
-    return [
-      ((hi << shift) | (lo >>> (32 - shift))) >>> 0,
-      ((lo << shift) | (hi >>> (32 - shift))) >>> 0,
-    ];
-  }
-  if (shift === 32) {
-    return [lo, hi];
-  }
-  const s = shift - 32;
-  return [((lo << s) | (hi >>> (32 - s))) >>> 0, ((hi << s) | (lo >>> (32 - s))) >>> 0];
+// Lookup table for ASCII hex digits -> nibble 0..15, or -1 for non-hex
+const HEX_LUT = new Int8Array(128).fill(-1);
+for (let i = 0; i <= 9; i += 1) HEX_LUT[48 + i] = i;
+for (let i = 0; i < 6; i += 1) {
+  HEX_LUT[65 + i] = 10 + i;
+  HEX_LUT[97 + i] = 10 + i;
+}
+
+const LOWER_HEX_CODES = new Uint8Array([
+  48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102,
+]);
+const LOWER_HEX_CHARS = '0123456789abcdef';
+const UPPER_HEX_CHARS = '0123456789ABCDEF';
+
+// Reusable scratch buffers for synchronous non-reentrant Keccak-256 hashing.
+// Returned digests are always freshly allocated Uint8Arrays or strings.
+const STATE_LO = new Uint32Array(25);
+const STATE_HI = new Uint32Array(25);
+const LAST_BLOCK = new Uint8Array(KECCAK_RATE_BYTES);
+const DIGEST_SCRATCH = new Uint8Array(32);
+
+function isAsciiWhitespace(code) {
+  return code === 32 || code === 9 || code === 10 || code === 13 || code === 11 || code === 12;
 }
 
 function keccakF1600(stateHi, stateLo) {
-  const cHi = new Uint32Array(5);
-  const cLo = new Uint32Array(5);
-  const dHi = new Uint32Array(5);
-  const dLo = new Uint32Array(5);
-  const bHi = new Uint32Array(25);
-  const bLo = new Uint32Array(25);
+  let s0l = stateLo[0];
+  let s0h = stateHi[0];
+  let s1l = stateLo[1];
+  let s1h = stateHi[1];
+  let s2l = stateLo[2];
+  let s2h = stateHi[2];
+  let s3l = stateLo[3];
+  let s3h = stateHi[3];
+  let s4l = stateLo[4];
+  let s4h = stateHi[4];
+  let s5l = stateLo[5];
+  let s5h = stateHi[5];
+  let s6l = stateLo[6];
+  let s6h = stateHi[6];
+  let s7l = stateLo[7];
+  let s7h = stateHi[7];
+  let s8l = stateLo[8];
+  let s8h = stateHi[8];
+  let s9l = stateLo[9];
+  let s9h = stateHi[9];
+  let s10l = stateLo[10];
+  let s10h = stateHi[10];
+  let s11l = stateLo[11];
+  let s11h = stateHi[11];
+  let s12l = stateLo[12];
+  let s12h = stateHi[12];
+  let s13l = stateLo[13];
+  let s13h = stateHi[13];
+  let s14l = stateLo[14];
+  let s14h = stateHi[14];
+  let s15l = stateLo[15];
+  let s15h = stateHi[15];
+  let s16l = stateLo[16];
+  let s16h = stateHi[16];
+  let s17l = stateLo[17];
+  let s17h = stateHi[17];
+  let s18l = stateLo[18];
+  let s18h = stateHi[18];
+  let s19l = stateLo[19];
+  let s19h = stateHi[19];
+  let s20l = stateLo[20];
+  let s20h = stateHi[20];
+  let s21l = stateLo[21];
+  let s21h = stateHi[21];
+  let s22l = stateLo[22];
+  let s22h = stateHi[22];
+  let s23l = stateLo[23];
+  let s23h = stateHi[23];
+  let s24l = stateLo[24];
+  let s24h = stateHi[24];
+
+  let b0l;
+  let b0h;
+  let b1l;
+  let b1h;
+  let b2l;
+  let b2h;
+  let b3l;
+  let b3h;
+  let b4l;
+  let b4h;
+  let b5l;
+  let b5h;
+  let b6l;
+  let b6h;
+  let b7l;
+  let b7h;
+  let b8l;
+  let b8h;
+  let b9l;
+  let b9h;
+  let b10l;
+  let b10h;
+  let b11l;
+  let b11h;
+  let b12l;
+  let b12h;
+  let b13l;
+  let b13h;
+  let b14l;
+  let b14h;
+  let b15l;
+  let b15h;
+  let b16l;
+  let b16h;
+  let b17l;
+  let b17h;
+  let b18l;
+  let b18h;
+  let b19l;
+  let b19h;
+  let b20l;
+  let b20h;
+  let b21l;
+  let b21h;
+  let b22l;
+  let b22h;
+  let b23l;
+  let b23h;
+  let b24l;
+  let b24h;
 
   for (let round = 0; round < 24; round += 1) {
     // Theta
-    for (let x = 0; x < 5; x += 1) {
-      cHi[x] =
-        (stateHi[x] ^ stateHi[x + 5] ^ stateHi[x + 10] ^ stateHi[x + 15] ^ stateHi[x + 20]) >>> 0;
-      cLo[x] =
-        (stateLo[x] ^ stateLo[x + 5] ^ stateLo[x + 10] ^ stateLo[x + 15] ^ stateLo[x + 20]) >>> 0;
-    }
+    const c0l = s0l ^ s5l ^ s10l ^ s15l ^ s20l;
+    const c0h = s0h ^ s5h ^ s10h ^ s15h ^ s20h;
+    const c1l = s1l ^ s6l ^ s11l ^ s16l ^ s21l;
+    const c1h = s1h ^ s6h ^ s11h ^ s16h ^ s21h;
+    const c2l = s2l ^ s7l ^ s12l ^ s17l ^ s22l;
+    const c2h = s2h ^ s7h ^ s12h ^ s17h ^ s22h;
+    const c3l = s3l ^ s8l ^ s13l ^ s18l ^ s23l;
+    const c3h = s3h ^ s8h ^ s13h ^ s18h ^ s23h;
+    const c4l = s4l ^ s9l ^ s14l ^ s19l ^ s24l;
+    const c4h = s4h ^ s9h ^ s14h ^ s19h ^ s24h;
 
-    for (let x = 0; x < 5; x += 1) {
-      const prev = (x + 4) % 5;
-      const next = (x + 1) % 5;
-      const [rotHi, rotLo] = rotl64(cHi[next], cLo[next], 1);
-      dHi[x] = (cHi[prev] ^ rotHi) >>> 0;
-      dLo[x] = (cLo[prev] ^ rotLo) >>> 0;
-    }
+    const d0l = c4l ^ ((c1l << 1) | (c1h >>> 31));
+    const d0h = c4h ^ ((c1h << 1) | (c1l >>> 31));
+    const d1l = c0l ^ ((c2l << 1) | (c2h >>> 31));
+    const d1h = c0h ^ ((c2h << 1) | (c2l >>> 31));
+    const d2l = c1l ^ ((c3l << 1) | (c3h >>> 31));
+    const d2h = c1h ^ ((c3h << 1) | (c3l >>> 31));
+    const d3l = c2l ^ ((c4l << 1) | (c4h >>> 31));
+    const d3h = c2h ^ ((c4h << 1) | (c4l >>> 31));
+    const d4l = c3l ^ ((c0l << 1) | (c0h >>> 31));
+    const d4h = c3h ^ ((c0h << 1) | (c0l >>> 31));
 
-    for (let y = 0; y < 25; y += 5) {
-      for (let x = 0; x < 5; x += 1) {
-        const idx = y + x;
-        const xoredHi = (stateHi[idx] ^ dHi[x]) >>> 0;
-        const xoredLo = (stateLo[idx] ^ dLo[x]) >>> 0;
-        const [rHi, rLo] = rotl64(xoredHi, xoredLo, RHO_OFFSETS[idx]);
-        const target = PI_TARGET[idx];
-        bHi[target] = rHi;
-        bLo[target] = rLo;
-      }
-    }
+    // Rho + Pi (unrolled from RHO_OFFSETS and PI_TARGET)
+    let tl;
+    let th;
+    b0l = s0l ^ d0l;
+    b0h = s0h ^ d0h;
+    tl = s1l ^ d1l;
+    th = s1h ^ d1h;
+    b10l = (tl << 1) | (th >>> 31);
+    b10h = (th << 1) | (tl >>> 31);
+    tl = s2l ^ d2l;
+    th = s2h ^ d2h;
+    b20l = (th << 30) | (tl >>> 2);
+    b20h = (tl << 30) | (th >>> 2);
+    tl = s3l ^ d3l;
+    th = s3h ^ d3h;
+    b5l = (tl << 28) | (th >>> 4);
+    b5h = (th << 28) | (tl >>> 4);
+    tl = s4l ^ d4l;
+    th = s4h ^ d4h;
+    b15l = (tl << 27) | (th >>> 5);
+    b15h = (th << 27) | (tl >>> 5);
+    tl = s5l ^ d0l;
+    th = s5h ^ d0h;
+    b16l = (th << 4) | (tl >>> 28);
+    b16h = (tl << 4) | (th >>> 28);
+    tl = s6l ^ d1l;
+    th = s6h ^ d1h;
+    b1l = (th << 12) | (tl >>> 20);
+    b1h = (tl << 12) | (th >>> 20);
+    tl = s7l ^ d2l;
+    th = s7h ^ d2h;
+    b11l = (tl << 6) | (th >>> 26);
+    b11h = (th << 6) | (tl >>> 26);
+    tl = s8l ^ d3l;
+    th = s8h ^ d3h;
+    b21l = (th << 23) | (tl >>> 9);
+    b21h = (tl << 23) | (th >>> 9);
+    tl = s9l ^ d4l;
+    th = s9h ^ d4h;
+    b6l = (tl << 20) | (th >>> 12);
+    b6h = (th << 20) | (tl >>> 12);
+    tl = s10l ^ d0l;
+    th = s10h ^ d0h;
+    b7l = (tl << 3) | (th >>> 29);
+    b7h = (th << 3) | (tl >>> 29);
+    tl = s11l ^ d1l;
+    th = s11h ^ d1h;
+    b17l = (tl << 10) | (th >>> 22);
+    b17h = (th << 10) | (tl >>> 22);
+    tl = s12l ^ d2l;
+    th = s12h ^ d2h;
+    b2l = (th << 11) | (tl >>> 21);
+    b2h = (tl << 11) | (th >>> 21);
+    tl = s13l ^ d3l;
+    th = s13h ^ d3h;
+    b12l = (tl << 25) | (th >>> 7);
+    b12h = (th << 25) | (tl >>> 7);
+    tl = s14l ^ d4l;
+    th = s14h ^ d4h;
+    b22l = (th << 7) | (tl >>> 25);
+    b22h = (tl << 7) | (th >>> 25);
+    tl = s15l ^ d0l;
+    th = s15h ^ d0h;
+    b23l = (th << 9) | (tl >>> 23);
+    b23h = (tl << 9) | (th >>> 23);
+    tl = s16l ^ d1l;
+    th = s16h ^ d1h;
+    b8l = (th << 13) | (tl >>> 19);
+    b8h = (tl << 13) | (th >>> 19);
+    tl = s17l ^ d2l;
+    th = s17h ^ d2h;
+    b18l = (tl << 15) | (th >>> 17);
+    b18h = (th << 15) | (tl >>> 17);
+    tl = s18l ^ d3l;
+    th = s18h ^ d3h;
+    b3l = (tl << 21) | (th >>> 11);
+    b3h = (th << 21) | (tl >>> 11);
+    tl = s19l ^ d4l;
+    th = s19h ^ d4h;
+    b13l = (tl << 8) | (th >>> 24);
+    b13h = (th << 8) | (tl >>> 24);
+    tl = s20l ^ d0l;
+    th = s20h ^ d0h;
+    b14l = (tl << 18) | (th >>> 14);
+    b14h = (th << 18) | (tl >>> 14);
+    tl = s21l ^ d1l;
+    th = s21h ^ d1h;
+    b24l = (tl << 2) | (th >>> 30);
+    b24h = (th << 2) | (tl >>> 30);
+    tl = s22l ^ d2l;
+    th = s22h ^ d2h;
+    b9l = (th << 29) | (tl >>> 3);
+    b9h = (tl << 29) | (th >>> 3);
+    tl = s23l ^ d3l;
+    th = s23h ^ d3h;
+    b19l = (th << 24) | (tl >>> 8);
+    b19h = (tl << 24) | (th >>> 8);
+    tl = s24l ^ d4l;
+    th = s24h ^ d4h;
+    b4l = (tl << 14) | (th >>> 18);
+    b4h = (th << 14) | (tl >>> 18);
 
     // Chi
-    for (let y = 0; y < 25; y += 5) {
-      for (let x = 0; x < 5; x += 1) {
-        const i0 = y + x;
-        const i1 = y + ((x + 1) % 5);
-        const i2 = y + ((x + 2) % 5);
-        stateHi[i0] = (bHi[i0] ^ (~bHi[i1] & bHi[i2])) >>> 0;
-        stateLo[i0] = (bLo[i0] ^ (~bLo[i1] & bLo[i2])) >>> 0;
-      }
-    }
+    s0l = b0l ^ (~b1l & b2l);
+    s0h = b0h ^ (~b1h & b2h);
+    s1l = b1l ^ (~b2l & b3l);
+    s1h = b1h ^ (~b2h & b3h);
+    s2l = b2l ^ (~b3l & b4l);
+    s2h = b2h ^ (~b3h & b4h);
+    s3l = b3l ^ (~b4l & b0l);
+    s3h = b3h ^ (~b4h & b0h);
+    s4l = b4l ^ (~b0l & b1l);
+    s4h = b4h ^ (~b0h & b1h);
+
+    s5l = b5l ^ (~b6l & b7l);
+    s5h = b5h ^ (~b6h & b7h);
+    s6l = b6l ^ (~b7l & b8l);
+    s6h = b6h ^ (~b7h & b8h);
+    s7l = b7l ^ (~b8l & b9l);
+    s7h = b7h ^ (~b8h & b9h);
+    s8l = b8l ^ (~b9l & b5l);
+    s8h = b8h ^ (~b9h & b5h);
+    s9l = b9l ^ (~b5l & b6l);
+    s9h = b9h ^ (~b5h & b6h);
+
+    s10l = b10l ^ (~b11l & b12l);
+    s10h = b10h ^ (~b11h & b12h);
+    s11l = b11l ^ (~b12l & b13l);
+    s11h = b11h ^ (~b12h & b13h);
+    s12l = b12l ^ (~b13l & b14l);
+    s12h = b12h ^ (~b13h & b14h);
+    s13l = b13l ^ (~b14l & b10l);
+    s13h = b13h ^ (~b14h & b10h);
+    s14l = b14l ^ (~b10l & b11l);
+    s14h = b14h ^ (~b10h & b11h);
+
+    s15l = b15l ^ (~b16l & b17l);
+    s15h = b15h ^ (~b16h & b17h);
+    s16l = b16l ^ (~b17l & b18l);
+    s16h = b16h ^ (~b17h & b18h);
+    s17l = b17l ^ (~b18l & b19l);
+    s17h = b17h ^ (~b18h & b19h);
+    s18l = b18l ^ (~b19l & b15l);
+    s18h = b18h ^ (~b19h & b15h);
+    s19l = b19l ^ (~b15l & b16l);
+    s19h = b19h ^ (~b15h & b16h);
+
+    s20l = b20l ^ (~b21l & b22l);
+    s20h = b20h ^ (~b21h & b22h);
+    s21l = b21l ^ (~b22l & b23l);
+    s21h = b21h ^ (~b22h & b23h);
+    s22l = b22l ^ (~b23l & b24l);
+    s22h = b22h ^ (~b23h & b24h);
+    s23l = b23l ^ (~b24l & b20l);
+    s23h = b23h ^ (~b24h & b20h);
+    s24l = b24l ^ (~b20l & b21l);
+    s24h = b24h ^ (~b20h & b21h);
 
     // Iota
-    stateHi[0] = (stateHi[0] ^ RC_HI[round]) >>> 0;
-    stateLo[0] = (stateLo[0] ^ RC_LO[round]) >>> 0;
+    s0l ^= RC_LO[round];
+    s0h ^= RC_HI[round];
   }
+
+  stateLo[0] = s0l;
+  stateHi[0] = s0h;
+  stateLo[1] = s1l;
+  stateHi[1] = s1h;
+  stateLo[2] = s2l;
+  stateHi[2] = s2h;
+  stateLo[3] = s3l;
+  stateHi[3] = s3h;
+  stateLo[4] = s4l;
+  stateHi[4] = s4h;
+  stateLo[5] = s5l;
+  stateHi[5] = s5h;
+  stateLo[6] = s6l;
+  stateHi[6] = s6h;
+  stateLo[7] = s7l;
+  stateHi[7] = s7h;
+  stateLo[8] = s8l;
+  stateHi[8] = s8h;
+  stateLo[9] = s9l;
+  stateHi[9] = s9h;
+  stateLo[10] = s10l;
+  stateHi[10] = s10h;
+  stateLo[11] = s11l;
+  stateHi[11] = s11h;
+  stateLo[12] = s12l;
+  stateHi[12] = s12h;
+  stateLo[13] = s13l;
+  stateHi[13] = s13h;
+  stateLo[14] = s14l;
+  stateHi[14] = s14h;
+  stateLo[15] = s15l;
+  stateHi[15] = s15h;
+  stateLo[16] = s16l;
+  stateHi[16] = s16h;
+  stateLo[17] = s17l;
+  stateHi[17] = s17h;
+  stateLo[18] = s18l;
+  stateHi[18] = s18h;
+  stateLo[19] = s19l;
+  stateHi[19] = s19h;
+  stateLo[20] = s20l;
+  stateHi[20] = s20h;
+  stateLo[21] = s21l;
+  stateHi[21] = s21h;
+  stateLo[22] = s22l;
+  stateHi[22] = s22h;
+  stateLo[23] = s23l;
+  stateHi[23] = s23h;
+  stateLo[24] = s24l;
+  stateHi[24] = s24h;
 }
 
-/**
- * Compute raw 32-byte Keccak-256 digest of a Uint8Array.
- * @param {Uint8Array} inputBytes
- * @returns {Uint8Array}
- */
-export function keccak256Bytes(inputBytes) {
-  const bytes = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes || 0);
-  const stateHi = new Uint32Array(25);
-  const stateLo = new Uint32Array(25);
+function keccak256ToBuffer(bytes, out) {
+  STATE_LO.fill(0);
+  STATE_HI.fill(0);
 
-  const blockCount = Math.floor(bytes.length / KECCAK_RATE_BYTES);
-  const rem = bytes.length % KECCAK_RATE_BYTES;
+  const len = bytes.length;
+  let offset = 0;
 
   // Absorb full 136-byte blocks
-  for (let b = 0; b < blockCount; b += 1) {
-    const base = b * KECCAK_RATE_BYTES;
+  while (offset + KECCAK_RATE_BYTES <= len) {
     for (let lane = 0; lane < 17; lane += 1) {
-      const p = base + lane * 8;
-      const lo =
-        (bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16) | (bytes[p + 3] << 24)) >>> 0;
-      const hi =
-        (bytes[p + 4] | (bytes[p + 5] << 8) | (bytes[p + 6] << 16) | (bytes[p + 7] << 24)) >>> 0;
-      stateLo[lane] = (stateLo[lane] ^ lo) >>> 0;
-      stateHi[lane] = (stateHi[lane] ^ hi) >>> 0;
+      const p = offset + (lane << 3);
+      STATE_LO[lane] ^=
+        bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16) | (bytes[p + 3] << 24);
+      STATE_HI[lane] ^=
+        bytes[p + 4] | (bytes[p + 5] << 8) | (bytes[p + 6] << 16) | (bytes[p + 7] << 24);
     }
-    keccakF1600(stateHi, stateLo);
+    keccakF1600(STATE_HI, STATE_LO);
+    offset += KECCAK_RATE_BYTES;
   }
 
   // Final padded block (pad10*1 with Keccak domain byte 0x01)
-  const lastBlock = new Uint8Array(KECCAK_RATE_BYTES);
+  const rem = len - offset;
+  LAST_BLOCK.fill(0);
   if (rem > 0) {
-    lastBlock.set(bytes.subarray(blockCount * KECCAK_RATE_BYTES));
+    LAST_BLOCK.set(bytes.subarray(offset));
   }
-  lastBlock[rem] ^= 0x01;
-  lastBlock[KECCAK_RATE_BYTES - 1] ^= 0x80;
+  LAST_BLOCK[rem] ^= 0x01;
+  LAST_BLOCK[KECCAK_RATE_BYTES - 1] ^= 0x80;
 
   for (let lane = 0; lane < 17; lane += 1) {
-    const p = lane * 8;
-    const lo =
-      (lastBlock[p] |
-        (lastBlock[p + 1] << 8) |
-        (lastBlock[p + 2] << 16) |
-        (lastBlock[p + 3] << 24)) >>>
-      0;
-    const hi =
-      (lastBlock[p + 4] |
-        (lastBlock[p + 5] << 8) |
-        (lastBlock[p + 6] << 16) |
-        (lastBlock[p + 7] << 24)) >>>
-      0;
-    stateLo[lane] = (stateLo[lane] ^ lo) >>> 0;
-    stateHi[lane] = (stateHi[lane] ^ hi) >>> 0;
+    const p = lane << 3;
+    STATE_LO[lane] ^=
+      LAST_BLOCK[p] |
+      (LAST_BLOCK[p + 1] << 8) |
+      (LAST_BLOCK[p + 2] << 16) |
+      (LAST_BLOCK[p + 3] << 24);
+    STATE_HI[lane] ^=
+      LAST_BLOCK[p + 4] |
+      (LAST_BLOCK[p + 5] << 8) |
+      (LAST_BLOCK[p + 6] << 16) |
+      (LAST_BLOCK[p + 7] << 24);
   }
-  keccakF1600(stateHi, stateLo);
+  keccakF1600(STATE_HI, STATE_LO);
 
   // Squeeze 32 bytes (4 lanes)
-  const out = new Uint8Array(32);
   for (let lane = 0; lane < 4; lane += 1) {
-    const lo = stateLo[lane];
-    const hi = stateHi[lane];
-    const p = lane * 8;
+    const lo = STATE_LO[lane];
+    const hi = STATE_HI[lane];
+    const p = lane << 3;
     out[p] = lo & 0xff;
     out[p + 1] = (lo >>> 8) & 0xff;
     out[p + 2] = (lo >>> 16) & 0xff;
@@ -173,6 +449,75 @@ export function keccak256Bytes(inputBytes) {
   return out;
 }
 
+function keccak256LastBlockToBuffer(byteLen, out) {
+  STATE_LO.fill(0);
+  STATE_HI.fill(0);
+  LAST_BLOCK[byteLen] = 0x01;
+  for (let i = byteLen + 1; i < KECCAK_RATE_BYTES - 1; i += 1) {
+    LAST_BLOCK[i] = 0;
+  }
+  LAST_BLOCK[KECCAK_RATE_BYTES - 1] = byteLen === KECCAK_RATE_BYTES - 1 ? 0x81 : 0x80;
+
+  for (let lane = 0; lane < 17; lane += 1) {
+    const p = lane << 3;
+    STATE_LO[lane] =
+      LAST_BLOCK[p] |
+      (LAST_BLOCK[p + 1] << 8) |
+      (LAST_BLOCK[p + 2] << 16) |
+      (LAST_BLOCK[p + 3] << 24);
+    STATE_HI[lane] =
+      LAST_BLOCK[p + 4] |
+      (LAST_BLOCK[p + 5] << 8) |
+      (LAST_BLOCK[p + 6] << 16) |
+      (LAST_BLOCK[p + 7] << 24);
+  }
+  keccakF1600(STATE_HI, STATE_LO);
+
+  for (let lane = 0; lane < 4; lane += 1) {
+    const lo = STATE_LO[lane];
+    const hi = STATE_HI[lane];
+    const p = lane << 3;
+    out[p] = lo & 0xff;
+    out[p + 1] = (lo >>> 8) & 0xff;
+    out[p + 2] = (lo >>> 16) & 0xff;
+    out[p + 3] = (lo >>> 24) & 0xff;
+    out[p + 4] = hi & 0xff;
+    out[p + 5] = (hi >>> 8) & 0xff;
+    out[p + 6] = (hi >>> 16) & 0xff;
+    out[p + 7] = (hi >>> 24) & 0xff;
+  }
+  return out;
+}
+
+function keccak256Utf8ToScratch(str) {
+  const len = str.length;
+  if (len < KECCAK_RATE_BYTES) {
+    let ascii = true;
+    for (let i = 0; i < len; i += 1) {
+      const c = str.charCodeAt(i);
+      if (c >= 0x80) {
+        ascii = false;
+        break;
+      }
+      LAST_BLOCK[i] = c;
+    }
+    if (ascii) {
+      return keccak256LastBlockToBuffer(len, DIGEST_SCRATCH);
+    }
+  }
+  return keccak256ToBuffer(UTF8_ENCODER.encode(str), DIGEST_SCRATCH);
+}
+
+/**
+ * Compute raw 32-byte Keccak-256 digest of a Uint8Array.
+ * @param {Uint8Array} inputBytes
+ * @returns {Uint8Array}
+ */
+export function keccak256Bytes(inputBytes) {
+  const bytes = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes || 0);
+  return keccak256ToBuffer(bytes, new Uint8Array(32));
+}
+
 export function bytesToHex(bytes, withPrefix = false) {
   let out = withPrefix ? '0x' : '';
   for (let i = 0; i < bytes.length; i += 1) {
@@ -181,15 +526,59 @@ export function bytesToHex(bytes, withPrefix = false) {
   return out;
 }
 
-export function hexToBytes(hexInput) {
-  if (typeof hexInput !== 'string') return null;
+function hexToBytesSlow(hexInput) {
   const cleaned = hexInput.trim().replace(/^0x/i, '').replace(/\s+/g, '');
   if (cleaned.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(cleaned)) {
     return null;
   }
-  const out = new Uint8Array(cleaned.length / 2);
+  const out = new Uint8Array(cleaned.length >>> 1);
   for (let i = 0; i < out.length; i += 1) {
-    out[i] = parseInt(cleaned.slice(i * 2, i * 2 + 2), 16);
+    const c0 = cleaned.charCodeAt(i << 1);
+    const c1 = cleaned.charCodeAt((i << 1) + 1);
+    out[i] = (HEX_LUT[c0] << 4) | HEX_LUT[c1];
+  }
+  return out;
+}
+
+export function hexToBytes(hexInput) {
+  if (typeof hexInput !== 'string') return null;
+  let start = 0;
+  let end = hexInput.length;
+  while (start < end) {
+    const c = hexInput.charCodeAt(start);
+    if (c >= 128) return hexToBytesSlow(hexInput);
+    if (!isAsciiWhitespace(c)) break;
+    start += 1;
+  }
+  while (end > start) {
+    const c = hexInput.charCodeAt(end - 1);
+    if (c >= 128) return hexToBytesSlow(hexInput);
+    if (!isAsciiWhitespace(c)) break;
+    end -= 1;
+  }
+  if (
+    end - start >= 2 &&
+    hexInput.charCodeAt(start) === 48 &&
+    (hexInput.charCodeAt(start + 1) === 120 || hexInput.charCodeAt(start + 1) === 88)
+  ) {
+    start += 2;
+  }
+  const len = end - start;
+  if (len === 0) return new Uint8Array(0);
+  if ((len & 1) !== 0) {
+    return hexToBytesSlow(hexInput);
+  }
+  const byteLen = len >>> 1;
+  const out = new Uint8Array(byteLen);
+  for (let i = 0; i < byteLen; i += 1) {
+    const idx = start + (i << 1);
+    const c0 = hexInput.charCodeAt(idx);
+    const c1 = hexInput.charCodeAt(idx + 1);
+    if (c0 >= 128 || c1 >= 128) return hexToBytesSlow(hexInput);
+    const hi = HEX_LUT[c0];
+    const lo = HEX_LUT[c1];
+    if (hi < 0 || lo < 0) return hexToBytesSlow(hexInput);
+    out[i] = (hi << 4) | lo;
   }
   return out;
 }
@@ -201,19 +590,27 @@ export function hexToBytes(hexInput) {
  * @param {Uint8Array|string} data
  */
 export function keccak256Hex(data) {
-  let bytes;
   if (data instanceof Uint8Array) {
-    bytes = data;
-  } else if (typeof data === 'string' && /^0x/i.test(data.trim())) {
-    const parsed = hexToBytes(data);
-    if (parsed === null) {
-      throw new Error('Invalid 0x-prefixed hexadecimal input for keccak256Hex.');
-    }
-    bytes = parsed;
-  } else {
-    bytes = UTF8_ENCODER.encode(String(data ?? ''));
+    return bytesToHex(keccak256ToBuffer(data, DIGEST_SCRATCH), true);
   }
-  return bytesToHex(keccak256Bytes(bytes), true);
+  if (typeof data === 'string') {
+    let start = 0;
+    while (start < data.length && isAsciiWhitespace(data.charCodeAt(start))) start += 1;
+    if (
+      (start + 1 < data.length &&
+        data.charCodeAt(start) === 48 &&
+        (data.charCodeAt(start + 1) === 120 || data.charCodeAt(start + 1) === 88)) ||
+      (start < data.length && data.charCodeAt(start) >= 128 && /^0x/i.test(data.trim()))
+    ) {
+      const parsed = hexToBytes(data);
+      if (parsed === null) {
+        throw new Error('Invalid 0x-prefixed hexadecimal input for keccak256Hex.');
+      }
+      return bytesToHex(keccak256ToBuffer(parsed, DIGEST_SCRATCH), true);
+    }
+    return bytesToHex(keccak256Utf8ToScratch(data), true);
+  }
+  return bytesToHex(keccak256Utf8ToScratch(String(data ?? '')), true);
 }
 
 /**
@@ -221,7 +618,77 @@ export function keccak256Hex(data) {
  * @param {string} text
  */
 export function keccak256Utf8(text) {
-  return bytesToHex(keccak256Bytes(UTF8_ENCODER.encode(String(text ?? ''))), true);
+  const str = typeof text === 'string' ? text : String(text ?? '');
+  return bytesToHex(keccak256Utf8ToScratch(str), true);
+}
+
+function inspectAddressCore(address) {
+  if (typeof address !== 'string') return null;
+  let start = 0;
+  let end = address.length;
+  while (start < end) {
+    const c = address.charCodeAt(start);
+    if (c >= 128) {
+      const trimmed = address.trim();
+      if (!/^0x[0-9a-fA-F]{40}$/.test(trimmed)) return null;
+      return inspectAddressCore(trimmed);
+    }
+    if (!isAsciiWhitespace(c)) break;
+    start += 1;
+  }
+  while (end > start) {
+    const c = address.charCodeAt(end - 1);
+    if (c >= 128) {
+      const trimmed = address.trim();
+      if (!/^0x[0-9a-fA-F]{40}$/.test(trimmed)) return null;
+      return inspectAddressCore(trimmed);
+    }
+    if (!isAsciiWhitespace(c)) break;
+    end -= 1;
+  }
+  if (
+    end - start !== 42 ||
+    address.charCodeAt(start) !== 48 ||
+    address.charCodeAt(start + 1) !== 120
+  ) {
+    return null;
+  }
+  const bodyStart = start + 2;
+  let hasLower = false;
+  let hasUpper = false;
+  for (let i = 0; i < 40; i += 1) {
+    const c = address.charCodeAt(bodyStart + i);
+    if (c >= 128) return null;
+    const nib = HEX_LUT[c];
+    if (nib < 0) return null;
+    if (c >= 97) hasLower = true;
+    else if (c >= 65) hasUpper = true;
+    LAST_BLOCK[i] = LOWER_HEX_CODES[nib];
+  }
+  const digest = keccak256LastBlockToBuffer(40, DIGEST_SCRATCH);
+  let checksummed = '0x';
+  let matchesInput = true;
+  for (let i = 0; i < 40; i += 1) {
+    const c = address.charCodeAt(bodyStart + i);
+    const nib = HEX_LUT[c];
+    if (nib < 10) {
+      checksummed += LOWER_HEX_CHARS[nib];
+    } else {
+      const hashByte = digest[i >>> 1];
+      const hashNibble = (i & 1) === 0 ? hashByte >>> 4 : hashByte & 0x0f;
+      const upper = hashNibble >= 8;
+      checksummed += upper ? UPPER_HEX_CHARS[nib] : LOWER_HEX_CHARS[nib];
+      const expectedCode = upper ? 55 + nib : 87 + nib;
+      if (c !== expectedCode) matchesInput = false;
+    }
+  }
+  const isMixedCase = hasLower && hasUpper;
+  return {
+    validSyntax: true,
+    isMixedCase,
+    checksumValid: !isMixedCase || matchesInput,
+    expectedChecksum: checksummed,
+  };
 }
 
 /**
@@ -230,21 +697,8 @@ export function keccak256Utf8(text) {
  * @param {string} address
  */
 export function toChecksumAddress(address) {
-  if (typeof address !== 'string') return null;
-  const trimmed = address.trim();
-  if (!/^0x[0-9a-fA-F]{40}$/.test(trimmed)) return null;
-  const lower = trimmed.slice(2).toLowerCase();
-  const hashHex = keccak256Utf8(lower).slice(2);
-  let checksummed = '0x';
-  for (let i = 0; i < 40; i += 1) {
-    const ch = lower[i];
-    if (ch >= '0' && ch <= '9') {
-      checksummed += ch;
-    } else {
-      checksummed += parseInt(hashHex[i], 16) >= 8 ? ch.toUpperCase() : ch;
-    }
-  }
-  return checksummed;
+  const res = inspectAddressCore(address);
+  return res ? res.expectedChecksum : null;
 }
 
 /**
@@ -253,24 +707,12 @@ export function toChecksumAddress(address) {
  * @param {string} address
  */
 export function inspectEip55Checksum(address) {
-  const expectedChecksum = toChecksumAddress(address);
-  if (!expectedChecksum) {
-    return {
+  return (
+    inspectAddressCore(address) || {
       validSyntax: false,
       isMixedCase: false,
       checksumValid: false,
       expectedChecksum: null,
-    };
-  }
-  const body = address.trim().slice(2);
-  const hasLower = /[a-f]/.test(body);
-  const hasUpper = /[A-F]/.test(body);
-  const isMixedCase = hasLower && hasUpper;
-  const checksumValid = !isMixedCase || address.trim() === expectedChecksum;
-  return {
-    validSyntax: true,
-    isMixedCase,
-    checksumValid,
-    expectedChecksum,
-  };
+    }
+  );
 }
