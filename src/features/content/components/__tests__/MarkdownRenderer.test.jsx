@@ -386,6 +386,111 @@ describe('MarkdownRenderer XSS sanitization whitelist', () => {
     );
   });
 
+  it('blocks Unicode format-char ./scheme bypasses on both img src and a href', () => {
+    const payload = [
+      '<img src="./&#x200b;javascript:alert(1)" alt="ZWSP Img" />',
+      '<img src="./&#xfeff;data:image/svg+xml,<svg onload=alert(2)>" alt="BOM Img" />',
+      '<a href="./&#x01;javascript:alert(3)">C0 Link</a>',
+      '<a href="./&#x200b;javascript:alert(4)">ZWSP Link</a>',
+      '<a href="./&#xfeff;data:text/html,<script>alert(5)</script>">BOM Data Link</a>',
+      '<a href="./&#x09;vbscript:msgbox(1)">VBS Link</a>',
+      '<a href="./&#x61c;javascript:alert(6)">ALM Link</a>',
+      '<a href="./&#x2060;javascript:alert(7)">WJ Link</a>',
+      '<a href="./&#x202e;javascript:alert(9)">RLO Link</a>',
+      '<a href="./&#x00ad;javascript:alert(10)">SHY Link</a>',
+      '<a href="./&#x200f;javascript:alert(11)">RLM Link</a>',
+      '<a href="./&#x2066;javascript:alert(12)">LRI Link</a>',
+      '<img src="./&#x202e;javascript:alert(13)" alt="RLO Img" />',
+      '<img src="./&#x00ad;data:image/svg+xml,<svg onload=alert(14)>" alt="SHY Img" />',
+      '<a href="./&#xe0041;data:text/html;base64,PHNjcmlwdD4=">Tag Data Link</a>',
+      '<a href="&#106&#97&#118&#97&#115&#99&#114&#105&#112&#116&#58alert(8)">Dec Entity Link</a>',
+      '<a href="./mailto:hi@bhbtc.xyz">DotSlash Mail Link</a>',
+      '<a href="mailto:hi@bhbtc.xyz">Good Mail</a>',
+      '<a href="https://bhbtc.xyz">Good Link</a>',
+      '<a href="#section-1">Good Anchor</a>',
+    ].join('\n\n');
+
+    const { container } = render(<MarkdownRenderer content={payload} />);
+
+    expect(screen.getByRole('img', { name: 'ZWSP Img' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'BOM Img' })).not.toHaveAttribute('src');
+    expect(screen.getByText('C0 Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('ZWSP Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('BOM Data Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('VBS Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('ALM Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('WJ Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('RLO Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('SHY Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('RLM Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('LRI Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByRole('img', { name: 'RLO Img' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'SHY Img' })).not.toHaveAttribute('src');
+    expect(screen.getByText('Tag Data Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('Dec Entity Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('DotSlash Mail Link').closest('a')).not.toHaveAttribute('href');
+
+    expect(screen.getByRole('link', { name: /Good Mail/ })).toHaveAttribute(
+      'href',
+      'mailto:hi@bhbtc.xyz'
+    );
+    expect(screen.getByRole('link', { name: /Good Link/ })).toHaveAttribute(
+      'href',
+      'https://bhbtc.xyz'
+    );
+    expect(screen.getByRole('link', { name: 'Good Anchor' })).toHaveAttribute('href', '#section-1');
+
+    expect(container.innerHTML).not.toMatch(/javascript:/i);
+    expect(container.innerHTML).not.toMatch(/vbscript:/i);
+    expect(container.innerHTML).not.toMatch(/data:/i);
+  });
+
+  it('blocks protocol-relative //, backslash authority /\\ and \\\\, and U+2028/U+2029 URL smuggling', () => {
+    const payload = [
+      '<a href="//evil.example/phish">ProtoRel Link</a>',
+      '<a href="/\\evil.example/phish">SlashBackslash Link</a>',
+      '<a href="\\\\evil.example/phish">DoubleBackslash Link</a>',
+      '<a href="./ //evil.example/phish">DotSlash ProtoRel Link</a>',
+      '<a href="./&#x2028;javascript:alert(1)">LS JS Link</a>',
+      '<img src="//evil.example/tracker.png" alt="ProtoRel Img" />',
+      '<img src="./ //evil.example/tracker.png" alt="DotSlash ProtoRel Img" />',
+    ].join('\n\n');
+
+    render(<MarkdownRenderer content={payload} />);
+
+    expect(screen.getByText('ProtoRel Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('SlashBackslash Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('DoubleBackslash Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('DotSlash ProtoRel Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByText('LS JS Link').closest('a')).not.toHaveAttribute('href');
+    expect(screen.getByRole('img', { name: 'ProtoRel Img' })).not.toHaveAttribute('src');
+    expect(screen.getByRole('img', { name: 'DotSlash ProtoRel Img' })).not.toHaveAttribute('src');
+  });
+
+  it('ignores prototype keys during imageMetadata lookup', () => {
+    const inheritedMetadata = Object.create({
+      'en/GetStartedWithBitcoin/03_BitcoinTx/img/proto.png': {
+        width: 999,
+        height: 888,
+      },
+      constructor: { width: 777, height: 666 },
+    });
+    render(
+      <MarkdownRenderer
+        content={'![proto](./img/proto.png)\n\n![ctor](constructor)'}
+        basePath="/content/en/GetStartedWithBitcoin/03_BitcoinTx/"
+        imageMetadataBase="en/GetStartedWithBitcoin/03_BitcoinTx/"
+        imageMetadata={inheritedMetadata}
+      />
+    );
+    const protoImg = screen.getByRole('img', { name: 'proto' });
+    expect(protoImg).not.toHaveAttribute('width');
+    expect(protoImg).not.toHaveAttribute('height');
+    const ctorImg = screen.getByRole('img', { name: 'ctor' });
+    expect(ctorImg).not.toHaveAttribute('width');
+    expect(ctorImg).not.toHaveAttribute('height');
+  });
+
   it('preserves GFM and HTML table column alignment via style textAlign without dead align attributes', () => {
     const markdown = [
       '| Default | Left | Center | Right |',

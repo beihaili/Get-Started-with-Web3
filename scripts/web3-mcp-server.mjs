@@ -45,7 +45,9 @@ function jsonResult(data, summary) {
     content: [
       {
         type: 'text',
-        text: summary ? `${summary}\n\n${JSON.stringify(data, null, 2)}` : JSON.stringify(data, null, 2),
+        text: summary
+          ? `${summary}\n\n${JSON.stringify(data, null, 2)}`
+          : JSON.stringify(data, null, 2),
       },
     ],
     structuredContent: data,
@@ -82,7 +84,11 @@ export async function createWeb3McpServer() {
       title: 'Search Web3 Course Content',
       description: 'Search lesson titles, headings, excerpts, and glossary definitions.',
       inputSchema: {
-        query: z.string().min(1).describe('Search query, such as "Bitcoin RPC" or "智能合约安全".'),
+        query: z
+          .string()
+          .min(1)
+          .max(AI_QUERY_LIMITS.maxQueryLength)
+          .describe('Search query, such as "Bitcoin RPC" or "智能合约安全".'),
         lang: z.enum(LANGUAGES).default('zh').describe('Preferred lesson language.'),
         limit: z
           .number()
@@ -109,16 +115,19 @@ export async function createWeb3McpServer() {
       description: 'Read a full lesson by lang plus moduleId/lessonId or content path.',
       inputSchema: {
         lang: z.enum(LANGUAGES).default('zh'),
-        moduleId: z.string().optional().describe('Course module id, for example module-4.'),
-        lessonId: z.string().optional().describe('Lesson id inside the module, for example 4-2.'),
-        path: z.string().optional().describe('Language-agnostic content path from courseData.js.'),
+        moduleId: z.string().max(64).optional().describe('Course module id, for example module-4.'),
+        lessonId: z.string().max(64).optional().describe('Lesson id inside the module, for example 4-2.'),
+        path: z.string().max(256).optional().describe('Language-agnostic content path from courseData.js.'),
       },
       annotations: toolAnnotations(),
       _meta: { x402: { enabled: false } },
     },
     async ({ lang, moduleId, lessonId, path: lessonPath }) => {
       const lesson = await readLesson(index, { lang, moduleId, lessonId, path: lessonPath });
-      return jsonResult(lesson, `Read ${lesson.lang}/${lesson.moduleId}/${lesson.lessonId}: ${lesson.title}.`);
+      return jsonResult(
+        lesson,
+        `Read ${lesson.lang}/${lesson.moduleId}/${lesson.lessonId}: ${lesson.title}.`
+      );
     }
   );
 
@@ -136,7 +145,10 @@ export async function createWeb3McpServer() {
     },
     async ({ role, lang }) => {
       const result = getLearningPath(index, { role, lang });
-      return jsonResult(result, `Learning path for ${role} (${lang}) has ${result.lessons.length} lesson(s).`);
+      return jsonResult(
+        result,
+        `Learning path for ${role} (${lang}) has ${result.lessons.length} lesson(s).`
+      );
     }
   );
 
@@ -146,7 +158,11 @@ export async function createWeb3McpServer() {
       title: 'Lookup Web3 Glossary',
       description: 'Search concise glossary entries for Web3 concepts.',
       inputSchema: {
-        query: z.string().optional().describe('Glossary term or concept to search.'),
+        query: z
+          .string()
+          .max(AI_QUERY_LIMITS.maxQueryLength)
+          .optional()
+          .describe('Glossary term or concept to search.'),
         limit: z
           .number()
           .int()
@@ -169,7 +185,7 @@ export async function createWeb3McpServer() {
       title: 'Compose Web3 Context',
       description: 'Build a bounded context pack with citations for a topic.',
       inputSchema: {
-        topic: z.string().min(1),
+        topic: z.string().min(1).max(AI_QUERY_LIMITS.maxQueryLength),
         lang: z.enum(LANGUAGES).default('zh'),
         limit: z
           .number()
@@ -189,7 +205,10 @@ export async function createWeb3McpServer() {
     },
     async ({ topic, lang, limit, maxChars }) => {
       const result = await composeContext(index, { topic, lang, limit, maxChars });
-      return jsonResult(result, `Composed context for ${topic} with ${result.citations.length} citation(s).`);
+      return jsonResult(
+        result,
+        `Composed context for ${topic} with ${result.citations.length} citation(s).`
+      );
     }
   );
 
@@ -197,7 +216,8 @@ export async function createWeb3McpServer() {
     'list_monetizable_tools',
     {
       title: 'List Monetizable Tools',
-      description: 'List future x402-ready paid tool metadata. This server does not enforce payment.',
+      description:
+        'List future x402-ready paid tool metadata. This server does not enforce payment.',
       annotations: toolAnnotations(),
       _meta: { x402: { enabled: false } },
     },
@@ -220,6 +240,7 @@ export async function createWeb3McpServer() {
         calldata: z
           .string()
           .min(1)
+          .max(524288)
           .describe('Hex-encoded EVM transaction calldata (with or without 0x prefix).'),
       },
       annotations: toolAnnotations(),
@@ -246,6 +267,7 @@ export async function createWeb3McpServer() {
         scriptHex: z
           .string()
           .min(1)
+          .max(524288)
           .describe('Hex-encoded Bitcoin script bytes (with or without 0x prefix).'),
       },
       annotations: toolAnnotations(),
@@ -270,6 +292,7 @@ export async function createWeb3McpServer() {
         address: z
           .string()
           .min(1)
+          .max(256)
           .describe('Bitcoin (1..., 3..., bc1q..., bc1p..., tb1...) or EVM (0x...) address.'),
       },
       annotations: toolAnnotations(),
@@ -293,7 +316,9 @@ export async function createWeb3McpServer() {
       mimeType: 'application/json',
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(manifest, null, 2) }],
+      contents: [
+        { uri: uri.href, mimeType: 'application/json', text: JSON.stringify(manifest, null, 2) },
+      ],
     })
   );
 
@@ -306,7 +331,9 @@ export async function createWeb3McpServer() {
       mimeType: 'application/json',
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(index, null, 2) }],
+      contents: [
+        { uri: uri.href, mimeType: 'application/json', text: JSON.stringify(index, null, 2) },
+      ],
     })
   );
 
@@ -316,7 +343,7 @@ export async function createWeb3McpServer() {
       title: 'Web3 Lesson Tutor',
       description: 'Teach a Web3 topic using repository citations.',
       argsSchema: {
-        topic: z.string().describe('Topic to teach.'),
+        topic: z.string().min(1).max(AI_QUERY_LIMITS.maxQueryLength).describe('Topic to teach.'),
         lang: z.enum(LANGUAGES).default('zh'),
       },
     },
@@ -340,7 +367,11 @@ export async function createWeb3McpServer() {
       title: 'Web3 Builder Plan',
       description: 'Turn a Web3 build goal into a study and implementation path.',
       argsSchema: {
-        goal: z.string().describe('Project or learning goal.'),
+        goal: z
+          .string()
+          .min(1)
+          .max(AI_QUERY_LIMITS.maxQueryLength)
+          .describe('Project or learning goal.'),
         lang: z.enum(LANGUAGES).default('zh'),
       },
     },

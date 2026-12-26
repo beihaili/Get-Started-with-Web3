@@ -6,7 +6,7 @@
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COURSE_DATA } from '../src/config/courseData.js';
 import { getPrerenderRoutes } from '../src/config/routeManifest.js';
@@ -41,16 +41,44 @@ function createStaticServer(basePath = resolvePrerenderBasePath()) {
     '.MD': 'text/markdown',
   };
 
-  return createServer((req, res) => {
-    let url = req.url || '/';
+  const resolvedDistDir = resolve(DIST_DIR);
 
-    if (basePath && url.startsWith(basePath)) {
-      url = url.slice(basePath.length) || '/';
+  return createServer((req, res) => {
+    let urlPath = '/';
+    try {
+      urlPath = new URL(req.url || '/', 'http://127.0.0.1').pathname;
+    } catch {
+      res.writeHead(400);
+      res.end('Bad Request');
+      return;
     }
 
-    let filePath = join(DIST_DIR, url);
-    if (!existsSync(filePath) || url === '/') {
-      filePath = join(DIST_DIR, 'index.html');
+    if (basePath && urlPath.startsWith(basePath)) {
+      urlPath = urlPath.slice(basePath.length) || '/';
+    }
+
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(urlPath);
+    } catch {
+      res.writeHead(400);
+      res.end('Bad Request');
+      return;
+    }
+
+    const candidatePath = resolve(resolvedDistDir, `.${decodedPath.startsWith('/') ? decodedPath : `/${decodedPath}`}`);
+    if (
+      candidatePath !== resolvedDistDir &&
+      !candidatePath.startsWith(`${resolvedDistDir}${sep}`)
+    ) {
+      res.writeHead(403);
+      res.end('Forbidden');
+      return;
+    }
+
+    let filePath = candidatePath;
+    if (!existsSync(filePath) || decodedPath === '/') {
+      filePath = join(resolvedDistDir, 'index.html');
     }
 
     try {
@@ -90,7 +118,7 @@ export async function prerender() {
   console.log(`[prerender] Found ${routes.length} routes to prerender`);
 
   const server = createStaticServer(basePath);
-  await new Promise((resolve) => server.listen(PORT, resolve));
+  await new Promise((resolveListen) => server.listen(PORT, '127.0.0.1', resolveListen));
   console.log(`[prerender] Static server running on http://localhost:${PORT}`);
 
   const browser = await chromium.launch({ headless: true });

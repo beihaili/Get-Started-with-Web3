@@ -25,11 +25,11 @@ export function normalizeChainId(chainId) {
   const trimmed = chainId.trim().toLowerCase();
 
   if (/^0x[0-9a-f]+$/.test(trimmed)) {
-    return `0x${parseInt(trimmed, 16).toString(16)}`;
+    return `0x${BigInt(trimmed).toString(16)}`;
   }
 
   if (/^\d+$/.test(trimmed)) {
-    return `0x${Number(trimmed).toString(16)}`;
+    return `0x${BigInt(trimmed).toString(16)}`;
   }
 
   return '';

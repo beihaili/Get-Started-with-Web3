@@ -123,4 +123,46 @@ describe('siweUtils', () => {
     expect(inspection.checks.find((check) => check.key === 'domain').ok).toBe(false);
     expect(inspection.checks.find((check) => check.key === 'signatureShape').ok).toBe(false);
   });
+
+  it('blocks multiline SIWE field injection and prototype keys when parsing', () => {
+    expect(() =>
+      buildSiweMessage({
+        domain: 'bhbtc.xyz',
+        address: ADDRESS,
+        uri: 'https://bhbtc.xyz/labs/siwe',
+        chainId: 1,
+        nonce: 'AbCdEf12',
+        issuedAt: '2026-06-25T00:00:00.000Z\nNonce: spoofed',
+      })
+    ).toThrow(/issued-at/i);
+
+    expect(() =>
+      buildSiweMessage({
+        domain: 'bhbtc.xyz',
+        address: ADDRESS,
+        uri: 'https://bhbtc.xyz/labs/siwe',
+        chainId: 1,
+        nonce: 'AbCdEf12',
+        issuedAt: '2026-06-25T00:00:00.000Z',
+        expirationTime: '2026-06-25T00:10:00.000Z\nURI: https://evil.example',
+      })
+    ).toThrow(/expiration/i);
+
+    const built = buildSiweMessage({
+      domain: 'bhbtc.xyz',
+      address: ADDRESS,
+      uri: 'https://bhbtc.xyz/labs/siwe',
+      chainId: 1,
+      nonce: 'AbCdEf12',
+      issuedAt: '2026-06-25T00:00:00.000Z',
+      resources: ['https://ok.example/a', 'https://bad.example/b\nNonce: spoofed'],
+    });
+    expect(built).toContain('- https://ok.example/a');
+    expect(built).not.toContain('Nonce: spoofed');
+
+    const parsed = parseSiweMessage(
+      'bhbtc.xyz wants you to sign in with your Ethereum account:\n0x1234567890abcdef1234567890abcdef12345678\n\n__proto__: polluted\nURI: https://bhbtc.xyz'
+    );
+    expect(parsed.uri).toBe('https://bhbtc.xyz');
+  });
 });

@@ -158,14 +158,24 @@ function createSwHarness(
     await Promise.all(waitPromises);
   };
 
-  const dispatchFetch = (url, { method = 'GET', mode = 'cors' } = {}) => {
+  const dispatchFetch = (url, { method = 'GET', mode = 'cors', headers = {} } = {}) => {
     const handler = listeners.get('fetch');
     let responsePromise;
     let responded = false;
     const waitUntilPromises = [];
+    const normalizedReqHeaders = new Map(
+      Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value])
+    );
 
     handler?.({
-      request: { url, method, mode },
+      request: {
+        url,
+        method,
+        mode,
+        headers: {
+          get: (name) => normalizedReqHeaders.get(String(name).toLowerCase()) ?? null,
+        },
+      },
       respondWith: (promise) => {
         responded = true;
         responsePromise = Promise.resolve(promise);
@@ -308,6 +318,7 @@ describe('Service Worker fetch boundary and routing strategies', () => {
       { url: 'https://www.googletagmanager.com/gtag/js?id=G-123', method: 'GET' },
       { url: 'https://bhbtc.xyz/api/feedback', method: 'POST' },
       { url: 'https://bhbtc.xyz/content/zh/lesson/README.md', method: 'HEAD' },
+      { url: 'https://user:pass@bhbtc.xyz/content/zh/lesson/README.md', method: 'GET' },
       { url: 'chrome-extension://abcdefghijklmnop/injected.js', method: 'GET' },
       { url: 'data:text/plain;base64,SGVsbG8=', method: 'GET' },
       { url: 'blob:https://bhbtc.xyz/1234-5678', method: 'GET' },
@@ -506,6 +517,67 @@ describe('Service Worker fetch boundary and routing strategies', () => {
     expect((await safeRes.responsePromise).body).toBe('# Static');
     await Promise.all(safeRes.waitUntilPromises);
     expect(harness.cacheStore.get('web3-starter-cacheable').get(varySafeUrl).body).toBe('# Static');
+
+    const noStoreUrl = 'https://bhbtc.xyz/content/zh/nostore/README.md';
+    harness.fetchMock.mockResolvedValueOnce(
+      createMockResponse('# No Store', {
+        ok: true,
+        status: 200,
+        type: 'basic',
+        headers: { 'Cache-Control': 'private, no-store' },
+      })
+    );
+    const noStoreRes = harness.dispatchFetch(noStoreUrl);
+    expect((await noStoreRes.responsePromise).body).toBe('# No Store');
+    await Promise.all(noStoreRes.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-cacheable')?.has(noStoreUrl) || false).toBe(false);
+
+    for (const [slug, headerVal] of [
+      ['nostore-upper', 'NO-STORE'],
+      ['nostore-compact', 'public,no-store,max-age=60'],
+      ['nostore-field', 'no-store="Set-Cookie"'],
+      ['nostore-field-ows', 'no-store = "Set-Cookie"'],
+      ['nostore-after-escaped-quote', 'ext="foo\\"", no-store'],
+      ['nostore-after-escaped-backslash', 'ext="foo\\\\", no-store'],
+    ]) {
+      const targetUrl = `https://bhbtc.xyz/content/zh/${slug}/README.md`;
+      harness.fetchMock.mockResolvedValueOnce(
+        createMockResponse('# Secret', {
+          ok: true,
+          status: 200,
+          type: 'basic',
+          headers: { 'Cache-Control': headerVal },
+        })
+      );
+      const res = harness.dispatchFetch(targetUrl);
+      expect((await res.responsePromise).body).toBe('# Secret');
+      await Promise.all(res.waitUntilPromises);
+      expect(harness.cacheStore.get('web3-starter-cacheable')?.has(targetUrl) || false).toBe(
+        false
+      );
+    }
+
+    for (const [slug, headerVal] of [
+      ['custom-x-nostore', 'public, max-age=60, x-no-store=1'],
+      ['quoted-ext-nostore', 'public, max-age=60, ext="a, no-store, b"'],
+      ['quoted-escaped-nostore', 'public, ext="foo\\", no-store, bar", max-age=60'],
+    ]) {
+      const targetUrl = `https://bhbtc.xyz/content/zh/${slug}/README.md`;
+      harness.fetchMock.mockResolvedValueOnce(
+        createMockResponse('# Cacheable Ext', {
+          ok: true,
+          status: 200,
+          type: 'basic',
+          headers: { 'Cache-Control': headerVal },
+        })
+      );
+      const res = harness.dispatchFetch(targetUrl);
+      expect((await res.responsePromise).body).toBe('# Cacheable Ext');
+      await Promise.all(res.waitUntilPromises);
+      expect(harness.cacheStore.get('web3-starter-cacheable').get(targetUrl).body).toBe(
+        '# Cacheable Ext'
+      );
+    }
   });
 
   it('never caches 200 text/html or xhtml SPA fallback responses for /content/ while keeping valid markdown and /index.html cacheable', async () => {
@@ -785,5 +857,31 @@ describe('Service Worker fetch boundary and routing strategies', () => {
     expect(harness.cacheStore.has('web3-starter-old')).toBe(false);
     expect(harness.cacheStore.has('other-app-v1')).toBe(true);
     expect(harness.cacheStore.has('web3-starter-current')).toBe(true);
+  });
+
+  it('never caches responses carrying Set-Cookie or requests carrying Authorization headers', async () => {
+    const rawSw = await readFile(swFilePath, 'utf8');
+    const builtSw = injectSwCacheVersion(rawSw, 'web3-starter-auth-cookie');
+    const harness = createSwHarness(builtSw);
+
+    const cookieUrl = 'https://bhbtc.xyz/content/zh/session/README.md';
+    harness.fetchMock.mockResolvedValueOnce(
+      createMockResponse('# Session Content', {
+        headers: { 'Set-Cookie': 'sid=secret; HttpOnly' },
+      })
+    );
+    const cookieRes = harness.dispatchFetch(cookieUrl);
+    expect((await cookieRes.responsePromise).body).toBe('# Session Content');
+    await Promise.all(cookieRes.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-auth-cookie')?.has(cookieUrl) || false).toBe(false);
+
+    const authUrl = 'https://bhbtc.xyz/content/zh/private/README.md';
+    harness.fetchMock.mockResolvedValueOnce(createMockResponse('# Authorized Content'));
+    const authRes = harness.dispatchFetch(authUrl, {
+      headers: { Authorization: 'Bearer secret-token' },
+    });
+    expect((await authRes.responsePromise).body).toBe('# Authorized Content');
+    await Promise.all(authRes.waitUntilPromises);
+    expect(harness.cacheStore.get('web3-starter-auth-cookie')?.has(authUrl) || false).toBe(false);
   });
 });

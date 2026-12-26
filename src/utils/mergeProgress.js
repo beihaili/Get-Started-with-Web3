@@ -62,20 +62,29 @@ export class ProgressImportError extends Error {
   }
 }
 
+const UNSAFE_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function pickObject(value) {
-  return isPlainObject(value) ? value : {};
+  if (!isPlainObject(value)) return {};
+  const clean = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (!UNSAFE_RECORD_KEYS.has(key)) {
+      clean[key] = entry;
+    }
+  }
+  return clean;
 }
 
 function pickNumber(value, fallback = 0) {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
 function pickTimestamp(value) {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
 function pickString(value, fallback = null) {
@@ -83,19 +92,21 @@ function pickString(value, fallback = null) {
 }
 
 function newerDateString(a, b) {
-  const aTime = Date.parse(a || '');
-  const bTime = Date.parse(b || '');
+  const cleanA = pickString(a, null);
+  const cleanB = pickString(b, null);
+  const aTime = cleanA ? Date.parse(cleanA) : Number.NaN;
+  const bTime = cleanB ? Date.parse(cleanB) : Number.NaN;
 
-  if (Number.isNaN(aTime)) return pickString(b, null);
-  if (Number.isNaN(bTime)) return pickString(a, null);
-  return bTime > aTime ? b : a;
+  if (Number.isNaN(aTime)) return cleanB;
+  if (Number.isNaN(bTime)) return cleanA;
+  return bTime > aTime ? cleanB : cleanA;
 }
 
 function mergeBadges(existing = {}, incoming = {}) {
-  const merged = { ...existing };
+  const merged = pickObject(existing);
 
-  Object.entries(incoming).forEach(([badgeId, badge]) => {
-    const current = merged[badgeId];
+  Object.entries(pickObject(incoming)).forEach(([badgeId, badge]) => {
+    const current = Object.hasOwn(merged, badgeId) ? merged[badgeId] : undefined;
     const currentTimestamp = pickNumber(current?.timestamp, 0);
     const incomingTimestamp = pickNumber(badge?.timestamp, 0);
 
@@ -127,10 +138,11 @@ function isBetterQuizScore(candidate, current) {
 }
 
 function mergeQuizScores(existing = {}, incoming = {}) {
-  const merged = { ...existing };
+  const merged = pickObject(existing);
 
-  Object.entries(incoming).forEach(([lessonId, score]) => {
-    if (!merged[lessonId] || isBetterQuizScore(score, merged[lessonId])) {
+  Object.entries(pickObject(incoming)).forEach(([lessonId, score]) => {
+    const current = Object.hasOwn(merged, lessonId) ? merged[lessonId] : undefined;
+    if (!current || isBetterQuizScore(score, current)) {
       merged[lessonId] = score;
     }
   });
@@ -139,15 +151,16 @@ function mergeQuizScores(existing = {}, incoming = {}) {
 }
 
 export function normalizeProgressData(data = {}) {
+  const src = isPlainObject(data) ? data : {};
   return {
-    progress: pickObject(data.progress),
-    earnedBadges: pickObject(data.earnedBadges),
-    totalExperience: pickNumber(data.totalExperience),
-    userTitle: pickString(data.userTitle, DEFAULT_USER_TITLE),
-    studyStreak: pickNumber(data.studyStreak),
-    lastStudyDate: pickString(data.lastStudyDate, null),
-    quizScores: pickObject(data.quizScores),
-    firstActivityTimestamp: pickTimestamp(data.firstActivityTimestamp),
+    progress: pickObject(src.progress),
+    earnedBadges: pickObject(src.earnedBadges),
+    totalExperience: pickNumber(src.totalExperience),
+    userTitle: pickString(src.userTitle, DEFAULT_USER_TITLE),
+    studyStreak: pickNumber(src.studyStreak),
+    lastStudyDate: pickString(src.lastStudyDate, null),
+    quizScores: pickObject(src.quizScores),
+    firstActivityTimestamp: pickTimestamp(src.firstActivityTimestamp),
   };
 }
 

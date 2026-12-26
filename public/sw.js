@@ -21,6 +21,10 @@ function shouldHandleFetch(request, scopeOrigin, scopeUrl) {
     return false;
   }
 
+  if (url.username || url.password) {
+    return false;
+  }
+
   if (typeof scopeUrl === 'string' && scopeUrl) {
     const normalizedScope = scopeUrl.endsWith('/') ? scopeUrl : `${scopeUrl}/`;
     return url.href.startsWith(normalizedScope);
@@ -31,6 +35,16 @@ function shouldHandleFetch(request, scopeOrigin, scopeUrl) {
 
 function isContentRequest(request) {
   return CONTENT_PATH_PATTERN.test(new URL(request.url).pathname);
+}
+
+function hasNoStoreDirective(cacheControl) {
+  if (!cacheControl) {
+    return false;
+  }
+  const withoutQuotedValues = cacheControl.replace(/"(?:\\.|[^"\\])*"/g, '""');
+  return withoutQuotedValues
+    .split(',')
+    .some((directive) => /^no-store(?:\s*=|$)/i.test(directive.trim()));
 }
 
 function isCacheableResponse(response, request) {
@@ -44,6 +58,19 @@ function isCacheableResponse(response, request) {
 
   const varyHeader = response.headers?.get?.('vary') || '';
   if (/\*/.test(varyHeader)) {
+    return false;
+  }
+
+  const cacheControl = response.headers?.get?.('cache-control') || '';
+  if (hasNoStoreDirective(cacheControl)) {
+    return false;
+  }
+
+  if (response.headers?.get?.('set-cookie')) {
+    return false;
+  }
+
+  if (request?.headers?.get?.('authorization')) {
     return false;
   }
 

@@ -29,6 +29,9 @@ describe('geminiApi BYOK boundary', () => {
     await expect(callGemini('Hello', '', false, { apiKey: 12345 })).rejects.toMatchObject({
       code: 'MISSING_API_KEY',
     });
+    await expect(callGemini('Hello', '', false, null)).rejects.toMatchObject({
+      code: 'MISSING_API_KEY',
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
