@@ -112,32 +112,113 @@ export function shouldAllowPrerenderRequest(requestUrl, port = PORT) {
   );
 }
 
-const HTML_TAG_ATTR_RE =
-  /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+function scanHtmlTagAttributes(source, startIndex = 0, stopAtTagEnd = false) {
+  const s = String(source ?? '');
+  const len = s.length;
+  const entries = [];
+  let i = startIndex;
 
-export function parseHtmlTagAttributes(attrSource) {
-  const attrs = new Map();
-  const duplicates = new Set();
-  for (const match of String(attrSource ?? '').matchAll(HTML_TAG_ATTR_RE)) {
-    const key = match[1].toLowerCase();
-    const hasValue =
-      match[2] !== undefined || match[3] !== undefined || match[4] !== undefined;
-    const val = match[2] ?? match[3] ?? match[4] ?? '';
-    if (attrs.has(key)) {
-      // Match HTML5 first-attribute-wins semantics while recording duplicates for fail-closed checks.
-      duplicates.add(key);
+  while (i < len) {
+    // HTML5 13.2.5.32 / 13.2.5.40: skip ASCII whitespace and stray '/' before attribute names.
+    while (i < len && (/\s/.test(s[i]) || s[i] === '/')) {
+      if (stopAtTagEnd && s[i] === '/' && s[i + 1] === '>') {
+        return { entries, attrEnd: i, tagEnd: i + 2, selfClose: '/' };
+      }
+      i++;
+    }
+    if (i >= len || s[i] === '>') {
+      if (i < len && s[i] === '>') {
+        return { entries, attrEnd: i, tagEnd: i + 1, selfClose: '' };
+      }
+      break;
+    }
+
+    const start = i;
+    // HTML5 13.2.5.32: '=' before attribute name starts an attribute name beginning with '='.
+    i++;
+    while (i < len && !/[\s=/>]/.test(s[i])) {
+      i++;
+    }
+    const name = s.slice(start, i);
+    const key = name.toLowerCase();
+
+    let j = i;
+    while (j < len && /\s/.test(s[j])) {
+      j++;
+    }
+
+    if (j < len && s[j] === '=') {
+      j++;
+      while (j < len && /\s/.test(s[j])) {
+        j++;
+      }
+      if (j >= len || s[j] === '>') {
+        entries.push({ name, key, value: '', hasValue: true, start, end: j });
+        if (j < len && s[j] === '>') {
+          return { entries, attrEnd: j, tagEnd: j + 1, selfClose: '' };
+        }
+        i = j;
+        continue;
+      }
+      if (s[j] === '"' || s[j] === "'") {
+        const quote = s[j];
+        j++;
+        const vStart = j;
+        while (j < len && s[j] !== quote) {
+          j++;
+        }
+        const value = s.slice(vStart, j);
+        if (j < len && s[j] === quote) {
+          j++;
+        }
+        entries.push({ name, key, value, hasValue: true, start, end: j });
+        i = j;
+        continue;
+      }
+      // HTML5 13.2.5.38: unquoted attribute values consume =, `, <, ', ", / until whitespace or '>'.
+      const vStart = j;
+      while (j < len && !/[\s>]/.test(s[j])) {
+        j++;
+      }
+      const value = s.slice(vStart, j);
+      entries.push({ name, key, value, hasValue: true, start, end: j });
+      if (j < len && s[j] === '>') {
+        return { entries, attrEnd: j, tagEnd: j + 1, selfClose: '' };
+      }
+      i = j;
       continue;
     }
-    attrs.set(key, {
-      name: match[1],
-      value: val,
-      hasValue,
-      start: match.index,
-      end: match.index + match[0].length,
+
+    entries.push({ name, key, value: '', hasValue: false, start, end: i });
+  }
+
+  return { entries, attrEnd: len, tagEnd: -1, selfClose: '' };
+}
+
+function buildAttributeMap(entries, offset = 0) {
+  const attrs = new Map();
+  const duplicates = new Set();
+  for (const entry of entries) {
+    if (attrs.has(entry.key)) {
+      // Match HTML5 first-attribute-wins semantics while recording duplicates for fail-closed checks.
+      duplicates.add(entry.key);
+      continue;
+    }
+    attrs.set(entry.key, {
+      name: entry.name,
+      value: entry.value,
+      hasValue: entry.hasValue,
+      start: entry.start - offset,
+      end: entry.end - offset,
     });
   }
   attrs.duplicates = duplicates;
   return attrs;
+}
+
+export function parseHtmlTagAttributes(attrSource) {
+  const { entries } = scanHtmlTagAttributes(attrSource, 0, false);
+  return buildAttributeMap(entries, 0);
 }
 
 function assertNoDuplicateTagAttributes(attrs, tagName, criticalAttrs) {
@@ -158,71 +239,112 @@ function replaceHtmlTagAttribute(attrSource, attr, nextValue) {
   );
 }
 
+function replaceHtmlStartTag(html, tagName, onTag) {
+  const openRe = new RegExp(`<${tagName}(?=[\\s/>])`, 'gi');
+  let result = '';
+  let cursor = 0;
+  let match;
+
+  while ((match = openRe.exec(html)) !== null) {
+    if (match.index < cursor) {
+      continue;
+    }
+    const openStart = match.index;
+    const rawTagName = match[0].slice(1);
+    const attrStart = openStart + match[0].length;
+    const parsed = scanHtmlTagAttributes(html, attrStart, true);
+    if (parsed.tagEnd === -1) {
+      break;
+    }
+    const attrSource = html.slice(attrStart, parsed.attrEnd);
+    const attrs = buildAttributeMap(parsed.entries, attrStart);
+    const fullTag = html.slice(openStart, parsed.tagEnd);
+    const replacement = onTag({
+      fullTag,
+      rawTagName,
+      attrSource,
+      selfClose: parsed.selfClose,
+      attrs,
+      tagEnd: parsed.tagEnd,
+    });
+    if (replacement) {
+      result += html.slice(cursor, openStart) + replacement.text;
+      cursor = replacement.nextCursor ?? parsed.tagEnd;
+    } else {
+      result += html.slice(cursor, parsed.tagEnd);
+      cursor = parsed.tagEnd;
+    }
+    openRe.lastIndex = cursor;
+  }
+
+  return result + html.slice(cursor);
+}
+
 export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
   const siteBaseUrl = normalizeSiteBaseUrl(rawSiteBaseUrl);
   const rootUrl = buildSiteUrl('/', siteBaseUrl);
 
   let updated = String(html || '');
 
-  updated = updated.replace(
-    /<link\b((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>/gi,
-    (full, attrSource, selfClose) => {
-      const attrs = parseHtmlTagAttributes(attrSource);
-      assertNoDuplicateTagAttributes(attrs, 'link', ['rel', 'href']);
-      const relTokens = (attrs.get('rel')?.value || '')
-        .toLowerCase()
-        .split(/\s+/)
-        .filter(Boolean);
-      const hrefAttr = attrs.get('href');
-      if (!relTokens.includes('canonical') || !hrefAttr || !hrefAttr.hasValue) {
-        return full;
-      }
-      return `<link${replaceHtmlTagAttribute(attrSource, hrefAttr, rootUrl)}${selfClose}>`;
+  updated = replaceHtmlStartTag(updated, 'link', ({ rawTagName, attrSource, selfClose, attrs }) => {
+    assertNoDuplicateTagAttributes(attrs, 'link', ['rel', 'href']);
+    const relTokens = (attrs.get('rel')?.value || '')
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    const hrefAttr = attrs.get('href');
+    if (!relTokens.includes('canonical') || !hrefAttr || !hrefAttr.hasValue) {
+      return null;
     }
-  );
+    return {
+      text: `<${rawTagName}${replaceHtmlTagAttribute(attrSource, hrefAttr, rootUrl)}${selfClose}>`,
+    };
+  });
 
-  updated = updated.replace(
-    /<meta\b((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>/gi,
-    (full, attrSource, selfClose) => {
-      const attrs = parseHtmlTagAttributes(attrSource);
-      assertNoDuplicateTagAttributes(attrs, 'meta', ['property', 'content']);
-      const property = (attrs.get('property')?.value || '').trim().toLowerCase();
-      const contentAttr = attrs.get('content');
-      if (property !== 'og:url' || !contentAttr || !contentAttr.hasValue) {
-        return full;
-      }
-      return `<meta${replaceHtmlTagAttribute(attrSource, contentAttr, rootUrl)}${selfClose}>`;
+  updated = replaceHtmlStartTag(updated, 'meta', ({ rawTagName, attrSource, selfClose, attrs }) => {
+    assertNoDuplicateTagAttributes(attrs, 'meta', ['property', 'content']);
+    const property = (attrs.get('property')?.value || '').trim().toLowerCase();
+    const contentAttr = attrs.get('content');
+    if (property !== 'og:url' || !contentAttr || !contentAttr.hasValue) {
+      return null;
     }
-  );
+    return {
+      text: `<${rawTagName}${replaceHtmlTagAttribute(attrSource, contentAttr, rootUrl)}${selfClose}>`,
+    };
+  });
 
-  updated = updated.replace(
-    /<script\b((?:"[^"]*"|'[^']*'|[^>"'])*)>([\s\S]*?)<\/script>/gi,
-    (full, attrSource, jsonText) => {
-      const attrs = parseHtmlTagAttributes(attrSource);
-      assertNoDuplicateTagAttributes(attrs, 'script', ['type', 'data-seo-head']);
-      const type = (attrs.get('type')?.value || '').trim().toLowerCase();
-      const seoHead = (attrs.get('data-seo-head')?.value || '').trim().toLowerCase();
-      if (type !== 'application/ld+json' || seoHead !== 'true') {
-        return full;
-      }
-      try {
-        const data = JSON.parse(jsonText);
-        if (
-          data &&
-          typeof data === 'object' &&
-          !Array.isArray(data) &&
-          Object.prototype.hasOwnProperty.call(data, 'url')
-        ) {
-          data.url = rootUrl;
-          const serialized = JSON.stringify(data).replace(/</g, '\\u003c');
-          return `<script${attrSource}>${serialized}</script>`;
-        }
-      } catch {
-        return full;
-      }
-      return full;
+  updated = replaceHtmlStartTag(updated, 'script', ({ fullTag, attrs, tagEnd }) => {
+    assertNoDuplicateTagAttributes(attrs, 'script', ['type', 'data-seo-head']);
+    const closeRe = /<\/script(?:\s[^>]*)?>/gi;
+    closeRe.lastIndex = tagEnd;
+    const closeMatch = closeRe.exec(updated);
+    if (!closeMatch) {
+      return null;
     }
-  );
+    const jsonText = updated.slice(tagEnd, closeMatch.index);
+    const nextCursor = closeMatch.index + closeMatch[0].length;
+    const type = (attrs.get('type')?.value || '').trim().toLowerCase();
+    const seoHead = (attrs.get('data-seo-head')?.value || '').trim().toLowerCase();
+    if (type !== 'application/ld+json' || seoHead !== 'true') {
+      return { text: `${fullTag}${jsonText}${closeMatch[0]}`, nextCursor };
+    }
+    try {
+      const data = JSON.parse(jsonText);
+      if (
+        data &&
+        typeof data === 'object' &&
+        !Array.isArray(data) &&
+        Object.prototype.hasOwnProperty.call(data, 'url')
+      ) {
+        data.url = rootUrl;
+        const serialized = JSON.stringify(data).replace(/</g, '\\u003c');
+        return { text: `${fullTag}${serialized}${closeMatch[0]}`, nextCursor };
+      }
+    } catch {
+      return { text: `${fullTag}${jsonText}${closeMatch[0]}`, nextCursor };
+    }
+    return { text: `${fullTag}${jsonText}${closeMatch[0]}`, nextCursor };
+  });
 
   return updated;
 }

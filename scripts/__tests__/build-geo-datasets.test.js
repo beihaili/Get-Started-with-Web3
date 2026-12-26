@@ -799,6 +799,10 @@ describe('build-geo-datasets', () => {
       '\u200b/en',
       '\ufeffhttps://bhbtc.xyz/',
       'https://bhbtc.xyz@evil.example/',
+      'https://@evil.example/',
+      'https://:@evil.example/',
+      'http://user@evil.example/',
+      'https:///@evil.example/',
       '',
       null,
       undefined,
@@ -813,6 +817,7 @@ describe('build-geo-datasets', () => {
     expect(sanitizeHtmlHref('https://bhbtc.xyz/en/learn/module-1/1-1')).toBe(
       'https://bhbtc.xyz/en/learn/module-1/1-1'
     );
+    expect(sanitizeHtmlHref('https://bhbtc.xyz/@handle')).toBe('https://bhbtc.xyz/@handle');
 
     // 2. Fail closed on invalid canonicalUrl (never silently degrade to `#`)
     const shellBaseArgs = {

@@ -373,6 +373,69 @@ Allow: /private/public$
     ).toThrow(/Duplicate critical attribute "content"/i);
   });
 
+  it('matches HTML5 unquoted attribute scanning and never misidentifies rel=canonical=poison (Astra W3-98 P1-2)', () => {
+    const parsedPoison = parseHtmlTagAttributes(' rel=canonical=poison href="/x"');
+    expect(parsedPoison.get('rel')?.value).toBe('canonical=poison');
+    expect(parsedPoison.get('href')?.value).toBe('/x');
+    expect(parsedPoison.has('poison')).toBe(false);
+
+    // Other HTML5 unquoted chars (=, `, <, ', ") stay inside the unquoted value until whitespace or '>'
+    const parsedSpecials = parseHtmlTagAttributes(
+      ' data-eq=1=rel=canonical data-bt=a`b data-lt=a<b data-dq=a"b data-sq=a\'b href="/x"'
+    );
+    expect(parsedSpecials.get('data-eq')?.value).toBe('1=rel=canonical');
+    expect(parsedSpecials.get('data-bt')?.value).toBe('a`b');
+    expect(parsedSpecials.get('data-lt')?.value).toBe('a<b');
+    expect(parsedSpecials.get('data-dq')?.value).toBe('a"b');
+    expect(parsedSpecials.get('data-sq')?.value).toBe("a'b");
+    expect(parsedSpecials.has('rel')).toBe(false);
+    expect(parsedSpecials.get('href')?.value).toBe('/x');
+
+    // normalizeRootPrerenderHtml must NOT misidentify rel=canonical=poison (or `, <, ", ') as rel="canonical"
+    for (const badRel of [
+      'rel=canonical=poison',
+      'rel=canonical`poison',
+      'rel=canonical<poison',
+      'rel=canonical"poison',
+      "rel=canonical'poison",
+      'data-x=1=rel=canonical',
+    ]) {
+      const html = `<!doctype html><html><head><link ${badRel} href="https://evil.example/"></head></html>`;
+      expect(normalizeRootPrerenderHtml(html, 'https://bhbtc.xyz')).toBe(html);
+    }
+
+    // Same for meta property=og:url=poison and script type=application/ld+json=poison / data-seo-head=true=poison
+    const metaPoison =
+      '<!doctype html><html><head><meta property=og:url=poison content="https://evil.example/"></head></html>';
+    expect(normalizeRootPrerenderHtml(metaPoison, 'https://bhbtc.xyz')).toBe(metaPoison);
+
+    const scriptTypePoison =
+      '<!doctype html><html><head><script type=application/ld+json=poison data-seo-head=true>{"url":"https://evil.example/"}</script></head></html>';
+    expect(normalizeRootPrerenderHtml(scriptTypePoison, 'https://bhbtc.xyz')).toBe(
+      scriptTypePoison
+    );
+
+    const scriptSeoPoison =
+      '<!doctype html><html><head><script type=application/ld+json data-seo-head=true=poison>{"url":"https://evil.example/"}</script></head></html>';
+    expect(normalizeRootPrerenderHtml(scriptSeoPoison, 'https://bhbtc.xyz')).toBe(
+      scriptSeoPoison
+    );
+
+    // Unquoted attribute containing '"' earlier on a valid canonical tag must NOT desync outer tag matching
+    const unquotedQuoteHtml =
+      '<!doctype html><html><head><link data-x=a" rel="canonical" href="https://evil.example/"></head></html>';
+    expect(normalizeRootPrerenderHtml(unquotedQuoteHtml, 'https://bhbtc.xyz')).toBe(
+      '<!doctype html><html><head><link data-x=a" rel="canonical" href="https://bhbtc.xyz/"></head></html>'
+    );
+
+    // Unquoted attribute containing '=' inside an unrelated data-* attribute alongside real canonical works cleanly
+    const validWithUnquotedEq =
+      '<!doctype html><html><head><link data-x=1=href=decoy rel="canonical" href="https://evil.example/"></head></html>';
+    expect(normalizeRootPrerenderHtml(validWithUnquotedEq, 'https://bhbtc.xyz')).toBe(
+      '<!doctype html><html><head><link data-x=1=href=decoy rel="canonical" href="https://bhbtc.xyz/"></head></html>'
+    );
+  });
+
   it('rejects HTML-in-CSV soft-200 fragments, schema header mismatches, non-HTML sitemap targets, and body canonicals', async () => {
     tempRoot = await mkdtemp(path.join(os.tmpdir(), 'web3-geo-audit-edge-'));
     await seedValidDist(tempRoot);

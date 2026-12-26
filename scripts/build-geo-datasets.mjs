@@ -1216,6 +1216,17 @@ export function sanitizeHtmlHref(rawUrl) {
     return null;
   }
   if (/^https?:\/\//i.test(rawUrl)) {
+    // Reject empty/non-empty userinfo (e.g. `https://@evil.example/`, `https://:@evil.example/`)
+    // and triple-slash authority tricks (`https:///@evil.example/`) before `new URL()` normalizes them away.
+    const schemeSepIndex = rawUrl.indexOf('://');
+    const afterScheme = rawUrl.slice(schemeSepIndex + 3);
+    if (afterScheme.startsWith('/')) {
+      return null;
+    }
+    const authority = afterScheme.split(/[/?#]/, 1)[0];
+    if (!authority || authority.includes('@')) {
+      return null;
+    }
     try {
       const parsed = new URL(rawUrl);
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
