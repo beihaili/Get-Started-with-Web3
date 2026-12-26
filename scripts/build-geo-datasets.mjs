@@ -1196,13 +1196,41 @@ export function buildDataPackage({
   };
 }
 
-function escapeHtml(value) {
+export function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+export function sanitizeHtmlHref(rawUrl) {
+  const value = String(rawUrl ?? '').trim();
+  // eslint-disable-next-line no-control-regex
+  if (!value || /[\u0000-\u001f\u007f]/.test(value)) {
+    return null;
+  }
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? value : null;
+    } catch {
+      return null;
+    }
+  }
+  if (value.startsWith('/') && !value.startsWith('//')) {
+    return value;
+  }
+  return null;
+}
+
+function renderSafeHtmlAnchor(rawHref, labelText) {
+  const safeHref = sanitizeHtmlHref(rawHref);
+  if (!safeHref) {
+    return escapeHtml(labelText);
+  }
+  return `<a href="${escapeHtml(safeHref)}">${escapeHtml(labelText)}</a>`;
 }
 
 function renderDatasetHtmlShell({
@@ -1220,6 +1248,9 @@ function renderDatasetHtmlShell({
   extraLinksHtml = '',
 }) {
   const thHtml = tableHeaders.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('');
+  const safeCanonicalUrl = sanitizeHtmlHref(canonicalUrl) || '#';
+  const safeLicenseUrl = sanitizeHtmlHref(LICENSE_URL) || '#';
+  const safeSiblingUrl = sanitizeHtmlHref(siblingHtmlUrl) || '#';
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -1227,7 +1258,7 @@ function renderDatasetHtmlShell({
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
-    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+    <link rel="canonical" href="${escapeHtml(safeCanonicalUrl)}" />
     <style>
       :root { color-scheme: light dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.5; }
       body { margin: 0; padding: 24px 20px 48px; max-width: 1400px; margin-inline: auto; background: #ffffff; color: #0f172a; }
@@ -1259,14 +1290,14 @@ function renderDatasetHtmlShell({
       <p class="lead">${escapeHtml(lead)}</p>
       <div class="meta">
         <strong>Dataset ID:</strong> <code>${escapeHtml(datasetId)}</code> ·
-        <strong>Rows:</strong> ${rowCount} ·
-        <strong>License:</strong> <a href="${escapeHtml(LICENSE_URL)}">${escapeHtml(LICENSE_SPDX)}</a> ·
+        <strong>Rows:</strong> ${escapeHtml(rowCount)} ·
+        <strong>License:</strong> <a href="${escapeHtml(safeLicenseUrl)}">${escapeHtml(LICENSE_SPDX)}</a> ·
         <strong>Checked (UTC):</strong> ${escapeHtml(CHECKED_DATE_UTC)}
         <ul>
           <li><a href="/data/${escapeHtml(datasetId)}.json">Download JSON</a></li>
           <li><a href="/data/${escapeHtml(datasetId)}.csv">Download CSV (RFC 4180)</a></li>
           <li><a href="/data/datapackage.json">Frictionless datapackage.json</a></li>
-          <li><a href="${escapeHtml(siblingHtmlUrl)}">${escapeHtml(siblingLabel)}</a></li>${extraLinksHtml}
+          <li><a href="${escapeHtml(safeSiblingUrl)}">${escapeHtml(siblingLabel)}</a></li>${extraLinksHtml}
         </ul>
       </div>
     </header>
@@ -1301,10 +1332,21 @@ export function renderCurriculumHtml(curriculum, siteBaseUrl = SITE_BASE_URL) {
   ];
   const rowsHtml = curriculum.rows
     .map((row) => {
-      const labCell = row.lab_path
-        ? `<a href="/en${escapeHtml(row.lab_path)}">${escapeHtml(row.lab_path)}</a>`
-        : '—';
-      return `            <tr><td>${escapeHtml(row.module_id)}</td><td>${escapeHtml(row.lesson_id)}</td><td>${escapeHtml(row.title_zh)}</td><td>${escapeHtml(row.title_en)}</td><td><a href="${escapeHtml(row.canonical_url_zh)}">${escapeHtml(row.route_zh)}</a></td><td><a href="${escapeHtml(row.canonical_url_en)}">${escapeHtml(row.route_en)}</a></td><td>${labCell}</td><td><code>${escapeHtml(row.sha256_zh.slice(0, 12))}… / ${escapeHtml(row.sha256_en.slice(0, 12))}…</code></td></tr>`;
+      let labCell = '—';
+      if (row.lab_path) {
+        const rawLabPath = String(row.lab_path);
+        const candidateHref = /^https?:\/\//i.test(rawLabPath)
+          ? rawLabPath
+          : rawLabPath.startsWith('/') && !rawLabPath.startsWith('//')
+            ? `/en${rawLabPath}`
+            : row.lab_url_en || '';
+        labCell = renderSafeHtmlAnchor(candidateHref, rawLabPath);
+      }
+      const zhCell = renderSafeHtmlAnchor(row.canonical_url_zh, row.route_zh);
+      const enCell = renderSafeHtmlAnchor(row.canonical_url_en, row.route_en);
+      const zhHash = String(row.sha256_zh ?? '').slice(0, 12);
+      const enHash = String(row.sha256_en ?? '').slice(0, 12);
+      return `            <tr><td>${escapeHtml(row.module_id)}</td><td>${escapeHtml(row.lesson_id)}</td><td>${escapeHtml(row.title_zh)}</td><td>${escapeHtml(row.title_en)}</td><td>${zhCell}</td><td>${enCell}</td><td>${labCell}</td><td><code>${escapeHtml(zhHash)}… / ${escapeHtml(enHash)}…</code></td></tr>`;
     })
     .join('\n');
 

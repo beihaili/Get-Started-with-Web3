@@ -112,35 +112,84 @@ export function shouldAllowPrerenderRequest(requestUrl, port = PORT) {
   );
 }
 
+const HTML_TAG_ATTR_RE =
+  /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+
+function parseHtmlTagAttributes(attrSource) {
+  const attrs = new Map();
+  for (const match of attrSource.matchAll(HTML_TAG_ATTR_RE)) {
+    const key = match[1].toLowerCase();
+    const hasValue =
+      match[2] !== undefined || match[3] !== undefined || match[4] !== undefined;
+    const val = match[2] ?? match[3] ?? match[4] ?? '';
+    attrs.set(key, { value: val, hasValue });
+  }
+  return attrs;
+}
+
+function replaceHtmlTagAttribute(attrSource, attrName, nextValue) {
+  const pattern = new RegExp(
+    `(^|\\s)(${attrName})\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'=<>\`]+)`,
+    'i'
+  );
+  return attrSource.replace(pattern, (_, ws, originalName) => `${ws}${originalName}="${nextValue}"`);
+}
+
 export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
   const siteBaseUrl = normalizeSiteBaseUrl(rawSiteBaseUrl);
   const rootUrl = buildSiteUrl('/', siteBaseUrl);
 
   let updated = String(html || '');
+
   updated = updated.replace(
-    /<link\b([^>]*?)\brel=["']canonical["']([^>]*?)\bhref=["'][^"']*["']([^>]*?)>/i,
-    `<link$1rel="canonical"$2href="${rootUrl}"$3>`
+    /<link\b((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>/gi,
+    (full, attrSource, selfClose) => {
+      const attrs = parseHtmlTagAttributes(attrSource);
+      const relTokens = (attrs.get('rel')?.value || '')
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+      const hrefAttr = attrs.get('href');
+      if (!relTokens.includes('canonical') || !hrefAttr || !hrefAttr.hasValue) {
+        return full;
+      }
+      return `<link${replaceHtmlTagAttribute(attrSource, 'href', rootUrl)}${selfClose}>`;
+    }
   );
+
   updated = updated.replace(
-    /<link\b([^>]*?)\bhref=["'][^"']*["']([^>]*?)\brel=["']canonical["']([^>]*?)>/i,
-    `<link$1href="${rootUrl}"$2rel="canonical"$3>`
+    /<meta\b((?:"[^"]*"|'[^']*'|[^>"'])*)(\/?)>/gi,
+    (full, attrSource, selfClose) => {
+      const attrs = parseHtmlTagAttributes(attrSource);
+      const property = (attrs.get('property')?.value || '').trim().toLowerCase();
+      const contentAttr = attrs.get('content');
+      if (property !== 'og:url' || !contentAttr || !contentAttr.hasValue) {
+        return full;
+      }
+      return `<meta${replaceHtmlTagAttribute(attrSource, 'content', rootUrl)}${selfClose}>`;
+    }
   );
+
   updated = updated.replace(
-    /<meta\b([^>]*?)\bproperty=["']og:url["']([^>]*?)\bcontent=["'][^"']*["']([^>]*?)>/i,
-    `<meta$1property="og:url"$2content="${rootUrl}"$3>`
-  );
-  updated = updated.replace(
-    /<meta\b([^>]*?)\bcontent=["'][^"']*["']([^>]*?)\bproperty=["']og:url["']([^>]*?)>/i,
-    `<meta$1content="${rootUrl}"$2property="og:url"$3>`
-  );
-  updated = updated.replace(
-    /(<script\b[^>]*type=["']application\/ld\+json["'][^>]*data-seo-head=["']true["'][^>]*>)([\s\S]*?)(<\/script>)/i,
-    (full, openTag, jsonText, closeTag) => {
+    /<script\b((?:"[^"]*"|'[^']*'|[^>"'])*)>([\s\S]*?)<\/script>/gi,
+    (full, attrSource, jsonText) => {
+      const attrs = parseHtmlTagAttributes(attrSource);
+      const type = (attrs.get('type')?.value || '').trim().toLowerCase();
+      const seoHead = (attrs.get('data-seo-head')?.value || '').trim().toLowerCase();
+      if (type !== 'application/ld+json' || seoHead !== 'true') {
+        return full;
+      }
       try {
         const data = JSON.parse(jsonText);
-        if (data && typeof data === 'object' && 'url' in data) {
+        if (
+          data &&
+          typeof data === 'object' &&
+          !Array.isArray(data) &&
+          Object.prototype.hasOwnProperty.call(data, 'url')
+        ) {
           data.url = rootUrl;
-          return `${openTag}${JSON.stringify(data)}${closeTag}`;
+          const serialized = JSON.stringify(data).replace(/</g, '\\u003c');
+          return `<script${attrSource}>${serialized}</script>`;
         }
       } catch {
         return full;
@@ -148,6 +197,7 @@ export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
       return full;
     }
   );
+
   return updated;
 }
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -227,6 +227,128 @@ Allow: /private/public$
     expect(normalized).toContain('content="https://bhbtc.xyz/" property="og:url"');
     expect(normalized).toContain('"url":"https://bhbtc.xyz/"');
     expect(normalized).not.toContain('https://bhbtc.xyz/en');
+  });
+
+  it('handles unquoted, reordered, whitespace-padded, and missing attributes without corrupting sibling links or JSON-LD', () => {
+    const raw = `<!doctype html><html><head>
+      <link rel = canonical data-href="https://keep.example/data" href = https://bhbtc.xyz/en>
+      <link rel="alternate" hreflang="zh" href="https://bhbtc.xyz/zh">
+      <link rel="canonical">
+      <meta data-property="og:url" property = " og:url " content = 'https://bhbtc.xyz/en'>
+      <meta property="og:image" content="https://bhbtc.xyz/logo.png">
+      <script type="application/ld+json" data-platform-ld="true">{"@context":"https://schema.org","url":"https://bhbtc.xyz/platform","publisher":{"url":"https://github.com/beihaili/Get-Started-with-Web3"}}</script>
+      <script data-seo-head = "true" type = "application/ld+json">{"@context":"https://schema.org","url":"https://bhbtc.xyz/en","publisher":{"url":"https://github.com/beihaili/Get-Started-with-Web3"}}</script>
+    </head><body></body></html>`;
+
+    const normalized = normalizeRootPrerenderHtml(raw, 'https://bhbtc.xyz');
+    expect(normalized).toContain('rel = canonical data-href="https://keep.example/data" href="https://bhbtc.xyz/"');
+    expect(normalized).toContain('<link rel="alternate" hreflang="zh" href="https://bhbtc.xyz/zh">');
+    expect(normalized).toContain('<link rel="canonical">');
+    expect(normalized).toContain('data-property="og:url" property = " og:url " content="https://bhbtc.xyz/"');
+    expect(normalized).toContain('<meta property="og:image" content="https://bhbtc.xyz/logo.png">');
+    expect(normalized).toContain('"url":"https://bhbtc.xyz/platform"');
+    expect(normalized).toContain('"url":"https://bhbtc.xyz/"');
+    expect(normalized).toContain('"publisher":{"url":"https://github.com/beihaili/Get-Started-with-Web3"}');
+    expect(normalized).not.toContain('https://bhbtc.xyz/en');
+  });
+
+  it('rejects HTML-in-CSV soft-200 fragments, schema header mismatches, non-HTML sitemap targets, and body canonicals', async () => {
+    tempRoot = await mkdtemp(path.join(os.tmpdir(), 'web3-geo-audit-edge-'));
+    await seedValidDist(tempRoot);
+
+    // 1. HTML fragment without <!doctype html> in CSV
+    const fragmentCsv = '<div>404 Not Found</div>\r\n<p>Soft 200 HTML fragment</p>\r\n';
+    await writeFile(path.join(tempRoot, 'data', 'web3-curriculum-index.csv'), fragmentCsv, 'utf8');
+
+    // 2. Valid RFC-4180 CSV with mismatched schema.fields header (bytes/hash/row_count all match)
+    const wrongHeaderCsv = 'wrong_col\r\n1\r\n';
+    await writeFile(path.join(tempRoot, 'data', 'eip712-phishing-vectors.csv'), wrongHeaderCsv, 'utf8');
+    const dp = JSON.parse(await readFile(path.join(tempRoot, 'data', 'datapackage.json'), 'utf8'));
+    dp.resources[3] = {
+      path: 'eip712-phishing-vectors.csv',
+      format: 'csv',
+      bytes: Buffer.byteLength(wrongHeaderCsv),
+      hash: `sha256:${sha256(wrongHeaderCsv)}`,
+      row_count: 1,
+      schema: { fields: [{ name: 'vector_id', type: 'string' }] },
+    };
+    await writeFile(path.join(tempRoot, 'data', 'datapackage.json'), JSON.stringify(dp), 'utf8');
+
+    // 3. HTML comment + tag in secondary CSV, and RFC-4180-valid mid-CSV HTML fragment in data row
+    const commentHtmlCsv = '<!-- edge fallback -->\r\n<section>err</section>\r\n';
+    await writeFile(path.join(tempRoot, 'data', 'extra.csv'), commentHtmlCsv, 'utf8');
+    await writeFile(path.join(tempRoot, 'data', 'cell-html.csv'), 'id,title\r\n1,<div>SPA</div>\r\n', 'utf8');
+
+    // 4. Canonical placed inside <body> instead of <head>, and /zh canonical pushed past 64 KB
+    await writeFile(
+      path.join(tempRoot, 'en', 'index.html'),
+      `<!doctype html><html><head><title>Test</title></head><body><link rel="canonical" href="${SITE_BASE}/en"><p>${WORDS_90}</p></body></html>`,
+      'utf8'
+    );
+    await writeFile(
+      path.join(tempRoot, 'zh', 'index.html'),
+      makePageHtml({
+        canonical: `${SITE_BASE}/zh`,
+        headPadding: '<!-- ' + 'x'.repeat(70000) + ' -->',
+      }),
+      'utf8'
+    );
+
+    // 5. Explicit AI crawler groups missing despite wildcard Allow + Sitemap
+    await writeFile(
+      path.join(tempRoot, 'robots.txt'),
+      `User-agent: *\nAllow: /\n\nSitemap: ${SITE_BASE}/sitemap.xml\n`,
+      'utf8'
+    );
+
+    // 6. Empty #root SPA shell even when sibling footer has >= 80 words, plus dataset row count mismatch
+    await writeFile(
+      path.join(tempRoot, 'index.html'),
+      `<!doctype html><html><head><link rel="canonical" href="${SITE_BASE}/"></head><body><div id="root"></div><footer>${WORDS_90}</footer></body></html>`,
+      'utf8'
+    );
+    await writeFile(
+      path.join(tempRoot, 'data', 'eip712-phishing-vectors.html'),
+      makeDatasetHtml('eip712-phishing-vectors', `${SITE_BASE}/data/eip712-phishing-vectors.html`, ['v1', 'v2']),
+      'utf8'
+    );
+
+    // 7. Valid Markdown llms.txt pointing to missing local target
+    await writeFile(
+      path.join(tempRoot, 'llms.txt'),
+      `# Web3 AI Index\n\n- Broken: ${SITE_BASE}/missing-llms-target\n`,
+      'utf8'
+    );
+
+    // 8. Non-HTML CSV target in sitemap.xml
+    await writeFile(
+      path.join(tempRoot, 'sitemap.xml'),
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE_BASE}/data/eip712-phishing-vectors.csv</loc></url>\n</urlset>\n`,
+      'utf8'
+    );
+
+    const report = auditAiCrawlerGeo({
+      distDir: tempRoot,
+      siteBaseUrl: SITE_BASE,
+      routes: SAMPLE_ROUTES,
+    });
+    expect(report.ok).toBe(false);
+    const byId = new Map(report.checks.map((c) => [c.id, c]));
+    expect(byId.get('check-1-robots').ok).toBe(false);
+    expect(byId.get('check-1-robots').errors.join('\n')).toMatch(/Missing explicit User-agent group/i);
+    expect(byId.get('check-3-first-byte-html').ok).toBe(false);
+    expect(byId.get('check-3-first-byte-html').errors.join('\n')).toMatch(/Empty SPA shell/i);
+    expect(byId.get('check-3-first-byte-html').errors.join('\n')).toMatch(/<tbody> rows, expected 1/i);
+    expect(byId.get('check-4-canonical').ok).toBe(false);
+    expect(byId.get('check-4-canonical').errors.join('\n')).toMatch(/<head>/i);
+    expect(byId.get('check-4-canonical').errors.join('\n')).toMatch(/past first 64 KB|outside first 65,536/i);
+    expect(byId.get('check-6-llms-txt').ok).toBe(false);
+    expect(byId.get('check-6-llms-txt').errors.join('\n')).toMatch(/missing or empty local path/i);
+    expect(byId.get('check-7-datasets').ok).toBe(false);
+    expect(byId.get('check-7-datasets').errors.join('\n')).toMatch(/CSV header mismatch/i);
+    expect(byId.get('check-7-datasets').errors.join('\n')).toContain('cell-html.csv contains HTML markup fragment');
+    expect(byId.get('check-8-sitemap').ok).toBe(false);
+    expect(byId.get('check-8-sitemap').errors.join('\n')).toMatch(/HTML file/i);
   });
 
   it('passes all 7 offline Dec-2026 GEO checks on a valid dist fixture', async () => {

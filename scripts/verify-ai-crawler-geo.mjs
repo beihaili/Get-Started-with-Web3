@@ -46,7 +46,10 @@ export const EXPLICIT_AI_CRAWLERS = [...REQUIRED_SEARCH_CRAWLERS, 'GPTBot', 'Cla
 export const REQUIRED_ROBOTS_PROBE_PATHS = ['/', '/data/', '/en', '/zh'];
 export const DATASET_IDS = ['web3-curriculum-index', 'eip712-phishing-vectors'];
 const PREVIEW_HOST_RE = /\.(github\.io|pages\.dev)$/i;
-const HTML_SNIFF_RE = /^\s*(<!doctype\s+html|<html\b)/i;
+const HTML_SNIFF_RE =
+  /^\s*(?:<!--[\s\S]*?-->\s*)*(?:<!doctype\s+html\b|<\/?(?:html|head|body|div|span|main|section|article|header|footer|nav|script|style|title|meta|link|h[1-6]|p|table|noscript|iframe|template)\b)/i;
+const CSV_HTML_FRAGMENT_RE =
+  /<\/?(?:!doctype|html|head|body|div|span|p|a|script|style|title|meta|link|h[1-6]|table|thead|tbody|tr|th|td|ul|ol|li|main|section|article|header|footer|nav|form|input|button|iframe|noscript|template|svg|br|hr|img)\b(?:\s[^>]*)?\/?>|<!--[\s\S]*?-->|<([a-z][a-z0-9-]*)\b[^>]*>[\s\S]*?<\/\1>/i;
 
 function sha256Hex(buffer) {
   return createHash('sha256').update(buffer).digest('hex');
@@ -438,7 +441,7 @@ function checkRobotsTxt({ distDir, siteBaseUrl }) {
   }
 
   const raw = readFileSync(robotsPath, 'utf8');
-  if (HTML_SNIFF_RE.test(raw)) {
+  if (HTML_SNIFF_RE.test(stripUtf8Bom(raw))) {
     return { id: 'check-1-robots', name: 'Check 1: robots.txt RFC 9309 allow rules', ok: false, errors: ['dist/robots.txt is HTML (soft-200 SPA shell)'] };
   }
 
@@ -584,11 +587,17 @@ function checkCanonicalsAndNoindex({ distDir, routes, siteBaseUrl }) {
 
     const fullCanonicals = extractCanonicalTags(fullHtml);
     const first64kCanonicals = extractCanonicalTags(first64k);
+    const headCanonicals =
+      headCloseIdx > 0 && headCloseIdx <= FIRST_64KB
+        ? extractCanonicalTags(buf.subarray(0, headCloseIdx).toString('utf8'))
+        : [];
 
     if (fullCanonicals.length !== 1) {
       canonicalErrors.push(`${target.label}: expected 1 canonical tag, found ${fullCanonicals.length}`);
     } else if (first64kCanonicals.length !== 1) {
       canonicalErrors.push(`${target.label}: canonical tag is outside first 65,536 bytes`);
+    } else if (headCloseIdx > 0 && headCloseIdx <= FIRST_64KB && headCanonicals.length !== 1) {
+      canonicalErrors.push(`${target.label}: canonical tag must appear inside <head>...</head>`);
     } else {
       const href = first64kCanonicals[0].href;
       let parsedUrl;
@@ -673,7 +682,7 @@ function checkLlmsTxt({ distDir, siteBaseUrl }) {
   if (buf.byteLength >= LLMS_TXT_MAX_BYTES) {
     errors.push(`dist/llms.txt exceeds 100 KB (${buf.byteLength} bytes)`);
   }
-  if (HTML_SNIFF_RE.test(text)) {
+  if (HTML_SNIFF_RE.test(stripUtf8Bom(text))) {
     errors.push('dist/llms.txt looks like HTML (soft-200 SPA shell)');
   }
   if (!text.startsWith('# ')) {
@@ -720,7 +729,8 @@ function checkDatasetsAndStructuredFiles({ distDir }) {
   for (const filePath of files) {
     const rel = path.relative(distDir, filePath).split(path.sep).join('/');
     const raw = readFileSync(filePath, 'utf8');
-    if (HTML_SNIFF_RE.test(raw)) {
+    const cleanRaw = stripUtf8Bom(raw);
+    if (HTML_SNIFF_RE.test(cleanRaw)) {
       errors.push(`${rel} contains HTML instead of JSON/CSV (soft-200 shell)`);
       continue;
     }
@@ -735,6 +745,14 @@ function checkDatasetsAndStructuredFiles({ distDir }) {
         const parsed = parseStrictCsv(raw, { requireCrlf: rel.startsWith('data/') });
         if (parsed.rows.length === 0) {
           errors.push(`${rel} has zero data rows`);
+        }
+        const firstHeaderCell = String(parsed.header[0] || '').trim();
+        const hasHtmlInCells =
+          /^<[a-z!/]/i.test(firstHeaderCell) ||
+          parsed.header.some((cell) => CSV_HTML_FRAGMENT_RE.test(cell)) ||
+          parsed.rows.some((rowCells) => rowCells.some((cell) => CSV_HTML_FRAGMENT_RE.test(cell)));
+        if (hasHtmlInCells) {
+          errors.push(`${rel} contains HTML markup fragment (soft-200 shell)`);
         }
       } catch (err) {
         errors.push(`${rel} failed CSV parse: ${err.message}`);
@@ -769,9 +787,9 @@ function checkDatasetsAndStructuredFiles({ distDir }) {
             errors.push(`datapackage ${res.path} hash mismatch: expected ${res.hash}, got ${actualHash}`);
           }
         }
-        if (typeof res.row_count === 'number') {
-          const rawRes = buf.toString('utf8');
-          if (res.format === 'json') {
+        const rawRes = buf.toString('utf8');
+        if (res.format === 'json') {
+          if (typeof res.row_count === 'number') {
             const parsedJson = JSON.parse(rawRes);
             const actualRows = Array.isArray(parsedJson.rows) ? parsedJson.rows.length : -1;
             if (actualRows !== res.row_count) {
@@ -779,11 +797,22 @@ function checkDatasetsAndStructuredFiles({ distDir }) {
                 `datapackage ${res.path} row_count mismatch: expected ${res.row_count}, got ${actualRows}`
               );
             }
-          } else if (res.format === 'csv') {
-            const parsedCsv = parseStrictCsv(rawRes, { requireCrlf: true });
-            if (parsedCsv.rows.length !== res.row_count) {
+          }
+        } else if (res.format === 'csv') {
+          const parsedCsv = parseStrictCsv(rawRes, { requireCrlf: true });
+          if (typeof res.row_count === 'number' && parsedCsv.rows.length !== res.row_count) {
+            errors.push(
+              `datapackage ${res.path} row_count mismatch: expected ${res.row_count}, got ${parsedCsv.rows.length}`
+            );
+          }
+          if (Array.isArray(res.schema?.fields)) {
+            const expectedCols = res.schema.fields.map((field) => String(field?.name || ''));
+            const headerMatches =
+              parsedCsv.header.length === expectedCols.length &&
+              parsedCsv.header.every((col, idx) => col === expectedCols[idx]);
+            if (!headerMatches) {
               errors.push(
-                `datapackage ${res.path} row_count mismatch: expected ${res.row_count}, got ${parsedCsv.rows.length}`
+                `datapackage ${res.path} CSV header mismatch: expected [${expectedCols.join(', ')}], got [${parsedCsv.header.join(', ')}]`
               );
             }
           }
@@ -838,7 +867,7 @@ function checkSitemap({ distDir, routes, siteBaseUrl }) {
   }
 
   const xml = readFileSync(sitemapPath, 'utf8');
-  if (HTML_SNIFF_RE.test(xml)) {
+  if (HTML_SNIFF_RE.test(stripUtf8Bom(xml))) {
     return {
       id: 'check-8-sitemap',
       name: 'Check 8: sitemap.xml valid XML, canonical routes, linked via <a href>',

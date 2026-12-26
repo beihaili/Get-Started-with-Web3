@@ -26,7 +26,10 @@ import {
   buildGeoDatasets,
   canonicalJsonStringify,
   checkGeoDatasets,
+  renderCurriculumHtml,
+  renderVectorsHtml,
   sanitizeCsvCell,
+  sanitizeHtmlHref,
   toRfc4180Csv,
   writeGeoDatasets,
 } from '../build-geo-datasets.mjs';
@@ -681,6 +684,87 @@ describe('build-geo-datasets', () => {
     expect(byId.get('calldata-erc20-approve-revoke').warning_codes).toEqual(['APPROVAL_REVOKE']);
     expect(byId.get('calldata-execute-nested-approve').warning_codes).toContain(
       'NESTED_HIGH_RISK_CALL'
+    );
+  });
+
+  it('escapes HTML/XSS payloads, blocks unsafe href schemes, and preserves external lab URLs in dataset HTML tables', async () => {
+    expect(sanitizeHtmlHref('https://github.com/beihaili/web3-lab-deploy-token')).toBe(
+      'https://github.com/beihaili/web3-lab-deploy-token'
+    );
+    expect(sanitizeHtmlHref('/en/labs/wallet')).toBe('/en/labs/wallet');
+    expect(sanitizeHtmlHref('//evil.example/phish')).toBeNull();
+    expect(sanitizeHtmlHref('javascript:alert(1)')).toBeNull();
+    expect(sanitizeHtmlHref('data:text/html,<script>alert(1)</script>')).toBeNull();
+
+    const currHtml = renderCurriculumHtml({
+      title: 'Test <script>alert(1)</script>',
+      description: 'Desc " onmouseover="alert(1)',
+      datasetId: 'web3-curriculum-index',
+      rows: [
+        {
+          module_id: 'mod<1>',
+          lesson_id: '1"2',
+          title_zh: '<img src=x onerror=alert(1)>',
+          title_en: "Tom & Jerry's <Lab>",
+          route_zh: '/zh/learn/m/1',
+          route_en: '/en/learn/m/1',
+          canonical_url_zh: 'javascript:alert(1)',
+          canonical_url_en: 'https://bhbtc.xyz/en/learn/m/1',
+          lab_path: 'https://github.com/beihaili/web3-lab-deploy-token',
+          sha256_zh: 'abcdef1234567890',
+          sha256_en: '1234567890abcdef',
+        },
+      ],
+    });
+
+    expect(currHtml).not.toContain('<script>alert(1)</script>');
+    expect(currHtml).not.toContain('<img src=x onerror=alert(1)>');
+    expect(currHtml).not.toContain('href="javascript:alert(1)"');
+    expect(currHtml).not.toContain('/enhttps://github.com/');
+    expect(currHtml).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(currHtml).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(currHtml).toContain(
+      '<a href="https://github.com/beihaili/web3-lab-deploy-token">https://github.com/beihaili/web3-lab-deploy-token</a>'
+    );
+
+    const vecHtml = renderVectorsHtml({
+      title: 'Vectors <b>Test</b>',
+      description: 'Desc & <tag>',
+      datasetId: 'eip712-phishing-vectors',
+      rows: [
+        {
+          vector_id: 'v<1>',
+          vector_kind: 'eip712-typed-data',
+          standard: 'EIP-712',
+          title_en: '<svg onload=alert(1)>',
+          title_zh: '钓鱼测试',
+          risk_level: 'high',
+          is_malicious: true,
+          primary_type: 'Permit',
+          canonical_signature: 'Permit(address spender)',
+          function_selector: '',
+          signing_digest: '0x1234',
+          warning_en: '<script>evil()</script>',
+          warning_zh: '<b>警告</b>',
+        },
+      ],
+    });
+    expect(vecHtml).not.toContain('<svg onload=alert(1)>');
+    expect(vecHtml).not.toContain('<script>evil()</script>');
+    expect(vecHtml).not.toContain('<b>警告</b>');
+    expect(vecHtml).toContain('&lt;svg onload=alert(1)&gt;');
+    expect(vecHtml).toContain('&lt;script&gt;evil()&lt;/script&gt;');
+
+    const generatedCurrHtml = await readFile(
+      path.join(PROJECT_ROOT, DATASET_FILES.curriculumHtml),
+      'utf8'
+    );
+    expect(generatedCurrHtml).not.toContain('/enhttps://');
+    expect(generatedCurrHtml).toContain(
+      'href="https://github.com/beihaili/web3-lab-deploy-token"'
+    );
+    expect(generatedCurrHtml).toContain(
+      'href="https://github.com/beihaili/web3-lab-first-dapp"'
     );
   });
 });
