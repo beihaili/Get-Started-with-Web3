@@ -324,13 +324,13 @@ const ReaderPage = () => {
         aria-label={t('reader.navLabel')}
         className="sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md"
       >
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-2">
+        <div className="container mx-auto px-2 sm:px-4 py-4 flex items-center justify-between gap-2">
           <Link
             to={`/${lang}/dashboard`}
-            className="flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors shrink-0"
+            className="flex min-h-11 min-w-11 items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors shrink-0 md:min-h-0 md:min-w-0"
           >
             <ArrowLeft className="w-5 h-5" />
-            <span>{t('nav.backToCourses')}</span>
+            <span className="sr-only sm:not-sr-only">{t('nav.backToCourses')}</span>
           </Link>
 
           <div className="flex items-center gap-3">
@@ -375,7 +375,7 @@ const ReaderPage = () => {
             </div>
 
             {/* Mobile: mark-complete toggle stays visible + lesson drawer + hamburger */}
-            <div className="flex md:hidden items-center gap-2">
+            <div className="flex md:hidden items-center gap-2 [&>button]:flex [&>button]:min-h-11 [&>button]:min-w-11 [&>button]:items-center [&>button]:justify-center">
               {currentLesson &&
                 (isCompleted ? (
                   <button
