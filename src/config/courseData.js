@@ -229,6 +229,7 @@ export const COURSE_DATA = [
         title: '第18讲 Bitcoin Script 脚本系统',
         titleEn: 'Lesson 18: Bitcoin Script System',
         path: 'GetStartedWithBitcoin/18_BitcoinScript',
+        labUrl: '/labs/bitcoin-script',
         fallbackContent: FALLBACK_ZH,
       },
       {
@@ -370,6 +371,7 @@ export const COURSE_DATA = [
         title: '智能合约安全实战',
         titleEn: 'Smart Contract Security in Practice',
         path: 'Web3BuilderLab/04_SmartContractSecurity',
+        labUrl: '/labs/eip712-calldata',
         fallbackContent: FALLBACK_ZH,
       },
       {

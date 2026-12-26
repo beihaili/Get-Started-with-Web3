@@ -32,6 +32,8 @@ const PAGE_COMPONENTS = {
   accountAbstractionLab: lazy(() => import('../pages/AccountAbstractionLabPage')),
   l2RiskLab: lazy(() => import('../pages/L2RiskLabPage')),
   protocolDecoderLab: lazy(() => import('../pages/ProtocolDecoderLabPage')),
+  bitcoinScriptLab: lazy(() => import('../pages/BitcoinScriptLabPage')),
+  eip712CalldataLab: lazy(() => import('../pages/Eip712CalldataLabPage')),
 };
 
 const PageLoader = () => {

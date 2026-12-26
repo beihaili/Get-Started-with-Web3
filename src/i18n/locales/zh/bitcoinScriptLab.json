@@ -1,0 +1,81 @@
+{
+  "pageTitle": "Bitcoin Script 堆栈步进调试器 | Web3 Starter",
+  "pageDesc": "确定性 Bitcoin Script 虚拟机步进调试器：主栈、备用栈（Alt Stack）、P2PKH、P2SH 2-of-3 多签 Dummy Bug、CLTV/CSV 时间锁、HTLC 与自定义脚本",
+  "eyebrow": "Interactive Bitcoin VM · 堆栈步进调试器",
+  "heading": "Bitcoin Script 堆栈调试器",
+  "subheading": "逐条指令追踪主栈（Main Stack）、备用栈（Alt Stack）与条件分支变化，亲眼见证真实的 BIP-16 P2SH 解包与经典的 OP_CHECKMULTISIG Dummy Bug。",
+  "offlineBadge": "100% 本地确定性虚拟机 · 内置真实 SHA-256 与 RIPEMD-160 · 零网络请求",
+  "presetsLabel": "经典脚本模板",
+  "presets": {
+    "p2pkh": "P2PKH（公钥哈希支付）",
+    "p2shMultisig": "P2SH 2-of-3 多签",
+    "timelock": "CLTV / CSV 时间锁",
+    "htlc": "HTLC（原子交换 / 闪电网络）",
+    "custom": "自定义脚本 + Alt Stack"
+  },
+  "controls": {
+    "reset": "重置",
+    "stepBack": "上一步",
+    "stepForward": "下一步",
+    "runToEnd": "执行到底",
+    "autoPlay": "自动播放",
+    "pause": "暂停",
+    "stepCounter": "第 {{current}} / {{total}} 步"
+  },
+  "scenarios": {
+    "multisigModeLabel": "OP_CHECKMULTISIG Dummy Bug 演示",
+    "multisigValid": "正常（含 OP_0 占位）",
+    "multisigMissingDummy": "Bug：漏掉 OP_0（栈下溢）",
+    "multisigNonZeroDummy": "Bug：非零 OP_1 占位（NULLDUMMY）",
+    "timelockModeLabel": "时间锁模式",
+    "timelockCltv": "CLTV（绝对区块高度锁）",
+    "timelockCsv": "CSV（相对区块数锁）",
+    "htlcBranchLabel": "HTLC 执行分支",
+    "htlcClaim": "原像解锁支路（IF）",
+    "htlcRefund": "超时退款支路（ELSE）",
+    "htlcPreimageLabel": "原像秘密输入（Preimage）",
+    "txLockTimeLabel": "交易 tx.nLockTime（区块高度）",
+    "txSequenceLabel": "交易 tx.nSequence（相对区块数）",
+    "sigValidLabel": "数字签名状态",
+    "sigValid": "有效签名",
+    "sigInvalid": "无效 / 伪造签名"
+  },
+  "editor": {
+    "title": "脚本源码编辑器",
+    "formatAsm": "ASM 汇编模式",
+    "formatHex": "原始十六进制模式",
+    "scriptSigLabel": "scriptSig（解锁脚本）",
+    "scriptPubKeyLabel": "scriptPubKey（锁定脚本）",
+    "quickInsertLabel": "快捷插入操作码",
+    "p2shRedeemPreview": "内嵌 P2SH redeemScript（ASM）"
+  },
+  "tape": {
+    "title": "指令执行带与当前操作码高亮",
+    "phaseInit": "初始状态",
+    "phaseScriptSig": "scriptSig",
+    "phaseScriptPubKey": "scriptPubKey",
+    "phaseP2sh": "P2SH 解包",
+    "phaseRedeem": "redeemScript",
+    "skippedBadge": "已跳过",
+    "condDepth": "IF 嵌套深度：{{depth}}",
+    "opCount": "操作码计数：{{count}} / 201"
+  },
+  "stacks": {
+    "mainTitle": "主栈（Main Stack）",
+    "altTitle": "备用栈（Alt Stack）",
+    "topTag": "栈顶",
+    "empty": "栈为空",
+    "emptyBytes": "[] (OP_0 / 空字节)",
+    "itemsCount": "{{count}} 项"
+  },
+  "explanation": {
+    "title": "当前步解析与验证结果",
+    "statusRunning": "正在单步执行",
+    "statusValid": "脚本验证通过 · 可解锁 UTXO",
+    "statusFailed": "脚本执行失败 · 已中止",
+    "errorCode": "共识错误码"
+  },
+  "boundaryTitle": "比特币共识说明与安全边界",
+  "boundaryDeterministic": "所有哈希操作码（OP_SHA256、OP_HASH160、OP_HASH256、OP_RIPEMD160）均在浏览器本地运行真实密码学算法，无需任何节点 RPC。",
+  "boundarySig": "由于真实 ECDSA/Schnorr 签名依赖完整交易 sighash 摘要，本调试器采用显式确定性签名绑定模拟，方便零风险验证签名无效、多签乱序与 Dummy Bug。"
+}

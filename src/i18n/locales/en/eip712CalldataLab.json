@@ -1,0 +1,82 @@
+{
+  "pageTitle": "EIP-712 & EVM Calldata Builder & Decoder | Web3 Starter",
+  "pageDesc": "Pure-JS Keccak-256 EVM Calldata builder/decoder with 4-byte selector, 32-byte word breakdown, dynamic ABI offsets, EIP-712 typed-data digest inspector, and phishing signature warnings",
+  "eyebrow": "Interactive Ethereum ABI & Signing Lab · Pure-JS Keccak-256",
+  "heading": "EIP-712 & EVM Calldata Lab",
+  "subheading": "Construct and dissect EVM calldata down to every 32-byte ABI word, compute genuine Keccak-256 selectors and EIP-712 digests offline, and spot phishing approvals before you sign.",
+  "offlineBadge": "100% Offline Pure-JS Keccak-256 · Zero CDN · Zero Wallet Mutation",
+  "tabs": {
+    "calldata": "EVM Calldata Builder & Decoder",
+    "eip712": "EIP-712 Typed Data & Phishing Guard"
+  },
+  "calldataPresetsLabel": "Calldata Presets",
+  "calldataPresets": {
+    "erc20Transfer": "ERC-20 transfer",
+    "erc20ApproveSafe": "ERC-20 approve (Bounded)",
+    "erc20ApproveUnlimited": "Danger: Unlimited approve",
+    "erc20Permit": "EIP-2612 permit",
+    "dynamicBatchTransfer": "Dynamic Arrays (address[] / uint256[])",
+    "nftSetApprovalForAll": "Danger: setApprovalForAll"
+  },
+  "eip712PresetsLabel": "EIP-712 Signature Presets",
+  "eip712Presets": {
+    "permitSafe": "EIP-2612 Permit (Safe)",
+    "permitPhishing": "Phishing: Unlimited Permit + Chain Mismatch",
+    "zeroPriceOrderPhishing": "Phishing: Zero-Price NFT Seaport Order",
+    "canonicalMail": "EIP-712 Spec Vector (Mail)",
+    "custom": "Custom JSON"
+  },
+  "builder": {
+    "title": "ABI Calldata Builder",
+    "signatureLabel": "Solidity Function Signature",
+    "argPlaceholder": "Enter value...",
+    "encodeButton": "Rebuild Hex",
+    "maxUintButton": "Set MAX_UINT256",
+    "rawHexLabel": "Raw Calldata Hex (Editable — auto-decodes live)",
+    "decodeSignatureLabel": "Optional Override ABI Signature (auto-matched if blank)",
+    "copyCalldata": "Copy Calldata",
+    "copied": "Copied"
+  },
+  "breakdown": {
+    "selectorTitle": "4-Byte Function Selector",
+    "fullKeccakLabel": "Full Keccak-256(signature)",
+    "canonicalSigLabel": "Canonical ABI Signature",
+    "byteLengthLabel": "Total Calldata Size",
+    "wordBreakdownTitle": "32-Byte ABI Word Breakdown",
+    "decodedParamsTitle": "Decoded Parameters",
+    "wordOffset": "Offset",
+    "wordRole": "Slot Role",
+    "wordHex": "32-Byte Word (Hex)",
+    "wordValue": "Decoded Value",
+    "roleStatic": "static arg",
+    "roleHeadOffset": "dynamic offset",
+    "roleTailLength": "tail length",
+    "roleTailData": "tail data",
+    "roleTailElement": "array element",
+    "roleRaw": "raw word"
+  },
+  "eip712": {
+    "activeChainLabel": "Wallet Active Chain ID (Replay Check)",
+    "jsonEditorLabel": "EIP-712 Typed Data JSON (domain, types, primaryType, message)",
+    "resetPreset": "Reset Preset",
+    "domainSeparatorLabel": "Domain Separator (hashStruct(EIP712Domain))",
+    "structHashLabel": "Message Struct Hash (hashStruct(primaryType))",
+    "signingDigestLabel": "Final Signing Digest (keccak256(0x1901 || domain || struct))",
+    "encodeTypeLabel": "Canonical encodeType",
+    "typeHashLabel": "Message TypeHash",
+    "fieldBreakdownTitle": "encodeData Word Breakdown",
+    "domainFieldsHeading": "EIP712Domain Words",
+    "messageFieldsHeading": "Message Words"
+  },
+  "risk": {
+    "title": "Phishing & Signature Safety Warnings",
+    "noWarnings": "No phishing patterns, replay gaps, or ABI anomalies detected.",
+    "low": "Low Risk · Bounded & Verified",
+    "medium": "Medium Risk · Inspect Carefully",
+    "high": "High Risk · Dangerous Approval / Replay",
+    "critical": "Critical Phishing Alert · Do Not Blind-Sign"
+  },
+  "boundaryTitle": "Cryptographic Engine & Safety Boundary",
+  "boundaryKeccak": "All selectors, EIP-55 address checksums, and EIP-712 typeHashes/digests are computed by an embedded pure-JS Keccak-256 (0x01 padding) implementation with zero external CDNs.",
+  "boundaryNoSign": "This lab never prompts your browser wallet to sign or broadcast transactions — treat it as a dry-run security microscope before touching real funds."
+}

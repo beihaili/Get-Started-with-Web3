@@ -64,5 +64,8 @@
   },
   "boundaryTitle": "离线安全边界与 MCP 2.0 联动",
   "boundaryOffline": "本实验室全部解析逻辑均在浏览器本地执行，不发起外部 RPC 请求，不索要私钥或助记词。",
-  "boundaryMcp": "本地运行 npm run mcp:web3 时，AI Agent 可直接调用同名只读工具：decode_evm_calldata、decode_bitcoin_script、inspect_web3_address。"
+  "boundaryMcp": "本地运行 npm run mcp:web3 时，AI Agent 可直接调用同名只读工具：decode_evm_calldata、decode_bitcoin_script、inspect_web3_address。",
+  "flagshipTitle": "进阶交互实验室",
+  "flagshipBitcoinScriptCta": "打开 Bitcoin Script 堆栈步进调试器",
+  "flagshipEip712Cta": "打开 EIP-712 与 Calldata 构造实验室"
 }

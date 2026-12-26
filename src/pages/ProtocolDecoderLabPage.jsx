@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
@@ -583,7 +583,7 @@ export default function ProtocolDecoderLabPage() {
         )}
 
         {/* Offline & MCP 2.0 Parity Footer */}
-        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3 text-sm text-slate-600 dark:text-slate-300">
           <h2 className="font-bold text-slate-950 dark:text-white">
             {t('protocolDecoderLab.boundaryTitle')}
           </h2>
@@ -591,6 +591,27 @@ export default function ProtocolDecoderLabPage() {
           <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
             {t('protocolDecoderLab.boundaryMcp')}
           </p>
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {t('protocolDecoderLab.flagshipTitle')}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to={`/${lang}/labs/bitcoin-script`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:border-amber-500 transition-colors"
+              >
+                <Binary className="w-3.5 h-3.5" />
+                <span>{t('protocolDecoderLab.flagshipBitcoinScriptCta')}</span>
+              </Link>
+              <Link
+                to={`/${lang}/labs/eip712-calldata`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 px-3 py-1.5 text-xs font-semibold text-indigo-800 dark:text-indigo-300 hover:border-indigo-500 transition-colors"
+              >
+                <FileCode2 className="w-3.5 h-3.5" />
+                <span>{t('protocolDecoderLab.flagshipEip712Cta')}</span>
+              </Link>
+            </div>
+          </div>
         </section>
       </main>
     </div>

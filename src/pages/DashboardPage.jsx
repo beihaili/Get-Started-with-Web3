@@ -18,6 +18,8 @@ import {
   ShieldAlert,
   Sparkles,
   Terminal,
+  Binary,
+  FileCode2,
 } from 'lucide-react';
 import { useUserStore } from '../store/useUserStore';
 import { useSearchStore } from '../store/useSearchStore';
@@ -78,6 +80,22 @@ const INTERACTIVE_LABS = [
     descKey: 'dashboard.labProtocolDecoderDesc',
     icon: Terminal,
     accent: 'text-emerald-500 dark:text-emerald-400 bg-emerald-500/10',
+  },
+  {
+    id: 'bitcoin-script',
+    path: 'labs/bitcoin-script',
+    titleKey: 'dashboard.labBitcoinScriptTitle',
+    descKey: 'dashboard.labBitcoinScriptDesc',
+    icon: Binary,
+    accent: 'text-amber-500 dark:text-amber-400 bg-amber-500/10',
+  },
+  {
+    id: 'eip712-calldata',
+    path: 'labs/eip712-calldata',
+    titleKey: 'dashboard.labEip712CalldataTitle',
+    descKey: 'dashboard.labEip712CalldataDesc',
+    icon: FileCode2,
+    accent: 'text-indigo-500 dark:text-indigo-400 bg-indigo-500/10',
   },
 ];
 
