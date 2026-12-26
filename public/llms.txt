@@ -4,7 +4,7 @@ This repository exposes bilingual Web3 learning content for AI agents.
 
 Source: https://github.com/beihaili/Get-Started-with-Web3
 Homepage: https://bhbtc.xyz/
-Generated: 2026-12-26T03:02:16.843Z
+Generated: 2026-12-26T04:18:55.402Z
 
 ## Artifacts
 - Artifact contract: v1.0.0 (stable)
@@ -44,6 +44,15 @@ Generated: 2026-12-26T03:02:16.843Z
 - inspect_web3_address: Offline read-only Bitcoin (Bech32/Bech32m checksum verified, Base58) and EVM address classifier with burn/checksum warnings. (local-read-only; free)
 - generate_personalized_web3_plan: Future paid remote tool that turns learner goals and background into a tailored Web3 study plan. (future-hosted-metadata; future x402 $0.25 on base)
 - audit_learning_answer: Future paid remote tool that reviews a learner answer against repository lessons with cited corrections. (future-hosted-metadata; future x402 $0.1 on base)
+
+## Open Datasets (CC BY 4.0)
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Checked: 2026-12-26
+- web3-curriculum-index: All modules, bilingual lesson titles, canonical routes, interactive lab URLs, and raw-file SHA-256 content fingerprints.
+  - JSON: https://bhbtc.xyz/data/web3-curriculum-index.json
+  - CSV: https://bhbtc.xyz/data/web3-curriculum-index.csv
+- eip712-phishing-vectors: Deterministic zero-private-key EIP-712, Permit2 (uint160), DAI Permit, Seaport 1.5, and ERC-20/ERC-721 calldata vectors with canonical selectors, domain separators, struct hashes, signing digests, and bilingual warnings.
+  - JSON: https://bhbtc.xyz/data/eip712-phishing-vectors.json
+  - CSV: https://bhbtc.xyz/data/eip712-phishing-vectors.csv
 
 ## Public URLs
 - llms.txt: https://bhbtc.xyz/llms.txt

@@ -29,6 +29,10 @@ export const AI_ARTIFACT_CONTRACT = {
     'public/llms.txt',
     'public/ai/manifest.json',
     'public/ai/content-index.json',
+    'public/data/web3-curriculum-index.json',
+    'public/data/web3-curriculum-index.csv',
+    'public/data/eip712-phishing-vectors.json',
+    'public/data/eip712-phishing-vectors.csv',
     'web3://manifest',
     'web3://content-index',
   ],
@@ -76,6 +80,38 @@ export const PUBLIC_AI_ENTRYPOINTS = {
   llmsTxt: buildSiteUrl('/llms.txt', SITE_BASE_URL),
   manifest: buildSiteUrl('/ai/manifest.json', SITE_BASE_URL),
   contentIndex: buildSiteUrl('/ai/content-index.json', SITE_BASE_URL),
+};
+
+export const GEO_DATASETS_METADATA = {
+  license: 'CC BY 4.0',
+  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  checkedDateUtc: '2026-12-26',
+  entries: [
+    {
+      id: 'web3-curriculum-index',
+      title: 'Bilingual Web3 Curriculum Index (ZH/EN)',
+      description:
+        'All modules, bilingual lesson titles, canonical routes, interactive lab URLs, and raw-file SHA-256 content fingerprints.',
+      license: 'CC BY 4.0',
+      checkedDateUtc: '2026-12-26',
+      jsonPath: 'public/data/web3-curriculum-index.json',
+      csvPath: 'public/data/web3-curriculum-index.csv',
+      jsonUrl: buildSiteUrl('/data/web3-curriculum-index.json', SITE_BASE_URL),
+      csvUrl: buildSiteUrl('/data/web3-curriculum-index.csv', SITE_BASE_URL),
+    },
+    {
+      id: 'eip712-phishing-vectors',
+      title: 'Bilingual EIP-712, Permit2 & ERC-20 Calldata Security Vectors (ZH/EN)',
+      description:
+        'Deterministic zero-private-key EIP-712, Permit2 (uint160), DAI Permit, Seaport 1.5, and ERC-20/ERC-721 calldata vectors with canonical selectors, domain separators, struct hashes, signing digests, and bilingual warnings.',
+      license: 'CC BY 4.0',
+      checkedDateUtc: '2026-12-26',
+      jsonPath: 'public/data/eip712-phishing-vectors.json',
+      csvPath: 'public/data/eip712-phishing-vectors.csv',
+      jsonUrl: buildSiteUrl('/data/eip712-phishing-vectors.json', SITE_BASE_URL),
+      csvUrl: buildSiteUrl('/data/eip712-phishing-vectors.csv', SITE_BASE_URL),
+    },
+  ],
 };
 
 export const LOCAL_MCP_CLIENT_CONFIG = {
@@ -687,6 +723,7 @@ export function createManifest(index) {
       futurePaidTools: listMonetizableTools(index).length,
     },
     artifacts: index.artifacts,
+    datasets: GEO_DATASETS_METADATA,
     mcp: {
       command: 'npm run mcp:web3',
       transport: 'stdio',
@@ -732,6 +769,14 @@ export function createLlmsTxt(index) {
         : 'free';
       return `- ${tool.name}: ${tool.description} (${tool.availability}; ${price})`;
     }),
+    '',
+    '## Open Datasets (CC BY 4.0)',
+    `License: ${GEO_DATASETS_METADATA.license} (${GEO_DATASETS_METADATA.licenseUrl}) | Checked: ${GEO_DATASETS_METADATA.checkedDateUtc}`,
+    ...GEO_DATASETS_METADATA.entries.flatMap((entry) => [
+      `- ${entry.id}: ${entry.description}`,
+      `  - JSON: ${entry.jsonUrl}`,
+      `  - CSV: ${entry.csvUrl}`,
+    ]),
     '',
     '## Public URLs',
     `- llms.txt: ${PUBLIC_AI_ENTRYPOINTS.llmsTxt}`,
