@@ -417,9 +417,7 @@ Allow: /private/public$
 
     const scriptSeoPoison =
       '<!doctype html><html><head><script type=application/ld+json data-seo-head=true=poison>{"url":"https://evil.example/"}</script></head></html>';
-    expect(normalizeRootPrerenderHtml(scriptSeoPoison, 'https://bhbtc.xyz')).toBe(
-      scriptSeoPoison
-    );
+    expect(normalizeRootPrerenderHtml(scriptSeoPoison, 'https://bhbtc.xyz')).toBe(scriptSeoPoison);
 
     // Unquoted attribute containing '"' earlier on a valid canonical tag must NOT desync outer tag matching
     const unquotedQuoteHtml =
@@ -434,6 +432,108 @@ Allow: /private/public$
     expect(normalizeRootPrerenderHtml(validWithUnquotedEq, 'https://bhbtc.xyz')).toBe(
       '<!doctype html><html><head><link data-x=1=href=decoy rel="canonical" href="https://bhbtc.xyz/"></head></html>'
     );
+  });
+
+  it('uses strict HTML5 ASCII whitespace so U+00A0/U+000B never split unquoted attributes or tag names (Astra W3-112 P1)', () => {
+    // Astra W3-112 P1 minimal parse divergence PoC
+    const parsedNbsp = parseHtmlTagAttributes('rel=canonical\u00a0href=https://evil.example');
+    expect(parsedNbsp.size).toBe(1);
+    expect(parsedNbsp.get('rel')?.value).toBe('canonical\u00a0href=https://evil.example');
+    expect(parsedNbsp.has('href')).toBe(false);
+    expect(parsedNbsp.duplicates.size).toBe(0);
+
+    // Vertical tab (U+000B) and BOM (U+FEFF) are matched by JS \s but are NOT HTML5 ASCII whitespace
+    const parsedVt = parseHtmlTagAttributes('rel=canonical\u000bhref=https://evil.example');
+    expect(parsedVt.size).toBe(1);
+    expect(parsedVt.get('rel')?.value).toBe('canonical\u000bhref=https://evil.example');
+    expect(parsedVt.has('href')).toBe(false);
+
+    // Genuine HTML5 ASCII whitespace (\t, \n, \f, \r, space) splits attributes normally
+    const parsedAscii = parseHtmlTagAttributes(
+      'rel=canonical\thref=https://good.example\fdata-k=1'
+    );
+    expect(parsedAscii.get('rel')?.value).toBe('canonical');
+    expect(parsedAscii.get('href')?.value).toBe('https://good.example');
+    expect(parsedAscii.get('data-k')?.value).toBe('1');
+
+    // Astra W3-112 P1 minimal failure PoC: single href containing U+00A0 must NOT trigger duplicate href
+    expect(
+      normalizeRootPrerenderHtml(
+        '<link rel=canonical href=https://good.example\u00a0href=https://evil.example>',
+        'https://site.example'
+      )
+    ).toBe('<link rel=canonical href="https://site.example/">');
+
+    // Non-ASCII whitespace inside unquoted rel, tag name, or rel token list must NOT falsely match
+    for (const nonCanonicalHtml of [
+      '<link rel=canonical\u00a0href=https://evil.example>',
+      '<link\u00a0rel="canonical" href="https://evil.example">',
+      '<link rel="canonical\u00a0alternate" href="https://evil.example">',
+      '<meta\u00a0property="og:url" content="https://evil.example">',
+      '<meta property="\u00a0og:url" content="https://evil.example">',
+    ]) {
+      expect(normalizeRootPrerenderHtml(nonCanonicalHtml, 'https://site.example')).toBe(
+        nonCanonicalHtml
+      );
+    }
+  });
+
+  it('skips HTML comments, rawtext/script bodies, and attribute strings when locating start tags (Astra W3-112 P2)', () => {
+    // Astra W3-112 P2 minimal comment PoC
+    const commentedCanonical = '<!-- <link rel="canonical" href="https://evil.example"> -->';
+    expect(normalizeRootPrerenderHtml(commentedCanonical, 'https://site.example')).toBe(
+      commentedCanonical
+    );
+
+    // Commented meta, JSON-LD script, and duplicate critical attributes are ignored while live tags normalize
+    const commentedWithLive =
+      '<!-- <link rel="canonical" href="a" href="b"><meta property="og:url" content="https://evil.example"><script type="application/ld+json" data-seo-head="true">{"url":"https://evil.example"}</script> -->' +
+      '<link rel="canonical" href="https://evil.example">';
+    expect(normalizeRootPrerenderHtml(commentedWithLive, 'https://site.example')).toBe(
+      '<!-- <link rel="canonical" href="a" href="b"><meta property="og:url" content="https://evil.example"><script type="application/ld+json" data-seo-head="true">{"url":"https://evil.example"}</script> -->' +
+        '<link rel="canonical" href="https://site.example/">'
+    );
+
+    // HTML5 abrupt-closing empty comments (<!-->, <!--->) and --!> close properly before live tags
+    expect(
+      normalizeRootPrerenderHtml(
+        '<!--><link rel="canonical" href="https://evil.example">',
+        'https://site.example'
+      )
+    ).toBe('<!--><link rel="canonical" href="https://site.example/">');
+    expect(
+      normalizeRootPrerenderHtml(
+        '<!---><link rel="canonical" href="https://evil.example">',
+        'https://site.example'
+      )
+    ).toBe('<!---><link rel="canonical" href="https://site.example/">');
+    expect(
+      normalizeRootPrerenderHtml(
+        '<!-- note --!><link rel="canonical" href="https://evil.example">',
+        'https://site.example'
+      )
+    ).toBe('<!-- note --!><link rel="canonical" href="https://site.example/">');
+
+    // Unclosed comment runs to EOF
+    const unclosedComment = '<!-- <link rel="canonical" href="https://evil.example">';
+    expect(normalizeRootPrerenderHtml(unclosedComment, 'https://site.example')).toBe(
+      unclosedComment
+    );
+
+    // Tags inside <script>, <style>, <textarea>, and other tag attributes are never rewritten
+    const embeddedNonLive = [
+      '<script>const a = \'<link rel="canonical" href="https://evil.example">\'; /* </script\u00a0> */</script>',
+      '<script><!-- <script></script> --> const b = \'<link rel="canonical" href="https://evil.example">\';</script>',
+      '<style>/* <link rel="canonical" href="https://evil.example"> */</style>',
+      '<textarea><meta property="og:url" content="https://evil.example"></textarea>',
+      '<div data-tpl=\'<link rel="canonical" href="https://evil.example">\'></div>',
+    ].join('');
+    expect(
+      normalizeRootPrerenderHtml(
+        `${embeddedNonLive}<link rel="canonical" href="https://evil.example">`,
+        'https://site.example'
+      )
+    ).toBe(`${embeddedNonLive}<link rel="canonical" href="https://site.example/">`);
   });
 
   it('rejects HTML-in-CSV soft-200 fragments, schema header mismatches, non-HTML sitemap targets, and body canonicals', async () => {

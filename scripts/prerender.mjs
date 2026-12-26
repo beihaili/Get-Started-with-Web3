@@ -112,6 +112,31 @@ export function shouldAllowPrerenderRequest(requestUrl, port = PORT) {
   );
 }
 
+const ASCII_WHITESPACE_EDGE_RE = /^[ \t\n\f\r]+|[ \t\n\f\r]+$/g;
+const ASCII_WHITESPACE_RUN_RE = /[ \t\n\f\r]+/;
+const RAW_TEXT_TAGS = new Set(['style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes']);
+
+function isAsciiWhitespace(ch) {
+  return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\f' || ch === '\r';
+}
+
+function isAsciiAlpha(ch) {
+  const code = ch.charCodeAt(0);
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+function isTagNameBoundary(ch) {
+  return isAsciiWhitespace(ch) || ch === '/' || ch === '>';
+}
+
+function toAsciiLowerCase(str) {
+  return String(str ?? '').replace(/[A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32));
+}
+
+function trimAsciiWhitespace(value) {
+  return String(value ?? '').replace(ASCII_WHITESPACE_EDGE_RE, '');
+}
+
 function scanHtmlTagAttributes(source, startIndex = 0, stopAtTagEnd = false) {
   const s = String(source ?? '');
   const len = s.length;
@@ -120,7 +145,7 @@ function scanHtmlTagAttributes(source, startIndex = 0, stopAtTagEnd = false) {
 
   while (i < len) {
     // HTML5 13.2.5.32 / 13.2.5.40: skip ASCII whitespace and stray '/' before attribute names.
-    while (i < len && (/\s/.test(s[i]) || s[i] === '/')) {
+    while (i < len && (isAsciiWhitespace(s[i]) || s[i] === '/')) {
       if (stopAtTagEnd && s[i] === '/' && s[i + 1] === '>') {
         return { entries, attrEnd: i, tagEnd: i + 2, selfClose: '/' };
       }
@@ -136,20 +161,20 @@ function scanHtmlTagAttributes(source, startIndex = 0, stopAtTagEnd = false) {
     const start = i;
     // HTML5 13.2.5.32: '=' before attribute name starts an attribute name beginning with '='.
     i++;
-    while (i < len && !/[\s=/>]/.test(s[i])) {
+    while (i < len && !isAsciiWhitespace(s[i]) && s[i] !== '=' && s[i] !== '/' && s[i] !== '>') {
       i++;
     }
     const name = s.slice(start, i);
-    const key = name.toLowerCase();
+    const key = toAsciiLowerCase(name);
 
     let j = i;
-    while (j < len && /\s/.test(s[j])) {
+    while (j < len && isAsciiWhitespace(s[j])) {
       j++;
     }
 
     if (j < len && s[j] === '=') {
       j++;
-      while (j < len && /\s/.test(s[j])) {
+      while (j < len && isAsciiWhitespace(s[j])) {
         j++;
       }
       if (j >= len || s[j] === '>') {
@@ -175,9 +200,9 @@ function scanHtmlTagAttributes(source, startIndex = 0, stopAtTagEnd = false) {
         i = j;
         continue;
       }
-      // HTML5 13.2.5.38: unquoted attribute values consume =, `, <, ', ", / until whitespace or '>'.
+      // HTML5 13.2.5.38: unquoted attribute values consume =, `, <, ', ", / until ASCII whitespace or '>'.
       const vStart = j;
-      while (j < len && !/[\s>]/.test(s[j])) {
+      while (j < len && !isAsciiWhitespace(s[j]) && s[j] !== '>') {
         j++;
       }
       const value = s.slice(vStart, j);
@@ -193,6 +218,165 @@ function scanHtmlTagAttributes(source, startIndex = 0, stopAtTagEnd = false) {
   }
 
   return { entries, attrEnd: len, tagEnd: -1, selfClose: '' };
+}
+
+function skipHtmlComment(html, startIndex) {
+  const len = html.length;
+  let i = startIndex + 4;
+  // HTML5 13.2.5.45 / 13.2.5.46: abrupt-closing-of-empty-comment (<!--> and <!--->)
+  if (i < len && html[i] === '>') {
+    return i + 1;
+  }
+  if (i + 1 < len && html[i] === '-' && html[i + 1] === '>') {
+    return i + 2;
+  }
+  // 0 = comment, 1 = end dash (-), 2 = end (--), 3 = end bang (--!)
+  let state = 0;
+  while (i < len) {
+    const ch = html[i++];
+    if (state === 0) {
+      if (ch === '-') {
+        state = 1;
+      }
+    } else if (state === 1) {
+      if (ch === '-') {
+        state = 2;
+      } else {
+        state = 0;
+      }
+    } else if (state === 2) {
+      if (ch === '>') {
+        return i;
+      }
+      if (ch === '!') {
+        state = 3;
+      } else if (ch !== '-') {
+        state = 0;
+      }
+    } else if (state === 3) {
+      if (ch === '>') {
+        return i;
+      }
+      if (ch === '-') {
+        state = 1;
+      } else {
+        state = 0;
+      }
+    }
+  }
+  return len;
+}
+
+function matchEndTagAt(html, idx, lowerTagName) {
+  const afterName = idx + 2 + lowerTagName.length;
+  if (afterName >= html.length) {
+    return null;
+  }
+  if (toAsciiLowerCase(html.slice(idx + 2, afterName)) !== lowerTagName) {
+    return null;
+  }
+  if (!isTagNameBoundary(html[afterName])) {
+    return null;
+  }
+  const parsed = scanHtmlTagAttributes(html, afterName, true);
+  if (parsed.tagEnd === -1) {
+    return null;
+  }
+  return { start: idx, end: parsed.tagEnd };
+}
+
+function findRawTextEndTag(html, startIndex, lowerTagName) {
+  const len = html.length;
+  let i = startIndex;
+  while (i < len) {
+    const lt = html.indexOf('</', i);
+    if (lt === -1) {
+      return null;
+    }
+    const matched = matchEndTagAt(html, lt, lowerTagName);
+    if (matched) {
+      return matched;
+    }
+    i = lt + 2;
+  }
+  return null;
+}
+
+function findScriptEndTag(html, startIndex) {
+  const len = html.length;
+  // HTML5 13.2.5.17–31: 0 = script data, 1 = escaped, 2 = double escaped
+  let mode = 0;
+  let i = startIndex;
+
+  while (i < len) {
+    if (mode === 0) {
+      if (html.startsWith('<!--', i)) {
+        if (i + 4 < len && html[i + 4] === '>') {
+          i += 5;
+        } else if (i + 5 < len && html[i + 4] === '-' && html[i + 5] === '>') {
+          i += 6;
+        } else {
+          mode = 1;
+          i += 4;
+        }
+        continue;
+      }
+      if (html[i] === '<' && html[i + 1] === '/') {
+        const matched = matchEndTagAt(html, i, 'script');
+        if (matched) {
+          return matched;
+        }
+      }
+      i++;
+      continue;
+    }
+
+    if (mode === 1) {
+      if (html.startsWith('-->', i)) {
+        mode = 0;
+        i += 3;
+        continue;
+      }
+      if (html[i] === '<' && html[i + 1] === '/') {
+        const matched = matchEndTagAt(html, i, 'script');
+        if (matched) {
+          return matched;
+        }
+      } else if (
+        html[i] === '<' &&
+        i + 7 < len &&
+        toAsciiLowerCase(html.slice(i + 1, i + 7)) === 'script' &&
+        isTagNameBoundary(html[i + 7])
+      ) {
+        mode = 2;
+        i += 7;
+        continue;
+      }
+      i++;
+      continue;
+    }
+
+    // mode === 2 (script data double escaped)
+    if (html.startsWith('-->', i)) {
+      mode = 0;
+      i += 3;
+      continue;
+    }
+    if (
+      html[i] === '<' &&
+      html[i + 1] === '/' &&
+      i + 8 < len &&
+      toAsciiLowerCase(html.slice(i + 2, i + 8)) === 'script' &&
+      isTagNameBoundary(html[i + 8])
+    ) {
+      mode = 1;
+      i += 8;
+      continue;
+    }
+    i++;
+  }
+
+  return null;
 }
 
 function buildAttributeMap(entries, offset = 0) {
@@ -240,41 +424,101 @@ function replaceHtmlTagAttribute(attrSource, attr, nextValue) {
 }
 
 function replaceHtmlStartTag(html, tagName, onTag) {
-  const openRe = new RegExp(`<${tagName}(?=[\\s/>])`, 'gi');
+  const targetTag = toAsciiLowerCase(tagName);
+  const len = html.length;
   let result = '';
   let cursor = 0;
-  let match;
+  let i = 0;
 
-  while ((match = openRe.exec(html)) !== null) {
-    if (match.index < cursor) {
+  while (i < len) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1 || lt + 1 >= len) {
+      break;
+    }
+    i = lt;
+    const next = html[i + 1];
+
+    if (next === '!') {
+      if (html.startsWith('<!--', i)) {
+        i = skipHtmlComment(html, i);
+      } else {
+        const gt = html.indexOf('>', i + 2);
+        i = gt === -1 ? len : gt + 1;
+      }
       continue;
     }
-    const openStart = match.index;
-    const rawTagName = match[0].slice(1);
-    const attrStart = openStart + match[0].length;
-    const parsed = scanHtmlTagAttributes(html, attrStart, true);
+
+    if (next === '?') {
+      const gt = html.indexOf('>', i + 2);
+      i = gt === -1 ? len : gt + 1;
+      continue;
+    }
+
+    if (next === '/') {
+      if (i + 2 < len && html[i + 2] === '>') {
+        i += 3;
+      } else if (i + 2 < len && isAsciiAlpha(html[i + 2])) {
+        let nameEnd = i + 3;
+        while (nameEnd < len && !isTagNameBoundary(html[nameEnd])) {
+          nameEnd++;
+        }
+        const endParsed = scanHtmlTagAttributes(html, nameEnd, true);
+        i = endParsed.tagEnd === -1 ? len : endParsed.tagEnd;
+      } else {
+        const gt = html.indexOf('>', i + 2);
+        i = gt === -1 ? len : gt + 1;
+      }
+      continue;
+    }
+
+    if (!isAsciiAlpha(next)) {
+      i = lt + 1;
+      continue;
+    }
+
+    const openStart = i;
+    let nameEnd = i + 2;
+    while (nameEnd < len && !isTagNameBoundary(html[nameEnd])) {
+      nameEnd++;
+    }
+    const rawTagName = html.slice(i + 1, nameEnd);
+    const currentTag = toAsciiLowerCase(rawTagName);
+    const parsed = scanHtmlTagAttributes(html, nameEnd, true);
     if (parsed.tagEnd === -1) {
       break;
     }
-    const attrSource = html.slice(attrStart, parsed.attrEnd);
-    const attrs = buildAttributeMap(parsed.entries, attrStart);
-    const fullTag = html.slice(openStart, parsed.tagEnd);
-    const replacement = onTag({
-      fullTag,
-      rawTagName,
-      attrSource,
-      selfClose: parsed.selfClose,
-      attrs,
-      tagEnd: parsed.tagEnd,
-    });
-    if (replacement) {
-      result += html.slice(cursor, openStart) + replacement.text;
-      cursor = replacement.nextCursor ?? parsed.tagEnd;
-    } else {
-      result += html.slice(cursor, parsed.tagEnd);
-      cursor = parsed.tagEnd;
+
+    if (currentTag === targetTag) {
+      const attrSource = html.slice(nameEnd, parsed.attrEnd);
+      const attrs = buildAttributeMap(parsed.entries, nameEnd);
+      const fullTag = html.slice(openStart, parsed.tagEnd);
+      const replacement = onTag({
+        fullTag,
+        rawTagName,
+        attrSource,
+        selfClose: parsed.selfClose,
+        attrs,
+        tagEnd: parsed.tagEnd,
+      });
+      if (replacement) {
+        result += html.slice(cursor, openStart) + replacement.text;
+        cursor = replacement.nextCursor ?? parsed.tagEnd;
+        i = cursor;
+        continue;
+      }
     }
-    openRe.lastIndex = cursor;
+
+    if (currentTag === 'script') {
+      const closeTag = findScriptEndTag(html, parsed.tagEnd);
+      i = closeTag ? closeTag.end : len;
+    } else if (RAW_TEXT_TAGS.has(currentTag)) {
+      const closeTag = findRawTextEndTag(html, parsed.tagEnd, currentTag);
+      i = closeTag ? closeTag.end : len;
+    } else if (currentTag === 'plaintext') {
+      i = len;
+    } else {
+      i = parsed.tagEnd;
+    }
   }
 
   return result + html.slice(cursor);
@@ -288,9 +532,8 @@ export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
 
   updated = replaceHtmlStartTag(updated, 'link', ({ rawTagName, attrSource, selfClose, attrs }) => {
     assertNoDuplicateTagAttributes(attrs, 'link', ['rel', 'href']);
-    const relTokens = (attrs.get('rel')?.value || '')
-      .toLowerCase()
-      .split(/\s+/)
+    const relTokens = toAsciiLowerCase(attrs.get('rel')?.value || '')
+      .split(ASCII_WHITESPACE_RUN_RE)
       .filter(Boolean);
     const hrefAttr = attrs.get('href');
     if (!relTokens.includes('canonical') || !hrefAttr || !hrefAttr.hasValue) {
@@ -303,7 +546,7 @@ export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
 
   updated = replaceHtmlStartTag(updated, 'meta', ({ rawTagName, attrSource, selfClose, attrs }) => {
     assertNoDuplicateTagAttributes(attrs, 'meta', ['property', 'content']);
-    const property = (attrs.get('property')?.value || '').trim().toLowerCase();
+    const property = toAsciiLowerCase(trimAsciiWhitespace(attrs.get('property')?.value));
     const contentAttr = attrs.get('content');
     if (property !== 'og:url' || !contentAttr || !contentAttr.hasValue) {
       return null;
@@ -315,18 +558,17 @@ export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
 
   updated = replaceHtmlStartTag(updated, 'script', ({ fullTag, attrs, tagEnd }) => {
     assertNoDuplicateTagAttributes(attrs, 'script', ['type', 'data-seo-head']);
-    const closeRe = /<\/script(?:\s[^>]*)?>/gi;
-    closeRe.lastIndex = tagEnd;
-    const closeMatch = closeRe.exec(updated);
-    if (!closeMatch) {
+    const closeTag = findScriptEndTag(updated, tagEnd);
+    if (!closeTag) {
       return null;
     }
-    const jsonText = updated.slice(tagEnd, closeMatch.index);
-    const nextCursor = closeMatch.index + closeMatch[0].length;
-    const type = (attrs.get('type')?.value || '').trim().toLowerCase();
-    const seoHead = (attrs.get('data-seo-head')?.value || '').trim().toLowerCase();
+    const jsonText = updated.slice(tagEnd, closeTag.start);
+    const closeTagText = updated.slice(closeTag.start, closeTag.end);
+    const nextCursor = closeTag.end;
+    const type = toAsciiLowerCase(trimAsciiWhitespace(attrs.get('type')?.value));
+    const seoHead = toAsciiLowerCase(trimAsciiWhitespace(attrs.get('data-seo-head')?.value));
     if (type !== 'application/ld+json' || seoHead !== 'true') {
-      return { text: `${fullTag}${jsonText}${closeMatch[0]}`, nextCursor };
+      return null;
     }
     try {
       const data = JSON.parse(jsonText);
@@ -338,12 +580,12 @@ export function normalizeRootPrerenderHtml(html, rawSiteBaseUrl) {
       ) {
         data.url = rootUrl;
         const serialized = JSON.stringify(data).replace(/</g, '\\u003c');
-        return { text: `${fullTag}${serialized}${closeMatch[0]}`, nextCursor };
+        return { text: `${fullTag}${serialized}${closeTagText}`, nextCursor };
       }
     } catch {
-      return { text: `${fullTag}${jsonText}${closeMatch[0]}`, nextCursor };
+      return null;
     }
-    return { text: `${fullTag}${jsonText}${closeMatch[0]}`, nextCursor };
+    return null;
   });
 
   return updated;
