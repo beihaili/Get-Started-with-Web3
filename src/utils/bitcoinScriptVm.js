@@ -28,11 +28,20 @@ for (let i = 0; i < 6; i += 1) {
   HEX_LUT[97 + i] = 10 + i;
 }
 
-// Reusable scratch buffers for synchronous pure-JS hash primitives
+// Reentrancy-guarded scratch buffers for pure-JS hash primitives.
+// Fast path reuses per-algorithm module buffers and zeroes them in `finally`;
+// any reentrant invocation allocates fresh per-call buffers for full isolation.
 const SHA256_W = new Uint32Array(64);
-const SHA1_W = new Uint32Array(80);
+const SHA256_PAD = new Uint8Array(128);
+let sha256ScratchInUse = false;
+
 const RMD_W = new Uint32Array(16);
-const HASH_PAD = new Uint8Array(128);
+const RMD_PAD = new Uint8Array(128);
+let rmdScratchInUse = false;
+
+const SHA1_W = new Uint32Array(80);
+const SHA1_PAD = new Uint8Array(128);
+let sha1ScratchInUse = false;
 
 function isAsciiWhitespace(code) {
   return code === 32 || code === 9 || code === 10 || code === 13 || code === 11 || code === 12;
@@ -123,13 +132,7 @@ const SHA256_K = new Uint32Array([
   0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
-function padBlock64(bytes, bigEndianLen) {
-  const len = bytes.length;
-  const paddedLen = (len + 9 + 63) & ~63;
-  const padded = paddedLen <= 128 ? HASH_PAD : new Uint8Array(paddedLen);
-  if (paddedLen <= 128) {
-    padded.fill(0, len, paddedLen - 8);
-  }
+function fillPaddedBlock64(padded, bytes, len, paddedLen, bigEndianLen) {
   padded.set(bytes, 0);
   padded[len] = 0x80;
   const bitLen = len * 8;
@@ -154,13 +157,9 @@ function padBlock64(bytes, bigEndianLen) {
     padded[paddedLen - 2] = (hiBits >>> 16) & 0xff;
     padded[paddedLen - 1] = (hiBits >>> 24) & 0xff;
   }
-  return { padded, paddedLen };
 }
 
-export function sha256Bytes(input) {
-  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
-  const { padded, paddedLen } = padBlock64(bytes, true);
-
+function sha256Compute(padded, paddedLen, w) {
   let h0 = 0x6a09e667;
   let h1 = 0xbb67ae85;
   let h2 = 0x3c6ef372;
@@ -169,7 +168,6 @@ export function sha256Bytes(input) {
   let h5 = 0x9b05688c;
   let h6 = 0x1f83d9ab;
   let h7 = 0x5be0cd19;
-  const w = SHA256_W;
 
   for (let offset = 0; offset < paddedLen; offset += 64) {
     for (let i = 0; i < 16; i += 1) {
@@ -253,39 +251,66 @@ export function sha256Bytes(input) {
   return out;
 }
 
-const RMD_ZL = [
+/**
+ * Pure-JS SHA-256 digest (reentrancy- and exception-safe).
+ * @param {Uint8Array} input
+ * @returns {Uint8Array}
+ */
+export function sha256Bytes(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
+  const owned = !sha256ScratchInUse;
+  if (owned) sha256ScratchInUse = true;
+  let usedScratchPad = false;
+  try {
+    const len = bytes.length;
+    const paddedLen = (len + 9 + 63) & ~63;
+    let padded;
+    if (owned && paddedLen <= 128) {
+      usedScratchPad = true;
+      padded = SHA256_PAD;
+    } else {
+      padded = new Uint8Array(paddedLen);
+    }
+    fillPaddedBlock64(padded, bytes, len, paddedLen, true);
+    return sha256Compute(padded, paddedLen, owned ? SHA256_W : new Uint32Array(64));
+  } finally {
+    if (owned) {
+      if (usedScratchPad) SHA256_PAD.fill(0);
+      SHA256_W.fill(0);
+      sha256ScratchInUse = false;
+    }
+  }
+}
+
+const RMD_ZL = new Uint8Array([
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 7, 4, 13, 1, 10, 6, 15, 3, 12, 0, 9, 5, 2,
   14, 11, 8, 3, 10, 14, 4, 9, 15, 8, 1, 2, 7, 0, 6, 13, 11, 5, 12, 1, 9, 11, 10, 0, 8, 12, 4, 13, 3,
   7, 15, 14, 5, 6, 2, 4, 0, 5, 9, 7, 12, 2, 10, 14, 1, 3, 8, 11, 6, 15, 13,
-];
-const RMD_ZR = [
+]);
+const RMD_ZR = new Uint8Array([
   5, 14, 7, 0, 9, 2, 11, 4, 13, 6, 15, 8, 1, 10, 3, 12, 6, 11, 3, 7, 0, 13, 5, 10, 14, 15, 8, 12, 4,
   9, 1, 2, 15, 5, 1, 3, 7, 14, 6, 9, 11, 8, 12, 2, 10, 0, 4, 13, 8, 6, 4, 1, 3, 11, 15, 0, 5, 12, 2,
   13, 9, 7, 10, 14, 12, 15, 10, 4, 1, 5, 8, 7, 6, 2, 13, 14, 0, 3, 9, 11,
-];
-const RMD_SL = [
+]);
+const RMD_SL = new Uint8Array([
   11, 14, 15, 12, 5, 8, 7, 9, 11, 13, 14, 15, 6, 7, 9, 8, 7, 6, 8, 13, 11, 9, 7, 15, 7, 12, 15, 9,
   11, 7, 13, 12, 11, 13, 6, 7, 14, 9, 13, 15, 14, 8, 13, 6, 5, 12, 7, 5, 11, 12, 14, 15, 14, 15, 9,
   8, 9, 14, 5, 6, 8, 6, 5, 12, 9, 15, 5, 11, 6, 8, 13, 12, 5, 12, 13, 14, 11, 8, 5, 6,
-];
-const RMD_SR = [
+]);
+const RMD_SR = new Uint8Array([
   8, 9, 9, 11, 13, 15, 15, 5, 7, 7, 8, 11, 14, 14, 12, 6, 9, 13, 15, 7, 12, 8, 9, 11, 7, 7, 12, 7,
   6, 15, 13, 11, 9, 7, 15, 11, 8, 6, 6, 14, 12, 13, 5, 14, 13, 13, 7, 5, 15, 5, 8, 11, 14, 14, 6,
   14, 6, 9, 12, 9, 12, 5, 15, 8, 8, 5, 12, 9, 12, 5, 14, 6, 8, 13, 6, 5, 15, 13, 11, 11,
-];
-const RMD_KL = [0x00000000, 0x5a827999, 0x6ed9eba1, 0x8f1bbcdc, 0xa953fd4e];
-const RMD_KR = [0x50a28be6, 0x5c4dd124, 0x6d703ef3, 0x7a6d76e9, 0x00000000];
+]);
+const RMD_KL = new Int32Array([0x00000000, 0x5a827999, 0x6ed9eba1, 0x8f1bbcdc, 0xa953fd4e]);
+const RMD_KR = new Int32Array([0x50a28be6, 0x5c4dd124, 0x6d703ef3, 0x7a6d76e9, 0x00000000]);
 
-export function ripemd160Bytes(input) {
-  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
-  const { padded, paddedLen } = padBlock64(bytes, false);
-
+function ripemd160Compute(padded, paddedLen, words) {
   let h0 = 0x67452301;
   let h1 = 0xefcdab89;
   let h2 = 0x98badcfe;
   let h3 = 0x10325476;
   let h4 = 0xc3d2e1f0;
-  const words = RMD_W;
 
   for (let offset = 0; offset < paddedLen; offset += 64) {
     for (let i = 0; i < 16; i += 1) {
@@ -444,16 +469,43 @@ export function ripemd160Bytes(input) {
   return out;
 }
 
-export function sha1Bytes(input) {
+/**
+ * Pure-JS RIPEMD-160 digest (reentrancy- and exception-safe).
+ * @param {Uint8Array} input
+ * @returns {Uint8Array}
+ */
+export function ripemd160Bytes(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
-  const { padded, paddedLen } = padBlock64(bytes, true);
+  const owned = !rmdScratchInUse;
+  if (owned) rmdScratchInUse = true;
+  let usedScratchPad = false;
+  try {
+    const len = bytes.length;
+    const paddedLen = (len + 9 + 63) & ~63;
+    let padded;
+    if (owned && paddedLen <= 128) {
+      usedScratchPad = true;
+      padded = RMD_PAD;
+    } else {
+      padded = new Uint8Array(paddedLen);
+    }
+    fillPaddedBlock64(padded, bytes, len, paddedLen, false);
+    return ripemd160Compute(padded, paddedLen, owned ? RMD_W : new Uint32Array(16));
+  } finally {
+    if (owned) {
+      if (usedScratchPad) RMD_PAD.fill(0);
+      RMD_W.fill(0);
+      rmdScratchInUse = false;
+    }
+  }
+}
 
+function sha1Compute(padded, paddedLen, w) {
   let h0 = 0x67452301;
   let h1 = 0xefcdab89;
   let h2 = 0x98badcfe;
   let h3 = 0x10325476;
   let h4 = 0xc3d2e1f0;
-  const w = SHA1_W;
 
   for (let offset = 0; offset < paddedLen; offset += 64) {
     for (let i = 0; i < 16; i += 1) {
@@ -532,6 +584,37 @@ export function sha1Bytes(input) {
   out[18] = (h4 >>> 8) & 0xff;
   out[19] = h4 & 0xff;
   return out;
+}
+
+/**
+ * Pure-JS SHA-1 digest (reentrancy- and exception-safe).
+ * @param {Uint8Array} input
+ * @returns {Uint8Array}
+ */
+export function sha1Bytes(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
+  const owned = !sha1ScratchInUse;
+  if (owned) sha1ScratchInUse = true;
+  let usedScratchPad = false;
+  try {
+    const len = bytes.length;
+    const paddedLen = (len + 9 + 63) & ~63;
+    let padded;
+    if (owned && paddedLen <= 128) {
+      usedScratchPad = true;
+      padded = SHA1_PAD;
+    } else {
+      padded = new Uint8Array(paddedLen);
+    }
+    fillPaddedBlock64(padded, bytes, len, paddedLen, true);
+    return sha1Compute(padded, paddedLen, owned ? SHA1_W : new Uint32Array(80));
+  } finally {
+    if (owned) {
+      if (usedScratchPad) SHA1_PAD.fill(0);
+      SHA1_W.fill(0);
+      sha1ScratchInUse = false;
+    }
+  }
 }
 
 export function hash160Bytes(input) {

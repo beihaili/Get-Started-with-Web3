@@ -35,12 +35,13 @@ const LOWER_HEX_CODES = new Uint8Array([
 const LOWER_HEX_CHARS = '0123456789abcdef';
 const UPPER_HEX_CHARS = '0123456789ABCDEF';
 
-// Reusable scratch buffers for synchronous non-reentrant Keccak-256 hashing.
-// Returned digests are always freshly allocated Uint8Arrays or strings.
+// Reentrancy-guarded scratch state for synchronous Keccak-256 hashing.
+// Fast path reuses STATE_LO/STATE_HI and zeroes them in `finally`; any reentrant
+// invocation allocates fresh per-call buffers so calls can never contaminate each other.
+// Returned digests are always freshly allocated Uint8Arrays or immutable strings.
 const STATE_LO = new Uint32Array(25);
 const STATE_HI = new Uint32Array(25);
-const LAST_BLOCK = new Uint8Array(KECCAK_RATE_BYTES);
-const DIGEST_SCRATCH = new Uint8Array(32);
+let keccakStateInUse = false;
 
 function isAsciiWhitespace(code) {
   return code === 32 || code === 9 || code === 10 || code === 13 || code === 11 || code === 12;
@@ -388,10 +389,7 @@ function keccakF1600(stateHi, stateLo) {
   stateHi[24] = s24h;
 }
 
-function keccak256ToBuffer(bytes, out) {
-  STATE_LO.fill(0);
-  STATE_HI.fill(0);
-
+function absorbAndPermuteBytes(bytes, stateHi, stateLo) {
   const len = bytes.length;
   let offset = 0;
 
@@ -399,123 +397,110 @@ function keccak256ToBuffer(bytes, out) {
   while (offset + KECCAK_RATE_BYTES <= len) {
     for (let lane = 0; lane < 17; lane += 1) {
       const p = offset + (lane << 3);
-      STATE_LO[lane] ^=
-        bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16) | (bytes[p + 3] << 24);
-      STATE_HI[lane] ^=
+      stateLo[lane] ^= bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16) | (bytes[p + 3] << 24);
+      stateHi[lane] ^=
         bytes[p + 4] | (bytes[p + 5] << 8) | (bytes[p + 6] << 16) | (bytes[p + 7] << 24);
     }
-    keccakF1600(STATE_HI, STATE_LO);
+    keccakF1600(stateHi, stateLo);
     offset += KECCAK_RATE_BYTES;
   }
 
-  // Final padded block (pad10*1 with Keccak domain byte 0x01)
+  // Final padded block (pad10*1 with Ethereum Keccak domain byte 0x01)
   const rem = len - offset;
-  LAST_BLOCK.fill(0);
-  if (rem > 0) {
-    LAST_BLOCK.set(bytes.subarray(offset));
+  const fullLanes = rem >>> 3;
+  for (let lane = 0; lane < fullLanes; lane += 1) {
+    const p = offset + (lane << 3);
+    stateLo[lane] ^= bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16) | (bytes[p + 3] << 24);
+    stateHi[lane] ^=
+      bytes[p + 4] | (bytes[p + 5] << 8) | (bytes[p + 6] << 16) | (bytes[p + 7] << 24);
   }
-  LAST_BLOCK[rem] ^= 0x01;
-  LAST_BLOCK[KECCAK_RATE_BYTES - 1] ^= 0x80;
-
-  for (let lane = 0; lane < 17; lane += 1) {
-    const p = lane << 3;
-    STATE_LO[lane] ^=
-      LAST_BLOCK[p] |
-      (LAST_BLOCK[p + 1] << 8) |
-      (LAST_BLOCK[p + 2] << 16) |
-      (LAST_BLOCK[p + 3] << 24);
-    STATE_HI[lane] ^=
-      LAST_BLOCK[p + 4] |
-      (LAST_BLOCK[p + 5] << 8) |
-      (LAST_BLOCK[p + 6] << 16) |
-      (LAST_BLOCK[p + 7] << 24);
+  for (let i = fullLanes << 3; i < rem; i += 1) {
+    const b = bytes[offset + i];
+    const lane = i >>> 3;
+    const shift = (i & 3) << 3;
+    if ((i & 4) === 0) stateLo[lane] ^= b << shift;
+    else stateHi[lane] ^= b << shift;
   }
-  keccakF1600(STATE_HI, STATE_LO);
+  const padLane = rem >>> 3;
+  const padShift = (rem & 3) << 3;
+  if ((rem & 4) === 0) stateLo[padLane] ^= 0x01 << padShift;
+  else stateHi[padLane] ^= 0x01 << padShift;
+  stateHi[16] ^= 0x80000000;
 
-  // Squeeze 32 bytes (4 lanes)
+  keccakF1600(stateHi, stateLo);
+}
+
+function squeezeHex(stateHi, stateLo) {
+  let out = '0x';
   for (let lane = 0; lane < 4; lane += 1) {
-    const lo = STATE_LO[lane];
-    const hi = STATE_HI[lane];
-    const p = lane << 3;
-    out[p] = lo & 0xff;
-    out[p + 1] = (lo >>> 8) & 0xff;
-    out[p + 2] = (lo >>> 16) & 0xff;
-    out[p + 3] = (lo >>> 24) & 0xff;
-    out[p + 4] = hi & 0xff;
-    out[p + 5] = (hi >>> 8) & 0xff;
-    out[p + 6] = (hi >>> 16) & 0xff;
-    out[p + 7] = (hi >>> 24) & 0xff;
+    const lo = stateLo[lane];
+    const hi = stateHi[lane];
+    out +=
+      BYTE_HEX[lo & 0xff] +
+      BYTE_HEX[(lo >>> 8) & 0xff] +
+      BYTE_HEX[(lo >>> 16) & 0xff] +
+      BYTE_HEX[(lo >>> 24) & 0xff] +
+      BYTE_HEX[hi & 0xff] +
+      BYTE_HEX[(hi >>> 8) & 0xff] +
+      BYTE_HEX[(hi >>> 16) & 0xff] +
+      BYTE_HEX[(hi >>> 24) & 0xff];
   }
   return out;
 }
 
-function keccak256LastBlockToBuffer(byteLen, out) {
-  STATE_LO.fill(0);
-  STATE_HI.fill(0);
-  LAST_BLOCK[byteLen] = 0x01;
-  for (let i = byteLen + 1; i < KECCAK_RATE_BYTES - 1; i += 1) {
-    LAST_BLOCK[i] = 0;
-  }
-  LAST_BLOCK[KECCAK_RATE_BYTES - 1] = byteLen === KECCAK_RATE_BYTES - 1 ? 0x81 : 0x80;
-
-  for (let lane = 0; lane < 17; lane += 1) {
-    const p = lane << 3;
-    STATE_LO[lane] =
-      LAST_BLOCK[p] |
-      (LAST_BLOCK[p + 1] << 8) |
-      (LAST_BLOCK[p + 2] << 16) |
-      (LAST_BLOCK[p + 3] << 24);
-    STATE_HI[lane] =
-      LAST_BLOCK[p + 4] |
-      (LAST_BLOCK[p + 5] << 8) |
-      (LAST_BLOCK[p + 6] << 16) |
-      (LAST_BLOCK[p + 7] << 24);
-  }
-  keccakF1600(STATE_HI, STATE_LO);
-
-  for (let lane = 0; lane < 4; lane += 1) {
-    const lo = STATE_LO[lane];
-    const hi = STATE_HI[lane];
-    const p = lane << 3;
-    out[p] = lo & 0xff;
-    out[p + 1] = (lo >>> 8) & 0xff;
-    out[p + 2] = (lo >>> 16) & 0xff;
-    out[p + 3] = (lo >>> 24) & 0xff;
-    out[p + 4] = hi & 0xff;
-    out[p + 5] = (hi >>> 8) & 0xff;
-    out[p + 6] = (hi >>> 16) & 0xff;
-    out[p + 7] = (hi >>> 24) & 0xff;
-  }
-  return out;
-}
-
-function keccak256Utf8ToScratch(str) {
-  const len = str.length;
-  if (len < KECCAK_RATE_BYTES) {
-    let ascii = true;
-    for (let i = 0; i < len; i += 1) {
-      const c = str.charCodeAt(i);
-      if (c >= 0x80) {
-        ascii = false;
-        break;
-      }
-      LAST_BLOCK[i] = c;
-    }
-    if (ascii) {
-      return keccak256LastBlockToBuffer(len, DIGEST_SCRATCH);
+function keccak256BytesToHex(bytes) {
+  const owned = !keccakStateInUse;
+  if (owned) keccakStateInUse = true;
+  try {
+    const stateLo = owned ? STATE_LO : new Uint32Array(25);
+    const stateHi = owned ? STATE_HI : new Uint32Array(25);
+    absorbAndPermuteBytes(bytes, stateHi, stateLo);
+    return squeezeHex(stateHi, stateLo);
+  } finally {
+    if (owned) {
+      STATE_LO.fill(0);
+      STATE_HI.fill(0);
+      keccakStateInUse = false;
     }
   }
-  return keccak256ToBuffer(UTF8_ENCODER.encode(str), DIGEST_SCRATCH);
 }
 
 /**
- * Compute raw 32-byte Keccak-256 digest of a Uint8Array.
+ * Compute raw 32-byte Keccak-256 digest of a Uint8Array (reentrancy- & exception-safe).
  * @param {Uint8Array} inputBytes
  * @returns {Uint8Array}
  */
 export function keccak256Bytes(inputBytes) {
   const bytes = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes || 0);
-  return keccak256ToBuffer(bytes, new Uint8Array(32));
+  const owned = !keccakStateInUse;
+  if (owned) keccakStateInUse = true;
+  try {
+    const stateLo = owned ? STATE_LO : new Uint32Array(25);
+    const stateHi = owned ? STATE_HI : new Uint32Array(25);
+    absorbAndPermuteBytes(bytes, stateHi, stateLo);
+
+    const out = new Uint8Array(32);
+    for (let lane = 0; lane < 4; lane += 1) {
+      const lo = stateLo[lane];
+      const hi = stateHi[lane];
+      const p = lane << 3;
+      out[p] = lo & 0xff;
+      out[p + 1] = (lo >>> 8) & 0xff;
+      out[p + 2] = (lo >>> 16) & 0xff;
+      out[p + 3] = (lo >>> 24) & 0xff;
+      out[p + 4] = hi & 0xff;
+      out[p + 5] = (hi >>> 8) & 0xff;
+      out[p + 6] = (hi >>> 16) & 0xff;
+      out[p + 7] = (hi >>> 24) & 0xff;
+    }
+    return out;
+  } finally {
+    if (owned) {
+      STATE_LO.fill(0);
+      STATE_HI.fill(0);
+      keccakStateInUse = false;
+    }
+  }
 }
 
 export function bytesToHex(bytes, withPrefix = false) {
@@ -586,12 +571,12 @@ export function hexToBytes(hexInput) {
 /**
  * Compute 0x-prefixed Keccak-256 hex digest from bytes, UTF-8 text, or hex input.
  * Rejects malformed 0x-prefixed hex strings (odd length or non-hex chars) instead
- * of silently hashing them as UTF-8 text.
+ * of silently hashing them as UTF-8 text. Reentrancy- and exception-safe.
  * @param {Uint8Array|string} data
  */
 export function keccak256Hex(data) {
   if (data instanceof Uint8Array) {
-    return bytesToHex(keccak256ToBuffer(data, DIGEST_SCRATCH), true);
+    return keccak256BytesToHex(data);
   }
   if (typeof data === 'string') {
     let start = 0;
@@ -606,20 +591,60 @@ export function keccak256Hex(data) {
       if (parsed === null) {
         throw new Error('Invalid 0x-prefixed hexadecimal input for keccak256Hex.');
       }
-      return bytesToHex(keccak256ToBuffer(parsed, DIGEST_SCRATCH), true);
+      return keccak256BytesToHex(parsed);
     }
-    return bytesToHex(keccak256Utf8ToScratch(data), true);
+    return keccak256Utf8(data);
   }
-  return bytesToHex(keccak256Utf8ToScratch(String(data ?? '')), true);
+  return keccak256Utf8(String(data ?? ''));
 }
 
 /**
  * Compute 0x-prefixed Keccak-256 hex digest specifically over UTF-8 text.
+ * Reentrancy- and exception-safe.
  * @param {string} text
  */
 export function keccak256Utf8(text) {
   const str = typeof text === 'string' ? text : String(text ?? '');
-  return bytesToHex(keccak256Utf8ToScratch(str), true);
+  const owned = !keccakStateInUse;
+  if (owned) keccakStateInUse = true;
+  try {
+    const stateLo = owned ? STATE_LO : new Uint32Array(25);
+    const stateHi = owned ? STATE_HI : new Uint32Array(25);
+    const len = str.length;
+    if (len < KECCAK_RATE_BYTES) {
+      let ascii = true;
+      for (let i = 0; i < len; i += 1) {
+        const c = str.charCodeAt(i);
+        if (c >= 0x80) {
+          ascii = false;
+          break;
+        }
+        const lane = i >>> 3;
+        const shift = (i & 3) << 3;
+        if ((i & 4) === 0) stateLo[lane] |= c << shift;
+        else stateHi[lane] |= c << shift;
+      }
+      if (ascii) {
+        const padLane = len >>> 3;
+        const padShift = (len & 3) << 3;
+        if ((len & 4) === 0) stateLo[padLane] ^= 0x01 << padShift;
+        else stateHi[padLane] ^= 0x01 << padShift;
+        stateHi[16] ^= 0x80000000;
+        keccakF1600(stateHi, stateLo);
+        return squeezeHex(stateHi, stateLo);
+      }
+      stateLo.fill(0);
+      stateHi.fill(0);
+    }
+    absorbAndPermuteBytes(UTF8_ENCODER.encode(str), stateHi, stateLo);
+    return squeezeHex(stateHi, stateLo);
+  } finally {
+    if (owned) {
+      STATE_LO.fill(0);
+      STATE_HI.fill(0);
+      keccakStateInUse = false;
+    }
+  }
 }
 
 function inspectAddressCore(address) {
@@ -656,39 +681,72 @@ function inspectAddressCore(address) {
   const bodyStart = start + 2;
   let hasLower = false;
   let hasUpper = false;
-  for (let i = 0; i < 40; i += 1) {
-    const c = address.charCodeAt(bodyStart + i);
-    if (c >= 128) return null;
-    const nib = HEX_LUT[c];
-    if (nib < 0) return null;
-    if (c >= 97) hasLower = true;
-    else if (c >= 65) hasUpper = true;
-    LAST_BLOCK[i] = LOWER_HEX_CODES[nib];
-  }
-  const digest = keccak256LastBlockToBuffer(40, DIGEST_SCRATCH);
-  let checksummed = '0x';
-  let matchesInput = true;
-  for (let i = 0; i < 40; i += 1) {
-    const c = address.charCodeAt(bodyStart + i);
-    const nib = HEX_LUT[c];
-    if (nib < 10) {
-      checksummed += LOWER_HEX_CHARS[nib];
-    } else {
-      const hashByte = digest[i >>> 1];
-      const hashNibble = (i & 1) === 0 ? hashByte >>> 4 : hashByte & 0x0f;
-      const upper = hashNibble >= 8;
-      checksummed += upper ? UPPER_HEX_CHARS[nib] : LOWER_HEX_CHARS[nib];
-      const expectedCode = upper ? 55 + nib : 87 + nib;
-      if (c !== expectedCode) matchesInput = false;
+  const owned = !keccakStateInUse;
+  if (owned) keccakStateInUse = true;
+  try {
+    const stateLo = owned ? STATE_LO : new Uint32Array(25);
+    const stateHi = owned ? STATE_HI : new Uint32Array(25);
+    for (let lane = 0; lane < 5; lane += 1) {
+      const p = bodyStart + (lane << 3);
+      let loWord = 0;
+      let hiWord = 0;
+      for (let j = 0; j < 4; j += 1) {
+        const c = address.charCodeAt(p + j);
+        if (c >= 128) return null;
+        const nib = HEX_LUT[c];
+        if (nib < 0) return null;
+        if (c >= 97) hasLower = true;
+        else if (c >= 65) hasUpper = true;
+        loWord |= LOWER_HEX_CODES[nib] << (j << 3);
+      }
+      for (let j = 0; j < 4; j += 1) {
+        const c = address.charCodeAt(p + 4 + j);
+        if (c >= 128) return null;
+        const nib = HEX_LUT[c];
+        if (nib < 0) return null;
+        if (c >= 97) hasLower = true;
+        else if (c >= 65) hasUpper = true;
+        hiWord |= LOWER_HEX_CODES[nib] << (j << 3);
+      }
+      stateLo[lane] = loWord;
+      stateHi[lane] = hiWord;
+    }
+    stateLo[5] = 0x01;
+    stateHi[16] = 0x80000000;
+    keccakF1600(stateHi, stateLo);
+
+    let checksummed = '0x';
+    let matchesInput = true;
+    for (let i = 0; i < 40; i += 1) {
+      const c = address.charCodeAt(bodyStart + i);
+      const nib = HEX_LUT[c];
+      if (nib < 10) {
+        checksummed += LOWER_HEX_CHARS[nib];
+      } else {
+        const byteIdx = i >>> 1;
+        const word = (byteIdx & 4) === 0 ? stateLo[byteIdx >>> 3] : stateHi[byteIdx >>> 3];
+        const hashByte = (word >>> ((byteIdx & 3) << 3)) & 0xff;
+        const hashNibble = (i & 1) === 0 ? hashByte >>> 4 : hashByte & 0x0f;
+        const upper = hashNibble >= 8;
+        checksummed += upper ? UPPER_HEX_CHARS[nib] : LOWER_HEX_CHARS[nib];
+        const expectedCode = upper ? 55 + nib : 87 + nib;
+        if (c !== expectedCode) matchesInput = false;
+      }
+    }
+    const isMixedCase = hasLower && hasUpper;
+    return {
+      validSyntax: true,
+      isMixedCase,
+      checksumValid: !isMixedCase || matchesInput,
+      expectedChecksum: checksummed,
+    };
+  } finally {
+    if (owned) {
+      STATE_LO.fill(0);
+      STATE_HI.fill(0);
+      keccakStateInUse = false;
     }
   }
-  const isMixedCase = hasLower && hasUpper;
-  return {
-    validSyntax: true,
-    isMixedCase,
-    checksumValid: !isMixedCase || matchesInput,
-    expectedChecksum: checksummed,
-  };
 }
 
 /**
