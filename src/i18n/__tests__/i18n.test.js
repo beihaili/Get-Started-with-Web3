@@ -88,6 +88,8 @@ describe('i18n', () => {
     expect(getRouteI18nSections('/zh/labs/siwe')).toEqual(['siweLab']);
     expect(getRouteI18nSections('/zh/labs/account-abstraction')).toEqual(['accountAbstractionLab']);
     expect(getRouteI18nSections('/en/labs/l2-risk')).toEqual(['l2RiskLab']);
+    expect(getRouteI18nSections('/en/labs/bitcoin-script')).toEqual(['bitcoinScriptLab']);
+    expect(getRouteI18nSections('/zh/labs/eip712-calldata')).toEqual(['eip712CalldataLab']);
   });
 
   it('should warn instead of silently ignoring namespace load failures', async () => {

@@ -11,6 +11,11 @@
       "public/llms.txt",
       "public/ai/manifest.json",
       "public/ai/content-index.json",
+      "public/data/datapackage.json",
+      "public/data/web3-curriculum-index.json",
+      "public/data/web3-curriculum-index.csv",
+      "public/data/eip712-phishing-vectors.json",
+      "public/data/eip712-phishing-vectors.csv",
       "web3://manifest",
       "web3://content-index"
     ],
@@ -32,7 +37,7 @@
       "preferredFirstPath": "manual sponsorship or GitHub Sponsors-supported access before x402 or Stripe"
     }
   },
-  "generatedAt": "2026-12-25T02:51:44.163Z",
+  "generatedAt": "2026-12-26T05:03:39.310Z",
   "repository": {
     "name": "Get-Started-with-Web3",
     "owner": "beihaili",
@@ -440,7 +445,7 @@
           "title": "第18讲 Bitcoin Script 脚本系统",
           "titleEn": "Lesson 18: Bitcoin Script System",
           "path": "GetStartedWithBitcoin/18_BitcoinScript",
-          "labUrl": null,
+          "labUrl": "/labs/bitcoin-script",
           "availability": {
             "zh": true,
             "en": true
@@ -704,7 +709,7 @@
           "title": "智能合约安全实战",
           "titleEn": "Smart Contract Security in Practice",
           "path": "Web3BuilderLab/04_SmartContractSecurity",
-          "labUrl": null,
+          "labUrl": "/labs/eip712-calldata",
           "availability": {
             "zh": true,
             "en": true
@@ -9055,7 +9060,7 @@
       "title": "第18讲 Bitcoin Script 脚本系统",
       "titleEn": "Lesson 18: Bitcoin Script System",
       "path": "GetStartedWithBitcoin/18_BitcoinScript",
-      "labUrl": null,
+      "labUrl": "/labs/bitcoin-script",
       "sourcePath": "zh/GetStartedWithBitcoin/18_BitcoinScript/README.MD",
       "citation": {
         "file": "zh/GetStartedWithBitcoin/18_BitcoinScript/README.MD",
@@ -9194,7 +9199,7 @@
       "title": "第18讲 Bitcoin Script 脚本系统",
       "titleEn": "Lesson 18: Bitcoin Script System",
       "path": "GetStartedWithBitcoin/18_BitcoinScript",
-      "labUrl": null,
+      "labUrl": "/labs/bitcoin-script",
       "sourcePath": "en/GetStartedWithBitcoin/18_BitcoinScript/README.md",
       "citation": {
         "file": "en/GetStartedWithBitcoin/18_BitcoinScript/README.md",
@@ -13915,7 +13920,7 @@
       "title": "智能合约安全实战",
       "titleEn": "Smart Contract Security in Practice",
       "path": "Web3BuilderLab/04_SmartContractSecurity",
-      "labUrl": null,
+      "labUrl": "/labs/eip712-calldata",
       "sourcePath": "zh/Web3BuilderLab/04_SmartContractSecurity/README.md",
       "citation": {
         "file": "zh/Web3BuilderLab/04_SmartContractSecurity/README.md",
@@ -14098,7 +14103,7 @@
       "title": "智能合约安全实战",
       "titleEn": "Smart Contract Security in Practice",
       "path": "Web3BuilderLab/04_SmartContractSecurity",
-      "labUrl": null,
+      "labUrl": "/labs/eip712-calldata",
       "sourcePath": "en/Web3BuilderLab/04_SmartContractSecurity/README.md",
       "citation": {
         "file": "en/Web3BuilderLab/04_SmartContractSecurity/README.md",

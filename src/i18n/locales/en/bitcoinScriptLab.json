@@ -1,0 +1,81 @@
+{
+  "pageTitle": "Bitcoin Script Stack Debugger | Web3 Starter",
+  "pageDesc": "Step-by-step deterministic Bitcoin Script VM debugger with Main Stack, Alt Stack, P2PKH, P2SH 2-of-3 multisig dummy bug, CLTV/CSV timelocks, HTLCs, and custom scripts",
+  "eyebrow": "Interactive Bitcoin VM · Step-by-Step Stack Debugger",
+  "heading": "Bitcoin Script Stack Debugger",
+  "subheading": "Watch every opcode push, pop, hash, and branch across Main Stack and Alt Stack — including real BIP-16 P2SH execution and the classic OP_CHECKMULTISIG dummy bug.",
+  "offlineBadge": "100% Deterministic Browser VM · Real SHA-256 & RIPEMD-160 · Zero Network Calls",
+  "presetsLabel": "Script Templates",
+  "presets": {
+    "p2pkh": "P2PKH (Pay-to-PubKey-Hash)",
+    "p2shMultisig": "P2SH 2-of-3 Multisig",
+    "timelock": "CLTV / CSV Timelock",
+    "htlc": "HTLC (Atomic Swap / LN)",
+    "custom": "Custom Script + Alt Stack"
+  },
+  "controls": {
+    "reset": "Reset",
+    "stepBack": "Step Back",
+    "stepForward": "Step Forward",
+    "runToEnd": "Run to End",
+    "autoPlay": "Auto Play",
+    "pause": "Pause",
+    "stepCounter": "Step {{current}} / {{total}}"
+  },
+  "scenarios": {
+    "multisigModeLabel": "OP_CHECKMULTISIG Dummy Bug Demo",
+    "multisigValid": "Valid (OP_0 dummy)",
+    "multisigMissingDummy": "Bug: Missing OP_0 (Underflow)",
+    "multisigNonZeroDummy": "Bug: Non-empty OP_1 (NULLDUMMY)",
+    "timelockModeLabel": "Timelock Mode",
+    "timelockCltv": "CLTV (Absolute Block Height)",
+    "timelockCsv": "CSV (Relative Block Age)",
+    "htlcBranchLabel": "HTLC Execution Branch",
+    "htlcClaim": "Claim with Preimage (IF)",
+    "htlcRefund": "Timeout Refund (ELSE)",
+    "htlcPreimageLabel": "Secret Preimage Input",
+    "txLockTimeLabel": "tx.nLockTime (Block Height)",
+    "txSequenceLabel": "tx.nSequence (Relative Blocks)",
+    "sigValidLabel": "Signature Verification",
+    "sigValid": "Valid Signature",
+    "sigInvalid": "Invalid / Forged Signature"
+  },
+  "editor": {
+    "title": "Script Source Editor",
+    "formatAsm": "ASM Mode",
+    "formatHex": "Raw Hex Mode",
+    "scriptSigLabel": "scriptSig (Unlocking Script)",
+    "scriptPubKeyLabel": "scriptPubKey (Locking Script)",
+    "quickInsertLabel": "Quick Insert Opcodes",
+    "p2shRedeemPreview": "Embedded P2SH redeemScript (ASM)"
+  },
+  "tape": {
+    "title": "Execution Tape & Opcode Highlight",
+    "phaseInit": "Init",
+    "phaseScriptSig": "scriptSig",
+    "phaseScriptPubKey": "scriptPubKey",
+    "phaseP2sh": "P2SH Unwrap",
+    "phaseRedeem": "redeemScript",
+    "skippedBadge": "SKIPPED",
+    "condDepth": "IF Nesting Depth: {{depth}}",
+    "opCount": "Opcodes: {{count}} / 201"
+  },
+  "stacks": {
+    "mainTitle": "Main Stack",
+    "altTitle": "Alt Stack",
+    "topTag": "TOP",
+    "empty": "Stack is empty",
+    "emptyBytes": "[] (OP_0 / empty)",
+    "itemsCount": "{{count}} item(s)"
+  },
+  "explanation": {
+    "title": "Step Explanation & Verdict",
+    "statusRunning": "Executing Step-by-Step",
+    "statusValid": "SCRIPT VALID · Unlocks UTXO",
+    "statusFailed": "SCRIPT FAILED · Execution Halted",
+    "errorCode": "Consensus Error"
+  },
+  "boundaryTitle": "Bitcoin Consensus Notes & Educational Scope",
+  "boundaryDeterministic": "All hashes (OP_SHA256, OP_HASH160, OP_HASH256, OP_RIPEMD160) run pure JavaScript cryptographic primitives locally in your browser.",
+  "boundarySig": "Because ECDSA/Schnorr signature verification commits to a real Bitcoin transaction sighash digest, signature checks here use explicit deterministic signer bindings so you can test valid, invalid, and out-of-order multisig cases safely."
+}

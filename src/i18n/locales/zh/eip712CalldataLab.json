@@ -1,0 +1,82 @@
+{
+  "pageTitle": "EIP-712 与 EVM Calldata 构造解码实验室 | Web3 Starter",
+  "pageDesc": "基于纯 JS Keccak-256 的离线 EVM Calldata 构造/解码器与 EIP-712 结构化签名透视仪：4 字节选择器、32 字节字拆解、动态 ABI 偏移量与钓鱼签名预警",
+  "eyebrow": "Interactive Ethereum ABI & Signing Lab · 纯 JS Keccak-256",
+  "heading": "EIP-712 与 EVM Calldata 实验室",
+  "subheading": "亲手构造并逐字拆解 EVM Calldata（含动态偏移量与 uint256 边界），离线计算纯正 Keccak-256 函数选择器与 EIP-712 签名摘要，拦截钓鱼授权。",
+  "offlineBadge": "100% 离线纯 JS Keccak-256 · 零外部 CDN · 不连接真实钱包",
+  "tabs": {
+    "calldata": "EVM Calldata 构造与解码",
+    "eip712": "EIP-712 结构化签名与防钓鱼"
+  },
+  "calldataPresetsLabel": "Calldata 样本预设",
+  "calldataPresets": {
+    "erc20Transfer": "ERC-20 普通转账",
+    "erc20ApproveSafe": "ERC-20 限额授权",
+    "erc20ApproveUnlimited": "高危：无限额 approve",
+    "erc20Permit": "EIP-2612 permit",
+    "dynamicBatchTransfer": "动态数组 (address[] / uint256[])",
+    "nftSetApprovalForAll": "高危：NFT 全部授权"
+  },
+  "eip712PresetsLabel": "EIP-712 签名样本",
+  "eip712Presets": {
+    "permitSafe": "EIP-2612 Permit（安全限额）",
+    "permitPhishing": "钓鱼警报：无限额 Permit + 跨链重放",
+    "zeroPriceOrderPhishing": "钓鱼警报：零元购 NFT 挂单",
+    "canonicalMail": "EIP-712 官方标准向量 (Mail)",
+    "custom": "自定义 JSON"
+  },
+  "builder": {
+    "title": "ABI Calldata 构造器",
+    "signatureLabel": "Solidity 函数签名",
+    "argPlaceholder": "输入参数值...",
+    "encodeButton": "重新编码 Hex",
+    "maxUintButton": "填入 MAX_UINT256",
+    "rawHexLabel": "原始 Calldata 十六进制（支持直接编辑实时解码）",
+    "decodeSignatureLabel": "可选覆盖 ABI 签名（留空则自动匹配已知选择器）",
+    "copyCalldata": "复制 Calldata",
+    "copied": "已复制"
+  },
+  "breakdown": {
+    "selectorTitle": "4 字节函数选择器",
+    "fullKeccakLabel": "完整 Keccak-256(签名)",
+    "canonicalSigLabel": "规范化 ABI 签名",
+    "byteLengthLabel": "Calldata 总长度",
+    "wordBreakdownTitle": "32 字节 ABI 字（Word）逐行拆解",
+    "decodedParamsTitle": "解码后参数列表",
+    "wordOffset": "偏移量",
+    "wordRole": "槽位角色",
+    "wordHex": "32 字节字（Hex）",
+    "wordValue": "语义解析",
+    "roleStatic": "静态参数",
+    "roleHeadOffset": "动态偏移指针",
+    "roleTailLength": "动态长度",
+    "roleTailData": "动态数据",
+    "roleTailElement": "数组元素",
+    "roleRaw": "原始字"
+  },
+  "eip712": {
+    "activeChainLabel": "当前钱包 Chain ID（防重放校验）",
+    "jsonEditorLabel": "EIP-712 结构化数据 JSON（domain, types, primaryType, message）",
+    "resetPreset": "重置预设",
+    "domainSeparatorLabel": "域分隔符 Domain Separator",
+    "structHashLabel": "消息结构体哈希 Struct Hash",
+    "signingDigestLabel": "最终待签名摘要 (keccak256(0x1901 || domain || struct))",
+    "encodeTypeLabel": "规范化 encodeType 字符串",
+    "typeHashLabel": "消息 TypeHash",
+    "fieldBreakdownTitle": "encodeData 32 字节字段拆解",
+    "domainFieldsHeading": "EIP712Domain 字段字",
+    "messageFieldsHeading": "Message 字段字"
+  },
+  "risk": {
+    "title": "钓鱼签名与安全风险预警",
+    "noWarnings": "未检测到无限授权、跨链重放或 ABI 偏移异常特征。",
+    "low": "低风险 · 参数清晰受限",
+    "medium": "中等风险 · 请核对字段",
+    "high": "高风险 · 警惕无限授权或重放",
+    "critical": "极高钓鱼风险 · 切勿盲签"
+  },
+  "boundaryTitle": "密码学引擎与安全边界",
+  "boundaryKeccak": "所有函数选择器、EIP-55 地址校验和及 EIP-712 typeHash/摘要均由内置纯 JS Keccak-256（0x01 填充）离线计算，零外部 CDN 依赖。",
+  "boundaryNoSign": "本实验室绝不请求钱包弹窗签名或发送任何链上交易，可作为真实签名前的离线安全显微镜。"
+}

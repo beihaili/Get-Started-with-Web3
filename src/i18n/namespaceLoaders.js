@@ -34,6 +34,8 @@ export const I18N_SECTIONS = [
   'accountAbstractionLab',
   'l2RiskLab',
   'protocolDecoderLab',
+  'bitcoinScriptLab',
+  'eip712CalldataLab',
 ];
 
 const eagerI18nResources = {

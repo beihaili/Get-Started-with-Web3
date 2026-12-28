@@ -14,12 +14,21 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const DEFAULT_DIST_DIR = join(__dirname, '..', 'dist');
 
+function escapeXml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
 export function buildSitemapXml(urls, lastmod = new Date().toISOString().slice(0, 10)) {
   const urlEntries = urls
     .map(
       (url) => `  <url>
-    <loc>${url}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${escapeXml(url)}</loc>
+    <lastmod>${escapeXml(lastmod)}</lastmod>
     <changefreq>weekly</changefreq>
   </url>`
     )
@@ -32,8 +41,28 @@ ${urlEntries}
 `;
 }
 
+export const EXPLICIT_ROBOTS_ALLOW_AGENTS = [
+  'OAI-SearchBot',
+  'PerplexityBot',
+  'Claude-SearchBot',
+  'Googlebot',
+  'GPTBot',
+  'ClaudeBot',
+];
+
+export const DATASET_HTML_SITEMAP_PATHS = [
+  '/data/web3-curriculum-index.html',
+  '/data/eip712-phishing-vectors.html',
+];
+
 export function buildRobotsTxt(baseUrl) {
-  return `User-agent: *
+  const explicitGroups = EXPLICIT_ROBOTS_ALLOW_AGENTS.map(
+    (agent) => `User-agent: ${agent}\nAllow: /`
+  ).join('\n\n');
+
+  return `${explicitGroups}
+
+User-agent: *
 Allow: /
 
 Sitemap: ${buildSiteUrl('/sitemap.xml', baseUrl)}
@@ -45,7 +74,8 @@ export function generateSitemap(options = {}) {
   const baseUrl = normalizeSiteBaseUrl(
     options.baseUrl || process.env.SITE_BASE_URL || process.env.VITE_SITE_BASE_URL
   );
-  const allUrls = buildSitemapUrls(options.courseData || COURSE_DATA, baseUrl);
+  const datasetUrls = DATASET_HTML_SITEMAP_PATHS.map((p) => buildSiteUrl(p, baseUrl));
+  const allUrls = [...buildSitemapUrls(options.courseData || COURSE_DATA, baseUrl), ...datasetUrls];
 
   mkdirSync(distDir, { recursive: true });
 

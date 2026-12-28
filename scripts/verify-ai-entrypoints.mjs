@@ -3,7 +3,11 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LOCAL_MCP_TOOL_NAMES, PUBLIC_AI_ENTRYPOINTS } from './ai-content-core.mjs';
+import {
+  GEO_DATASETS_METADATA,
+  LOCAL_MCP_TOOL_NAMES,
+  PUBLIC_AI_ENTRYPOINTS,
+} from './ai-content-core.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -98,6 +102,18 @@ export async function verifyAiEntrypoints(options = {}) {
     name: 'llms.txt points to public URLs',
     ok: Object.values(PUBLIC_AI_ENTRYPOINTS).every((url) => llmsText.includes(url)),
     details: PUBLIC_AI_ENTRYPOINTS,
+  });
+
+  checks.push({
+    name: 'datasets and datapackage are linked across manifest and llms.txt',
+    ok:
+      manifest?.artifactContract?.publicSurfaces?.includes('public/data/datapackage.json') &&
+      manifest?.datasets?.datapackageUrl === GEO_DATASETS_METADATA.datapackageUrl &&
+      llmsText.includes(GEO_DATASETS_METADATA.datapackageUrl),
+    details: {
+      datapackageUrl: manifest?.datasets?.datapackageUrl,
+      expectedDatapackageUrl: GEO_DATASETS_METADATA.datapackageUrl,
+    },
   });
 
   const lessonLangs = new Set(index?.lessons?.map((lesson) => lesson.lang) || []);

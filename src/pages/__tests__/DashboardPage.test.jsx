@@ -354,6 +354,14 @@ describe('DashboardPage UX discovery & resume', () => {
       'href',
       '/en/labs/l2-risk'
     );
+    expect(screen.getByRole('link', { name: /Bitcoin Script Stack Debugger/i })).toHaveAttribute(
+      'href',
+      '/en/labs/bitcoin-script'
+    );
+    expect(screen.getByRole('link', { name: /EIP-712 & EVM Calldata Lab/i })).toHaveAttribute(
+      'href',
+      '/en/labs/eip712-calldata'
+    );
 
     // Module anchors exist
     expect(document.getElementById('module-1')).toBeInTheDocument();

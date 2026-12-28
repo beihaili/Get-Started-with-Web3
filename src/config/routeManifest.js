@@ -86,6 +86,18 @@ export const STATIC_ROUTES = [
     i18nSections: ['protocolDecoderLab'],
     legacyRedirect: true,
   },
+  {
+    id: 'bitcoinScriptLab',
+    path: 'labs/bitcoin-script',
+    i18nSections: ['bitcoinScriptLab'],
+    legacyRedirect: true,
+  },
+  {
+    id: 'eip712CalldataLab',
+    path: 'labs/eip712-calldata',
+    i18nSections: ['eip712CalldataLab'],
+    legacyRedirect: true,
+  },
 ];
 
 export const DYNAMIC_ROUTES = [

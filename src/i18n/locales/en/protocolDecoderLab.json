@@ -64,5 +64,8 @@
   },
   "boundaryTitle": "Offline Boundary & MCP 2.0 Parity",
   "boundaryOffline": "Every parser in this lab executes locally in your browser with zero RPC requests, wallet hooks, or private key access.",
-  "boundaryMcp": "Running npm run mcp:web3 locally exposes the exact same read-only decoders to AI agents: decode_evm_calldata, decode_bitcoin_script, and inspect_web3_address."
+  "boundaryMcp": "Running npm run mcp:web3 locally exposes the exact same read-only decoders to AI agents: decode_evm_calldata, decode_bitcoin_script, and inspect_web3_address.",
+  "flagshipTitle": "Deep-Dive Flagship Labs",
+  "flagshipBitcoinScriptCta": "Open Bitcoin Script Stack Debugger",
+  "flagshipEip712Cta": "Open EIP-712 & Calldata Builder"
 }

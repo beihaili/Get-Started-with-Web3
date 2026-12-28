@@ -31,6 +31,9 @@ describe('routeManifest', () => {
         '/labs/siwe',
         '/labs/account-abstraction',
         '/labs/l2-risk',
+        '/labs/protocol-decoder',
+        '/labs/bitcoin-script',
+        '/labs/eip712-calldata',
         '/learn/:moduleId/:lessonId',
       ])
     );

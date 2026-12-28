@@ -44,6 +44,7 @@ describe('AI public entrypoints', () => {
     expect(publicLlms).toContain(`${siteBaseUrl}/llms.txt`);
     expect(publicLlms).toContain(`${siteBaseUrl}/ai/manifest.json`);
     expect(publicLlms).toContain(`${siteBaseUrl}/ai/content-index.json`);
+    expect(publicLlms).toContain(`${siteBaseUrl}/data/datapackage.json`);
 
     const report = await verifyAiEntrypoints({ projectRoot: tempRoot });
     expect(report.ok).toBe(true);
@@ -53,6 +54,7 @@ describe('AI public entrypoints', () => {
         'public artifacts exist',
         'manifest contains local MCP tools',
         'llms.txt points to public URLs',
+        'datasets and datapackage are linked across manifest and llms.txt',
         'content index covers zh and en lessons',
         'x402 metadata is complete',
       ])
