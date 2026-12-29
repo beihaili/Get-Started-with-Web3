@@ -1,0 +1,1787 @@
+{
+  "schemaVersion": "1.0.0",
+  "datasetId": "eip712-phishing-vectors",
+  "title": "Bilingual EIP-712, Permit2 & ERC-20 Calldata Security Vectors (ZH/EN)",
+  "description": "Deterministic, zero-private-key security test vectors computed live via src/utils/evmCalldataEip712.js (pure-JS Keccak-256). Covers EIP-712 Mail baseline, EIP-2612 Permit, Uniswap Permit2 (uint160), DAI Permit, Seaport 1.5, domain omission replay, EIP-55 poisoning, ERC-20/ERC-721 approvals, and nested Smart Account execute().",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "beihaili / Get-Started-with-Web3 (https://web3.bhbtc.xyz/)",
+  "homepage": "https://web3.bhbtc.xyz/",
+  "sourceUrl": "https://github.com/beihaili/Get-Started-with-Web3",
+  "engineModule": "src/utils/evmCalldataEip712.js",
+  "checked_date_utc": "2026-12-26",
+  "reference_timestamp_utc": 1766700000,
+  "securityNotes": {
+    "containsPrivateKeys": false,
+    "containsMnemonics": false,
+    "syntheticDummySignatureNote": "Any r/s bytes32 arguments in calldata permit vectors use synthetic placeholder bytes (0x11...11 / 0x22...22), never real signatures or private keys."
+  },
+  "counts": {
+    "totalRows": 18,
+    "eip712Vectors": 11,
+    "calldataVectors": 7,
+    "maliciousVectors": 12,
+    "baselineVectors": 6,
+    "byRiskLevel": {
+      "low": 6,
+      "medium": 0,
+      "high": 6,
+      "critical": 6
+    }
+  },
+  "files": {
+    "json": "/data/eip712-phishing-vectors.json",
+    "csv": "/data/eip712-phishing-vectors.csv"
+  },
+  "fields": [
+    "vector_id",
+    "category",
+    "vector_kind",
+    "standard",
+    "title_zh",
+    "title_en",
+    "is_malicious",
+    "risk_level",
+    "expected_chain_id",
+    "reference_timestamp_utc",
+    "canonical_signature",
+    "function_selector",
+    "primary_type",
+    "domain_separator",
+    "struct_hash",
+    "signing_digest",
+    "warning_codes",
+    "warning_zh",
+    "warning_en",
+    "payload_sha256",
+    "interactive_lab_url_zh",
+    "interactive_lab_url_en",
+    "license",
+    "checked_date_utc"
+  ],
+  "jsonOnlyFields": [
+    "source_preset_id",
+    "encoded_domain_type",
+    "domain_type_hash",
+    "message_type_hash",
+    "typed_data",
+    "calldata",
+    "calldata_args",
+    "decoded_params",
+    "warnings_detail"
+  ],
+  "rows": [
+    {
+      "vector_id": "eip712-canonical-mail",
+      "category": "eip712",
+      "vector_kind": "eip712-typed-data",
+      "standard": "EIP-712",
+      "title_zh": "EIP-712 官方规范示例（Mail 嵌套结构）",
+      "title_en": "Official EIP-712 Specification Vector (Nested Mail)",
+      "is_malicious": false,
+      "risk_level": "low",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "Mail(Person from,Person to,string contents)Person(string name,address wallet)",
+      "function_selector": "",
+      "primary_type": "Mail",
+      "domain_separator": "0xf2cee375fa42b42143804025fc449deafd50cc031ca257e0b194a650a912090f",
+      "struct_hash": "0xc52c0ee5d84264471806290a3f2c4cecfc5490626bf912d01f240d7a274b371e",
+      "signing_digest": "0xbe609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2",
+      "warning_codes": [],
+      "warning_zh": "官方规范测试向量，无高危权限或域缺失告警。",
+      "warning_en": "Canonical EIP-712 Mail specification vector with no security warnings.",
+      "payload_sha256": "b7c4ba3ec944d49f5ca85214e185181a7b12b57cfd723d55cafc45101ba1ba7d",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": "canonicalMail",
+      "encoded_domain_type": "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8b73c3c69bb8fe3d512ecc4cf759cc79239f7b179b0ffacaa9a75d522b39400f",
+      "message_type_hash": "0xa0cedeb2dc280ba39b857546d74f5549c3a1d7bdc2dd96bf881f76108e23dac2",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "Person": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "wallet",
+              "type": "address"
+            }
+          ],
+          "Mail": [
+            {
+              "name": "from",
+              "type": "Person"
+            },
+            {
+              "name": "to",
+              "type": "Person"
+            },
+            {
+              "name": "contents",
+              "type": "string"
+            }
+          ]
+        },
+        "primaryType": "Mail",
+        "domain": {
+          "name": "Ether Mail",
+          "version": "1",
+          "chainId": 1,
+          "verifyingContract": "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC"
+        },
+        "message": {
+          "from": {
+            "name": "Cow",
+            "wallet": "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826"
+          },
+          "to": {
+            "name": "Bob",
+            "wallet": "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB"
+          },
+          "contents": "Hello, Bob!"
+        }
+      },
+      "warnings_detail": []
+    },
+    {
+      "vector_id": "eip712-permit-safe",
+      "category": "eip712",
+      "vector_kind": "eip712-typed-data",
+      "standard": "EIP-2612",
+      "title_zh": "有上限的 USDC EIP-2612 Permit 签名",
+      "title_en": "Bounded USDC EIP-2612 Permit Signature",
+      "is_malicious": false,
+      "risk_level": "low",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)",
+      "function_selector": "",
+      "primary_type": "Permit",
+      "domain_separator": "0x06c37168a7db5138defc7866392bb87a741f9b3d104deb5094588ce041cae335",
+      "struct_hash": "0x50239ca44f38953d004ab9bf887e8723aad003dbb53867a2986a0ca2288cd371",
+      "signing_digest": "0x5b9b79a77c9fe708587433149b12f5e3b1ff30e903bb5b2c466e4da76fa69886",
+      "warning_codes": [],
+      "warning_zh": "链 ID 匹配、授权额度有限且截止时间合理，属于安全基线。",
+      "warning_en": "Chain ID matches, allowance is bounded, and deadline is reasonable.",
+      "payload_sha256": "2813722fd43a7728866e8b818f9c658604e6806738246c6e016d191ee2a141f0",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": "permitSafe",
+      "encoded_domain_type": "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8b73c3c69bb8fe3d512ecc4cf759cc79239f7b179b0ffacaa9a75d522b39400f",
+      "message_type_hash": "0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "Permit": [
+            {
+              "name": "owner",
+              "type": "address"
+            },
+            {
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "name": "value",
+              "type": "uint256"
+            },
+            {
+              "name": "nonce",
+              "type": "uint256"
+            },
+            {
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ]
+        },
+        "primaryType": "Permit",
+        "domain": {
+          "name": "USD Coin",
+          "version": "2",
+          "chainId": 1,
+          "verifyingContract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+        },
+        "message": {
+          "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+          "spender": "0x1111111254fb6c44bac0bed2854e76f90643097d",
+          "value": "250000000",
+          "nonce": "0",
+          "deadline": "1893456000"
+        }
+      },
+      "warnings_detail": []
+    },
+    {
+      "vector_id": "eip712-permit-unlimited-phishing",
+      "category": "eip712",
+      "vector_kind": "eip712-typed-data",
+      "standard": "EIP-2612",
+      "title_zh": "跨链无限额度 EIP-2612 Permit 钓鱼签名",
+      "title_en": "Cross-Chain Unlimited EIP-2612 Permit Phishing",
+      "is_malicious": true,
+      "risk_level": "critical",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)",
+      "function_selector": "",
+      "primary_type": "Permit",
+      "domain_separator": "0x9520c6f647352fc532c28544ce3183cefbfe7b6a583694f257f38b02c01ee455",
+      "struct_hash": "0x55ba46119c3bfde0281e7a560a485544a55c0a7a522ea2e9ed86ae87930f070b",
+      "signing_digest": "0x60967f3c8730def9a3ab7008d425eb02a6238c96f94f17192d453806cd76d2a1",
+      "warning_codes": [
+        "CHAIN_ID_MISMATCH",
+        "BURN_OR_ZERO_ADDRESS",
+        "UNLIMITED_PERMIT_VALUE",
+        "INFINITE_OR_LONG_DEADLINE"
+      ],
+      "warning_zh": "Domain chainId 与当前网络不一致，存在跨链钓鱼风险；参数指向零地址或黑洞销毁地址（0x000... / 0x...dead）；链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）；签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+      "warning_en": "Domain chainId does not match the expected active chainId; Field references a zero or burn address (0x000... / 0x...dead); Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true); Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)",
+      "payload_sha256": "2e99f2e2ea9eeeed011e672326ac9f0196a9ecbb8cab8b74b5f6bf2da5aef087",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": "permitPhishing",
+      "encoded_domain_type": "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8b73c3c69bb8fe3d512ecc4cf759cc79239f7b179b0ffacaa9a75d522b39400f",
+      "message_type_hash": "0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "Permit": [
+            {
+              "name": "owner",
+              "type": "address"
+            },
+            {
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "name": "value",
+              "type": "uint256"
+            },
+            {
+              "name": "nonce",
+              "type": "uint256"
+            },
+            {
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ]
+        },
+        "primaryType": "Permit",
+        "domain": {
+          "name": "USD Coin",
+          "version": "2",
+          "chainId": 137,
+          "verifyingContract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+        },
+        "message": {
+          "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+          "spender": "0x000000000000000000000000000000000000dEaD",
+          "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+          "nonce": "4",
+          "deadline": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+        }
+      },
+      "warnings_detail": [
+        {
+          "code": "CHAIN_ID_MISMATCH",
+          "severity": "high",
+          "message": "Domain chainId (137) does not match active chainId (1). Never sign a cross-chain mismatched domain.",
+          "message_zh": "Domain chainId 与当前网络不一致，存在跨链钓鱼风险",
+          "message_en": "Domain chainId does not match the expected active chainId"
+        },
+        {
+          "code": "BURN_OR_ZERO_ADDRESS",
+          "severity": "high",
+          "message": "Field \"message.spender\" references 0x000000000000000000000000000000000000dead (zero/burn address).",
+          "message_zh": "参数指向零地址或黑洞销毁地址（0x000... / 0x...dead）",
+          "message_en": "Field references a zero or burn address (0x000... / 0x...dead)"
+        },
+        {
+          "code": "UNLIMITED_PERMIT_VALUE",
+          "severity": "critical",
+          "message": "Unlimited gasless approval in \"message.value\" (115792089237316195423570985008687907853269984665640564039457584007913129639935). Signing this lets the spender transfer your entire balance without an on-chain approval tx.",
+          "message_zh": "链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）",
+          "message_en": "Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true)"
+        },
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "\"message.deadline\" is far in the future (MAX_UINT256), leaving the signed authorization valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        }
+      ]
+    },
+    {
+      "vector_id": "eip712-permit2-single-safe",
+      "category": "permit2",
+      "vector_kind": "eip712-typed-data",
+      "standard": "Permit2",
+      "title_zh": "Permit2 PermitSingle 有上限授权基线（uint160）",
+      "title_en": "Permit2 PermitSingle Bounded Allowance Baseline (uint160)",
+      "is_malicious": false,
+      "risk_level": "low",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "PermitSingle(PermitDetails details,address spender,uint256 sigDeadline)PermitDetails(address token,uint160 amount,uint48 expiration,uint48 nonce)",
+      "function_selector": "",
+      "primary_type": "PermitSingle",
+      "domain_separator": "0x866a5aba21966af95d6c7ab78eb2b2fc913915c28be3b9aa07cc04ff903e3f28",
+      "struct_hash": "0xe63347c725e6217bb7d6802a7f6fdbc170bd431b1e8f410a4fa70bf4b97ef069",
+      "signing_digest": "0xe9a1969fb6c71ecc6d9c84c8ebc329b2dc2f791e32c1c6093cfa5fc2d7991d0b",
+      "warning_codes": [],
+      "warning_zh": "绑定主网 Permit2 合约、uint160 额度有限且过期时间合理，属于安全基线。",
+      "warning_en": "Bound to mainnet Permit2 with finite uint160 amount and bounded expirations.",
+      "payload_sha256": "03ed6773d65c1563f0a9723ff698497102a797e8e933b84f70d17ff4582f9c90",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "encoded_domain_type": "EIP712Domain(string name,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8cad95687ba82c2ce50e74f7b754645e5117c3a5bec8151c0726d5857980a866",
+      "message_type_hash": "0xf3841cd1ff0085026a6327b620b67997ce40f282c88a8e905a7a5626e310f3d0",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "PermitDetails": [
+            {
+              "name": "token",
+              "type": "address"
+            },
+            {
+              "name": "amount",
+              "type": "uint160"
+            },
+            {
+              "name": "expiration",
+              "type": "uint48"
+            },
+            {
+              "name": "nonce",
+              "type": "uint48"
+            }
+          ],
+          "PermitSingle": [
+            {
+              "name": "details",
+              "type": "PermitDetails"
+            },
+            {
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "name": "sigDeadline",
+              "type": "uint256"
+            }
+          ]
+        },
+        "primaryType": "PermitSingle",
+        "domain": {
+          "name": "Permit2",
+          "chainId": 1,
+          "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+        },
+        "message": {
+          "details": {
+            "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "amount": "250000000",
+            "expiration": "1893456000",
+            "nonce": "0"
+          },
+          "spender": "0x1111111254fb6c44bac0bed2854e76f90643097d",
+          "sigDeadline": "1893456000"
+        }
+      },
+      "warnings_detail": []
+    },
+    {
+      "vector_id": "eip712-permit2-single-unlimited-phishing",
+      "category": "permit2",
+      "vector_kind": "eip712-typed-data",
+      "standard": "Permit2",
+      "title_zh": "Permit2 PermitSingle 无限授权钓鱼（uint160 最大值）",
+      "title_en": "Permit2 PermitSingle Unlimited Phishing (MAX_UINT160)",
+      "is_malicious": true,
+      "risk_level": "critical",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "PermitSingle(PermitDetails details,address spender,uint256 sigDeadline)PermitDetails(address token,uint160 amount,uint48 expiration,uint48 nonce)",
+      "function_selector": "",
+      "primary_type": "PermitSingle",
+      "domain_separator": "0x866a5aba21966af95d6c7ab78eb2b2fc913915c28be3b9aa07cc04ff903e3f28",
+      "struct_hash": "0x96bd49e9fc001ee65ca6f367bc12fa8f44a2f91bfd16001be8bfd9838c108d6a",
+      "signing_digest": "0x0d7566be98231fe4150ce9fed55e3bb782c420b8fafe757abd3e2bd33d17b9bc",
+      "warning_codes": [
+        "UNLIMITED_PERMIT_VALUE",
+        "INFINITE_OR_LONG_DEADLINE"
+      ],
+      "warning_zh": "链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）；签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+      "warning_en": "Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true); Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)",
+      "payload_sha256": "cb6b9333a4a3f095bd495cac3db9f342a5ca984be66b95503792433fea2b3d35",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "encoded_domain_type": "EIP712Domain(string name,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8cad95687ba82c2ce50e74f7b754645e5117c3a5bec8151c0726d5857980a866",
+      "message_type_hash": "0xf3841cd1ff0085026a6327b620b67997ce40f282c88a8e905a7a5626e310f3d0",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "PermitDetails": [
+            {
+              "name": "token",
+              "type": "address"
+            },
+            {
+              "name": "amount",
+              "type": "uint160"
+            },
+            {
+              "name": "expiration",
+              "type": "uint48"
+            },
+            {
+              "name": "nonce",
+              "type": "uint48"
+            }
+          ],
+          "PermitSingle": [
+            {
+              "name": "details",
+              "type": "PermitDetails"
+            },
+            {
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "name": "sigDeadline",
+              "type": "uint256"
+            }
+          ]
+        },
+        "primaryType": "PermitSingle",
+        "domain": {
+          "name": "Permit2",
+          "chainId": 1,
+          "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+        },
+        "message": {
+          "details": {
+            "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+            "amount": "1461501637330902918203684832716283019655932542975",
+            "expiration": "2500000000",
+            "nonce": "7"
+          },
+          "spender": "0x2222222222222222222222222222222222222222",
+          "sigDeadline": "2500000000"
+        }
+      },
+      "warnings_detail": [
+        {
+          "code": "UNLIMITED_PERMIT_VALUE",
+          "severity": "critical",
+          "message": "Unlimited gasless approval in \"details.amount\" (1461501637330902918203684832716283019655932542975). Signing this lets the spender transfer your entire balance without an on-chain approval tx.",
+          "message_zh": "链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）",
+          "message_en": "Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true)"
+        },
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "\"message.sigDeadline\" is far in the future (2500000000), leaving the signed authorization valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        },
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "\"details.expiration\" is far in the future (2500000000), leaving the signed authorization valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        }
+      ]
+    },
+    {
+      "vector_id": "eip712-permit2-batch-unlimited-phishing",
+      "category": "permit2",
+      "vector_kind": "eip712-typed-data",
+      "standard": "Permit2",
+      "title_zh": "Permit2 PermitBatch 批量无限授权钓鱼（多代币）",
+      "title_en": "Permit2 PermitBatch Multi-Token Unlimited Phishing",
+      "is_malicious": true,
+      "risk_level": "critical",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "PermitBatch(PermitDetails[] details,address spender,uint256 sigDeadline)PermitDetails(address token,uint160 amount,uint48 expiration,uint48 nonce)",
+      "function_selector": "",
+      "primary_type": "PermitBatch",
+      "domain_separator": "0x866a5aba21966af95d6c7ab78eb2b2fc913915c28be3b9aa07cc04ff903e3f28",
+      "struct_hash": "0xf84c6316598e2d3edd9e2dfb066f6534c49441152a9e67a3582ecceceeb70d14",
+      "signing_digest": "0x864849275c8c29efbb389a8ac7e6501aa698e078a220cf4439da9719755b44af",
+      "warning_codes": [
+        "UNLIMITED_PERMIT_VALUE",
+        "INFINITE_OR_LONG_DEADLINE"
+      ],
+      "warning_zh": "链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）；签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+      "warning_en": "Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true); Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)",
+      "payload_sha256": "27e9490a73084ca4ff132fbf95c08ebe3370a0c7e927971591d3fedbb3c565ed",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "encoded_domain_type": "EIP712Domain(string name,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8cad95687ba82c2ce50e74f7b754645e5117c3a5bec8151c0726d5857980a866",
+      "message_type_hash": "0xaf1b0d30d2cab0380e68f0689007e3254993c596f2fdd0aaa7f4d04f79440863",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "PermitDetails": [
+            {
+              "name": "token",
+              "type": "address"
+            },
+            {
+              "name": "amount",
+              "type": "uint160"
+            },
+            {
+              "name": "expiration",
+              "type": "uint48"
+            },
+            {
+              "name": "nonce",
+              "type": "uint48"
+            }
+          ],
+          "PermitBatch": [
+            {
+              "name": "details",
+              "type": "PermitDetails[]"
+            },
+            {
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "name": "sigDeadline",
+              "type": "uint256"
+            }
+          ]
+        },
+        "primaryType": "PermitBatch",
+        "domain": {
+          "name": "Permit2",
+          "chainId": 1,
+          "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+        },
+        "message": {
+          "details": [
+            {
+              "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+              "amount": "1461501637330902918203684832716283019655932542975",
+              "expiration": "2500000000",
+              "nonce": "0"
+            },
+            {
+              "token": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+              "amount": "1461501637330902918203684832716283019655932542975",
+              "expiration": "2500000000",
+              "nonce": "0"
+            }
+          ],
+          "spender": "0x2222222222222222222222222222222222222222",
+          "sigDeadline": "2500000000"
+        }
+      },
+      "warnings_detail": [
+        {
+          "code": "UNLIMITED_PERMIT_VALUE",
+          "severity": "critical",
+          "message": "Unlimited gasless approval in \"details[0].amount\" (1461501637330902918203684832716283019655932542975). Signing this lets the spender transfer your entire balance without an on-chain approval tx.",
+          "message_zh": "链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）",
+          "message_en": "Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true)"
+        },
+        {
+          "code": "UNLIMITED_PERMIT_VALUE",
+          "severity": "critical",
+          "message": "Unlimited gasless approval in \"details[1].amount\" (1461501637330902918203684832716283019655932542975). Signing this lets the spender transfer your entire balance without an on-chain approval tx.",
+          "message_zh": "链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）",
+          "message_en": "Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true)"
+        },
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "\"message.sigDeadline\" is far in the future (2500000000), leaving the signed authorization valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        },
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "\"details[0].expiration\" is far in the future (2500000000), leaving the signed authorization valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        },
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "\"details[1].expiration\" is far in the future (2500000000), leaving the signed authorization valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        }
+      ]
+    },
+    {
+      "vector_id": "eip712-dai-permit-allowed-phishing",
+      "category": "eip712",
+      "vector_kind": "eip712-typed-data",
+      "standard": "DAI Permit",
+      "title_zh": "DAI Permit 布尔无限授权钓鱼（allowed: true）",
+      "title_en": "DAI-Style Permit Boolean Unlimited Phishing (allowed: true)",
+      "is_malicious": true,
+      "risk_level": "critical",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "Permit(address holder,address spender,uint256 nonce,uint256 expiry,bool allowed)",
+      "function_selector": "",
+      "primary_type": "Permit",
+      "domain_separator": "0x31d3305bf65501f0a11820a2fd9f0a85d2a4ba37dba1a147b06174e8ba3d1a88",
+      "struct_hash": "0xf084caed716ee9a2bd4582cce585a361c0662289d7ffbb4a2ff2e0d2c68556e6",
+      "signing_digest": "0x6c68daf214df56b61404be77ff7e826351ae140388f536198f3842b126a93fd4",
+      "warning_codes": [
+        "UNLIMITED_PERMIT_VALUE",
+        "INFINITE_OR_LONG_DEADLINE"
+      ],
+      "warning_zh": "链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）；签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+      "warning_en": "Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true); Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)",
+      "payload_sha256": "052f7bef6697fd50e2616cab3037989dec91fe795acd103e451b6794e95bc307",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "encoded_domain_type": "EIP712Domain(string name,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8cad95687ba82c2ce50e74f7b754645e5117c3a5bec8151c0726d5857980a866",
+      "message_type_hash": "0xea2aa0a1be11a07ed86d755c93467f4f82362b452371d1ba94d1715123511acb",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "Permit": [
+            {
+              "name": "holder",
+              "type": "address"
+            },
+            {
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "name": "nonce",
+              "type": "uint256"
+            },
+            {
+              "name": "expiry",
+              "type": "uint256"
+            },
+            {
+              "name": "allowed",
+              "type": "bool"
+            }
+          ]
+        },
+        "primaryType": "Permit",
+        "domain": {
+          "name": "Dai Stablecoin",
+          "chainId": 1,
+          "verifyingContract": "0x6B175474E89094C44Da98b954EedeAC495271d0F"
+        },
+        "message": {
+          "holder": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+          "spender": "0x2222222222222222222222222222222222222222",
+          "nonce": "0",
+          "expiry": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+          "allowed": true
+        }
+      },
+      "warnings_detail": [
+        {
+          "code": "UNLIMITED_PERMIT_VALUE",
+          "severity": "critical",
+          "message": "DAI-style Permit sets \"allowed: true\", granting unlimited token allowance to spender.",
+          "message_zh": "链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）",
+          "message_en": "Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true)"
+        },
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "\"message.expiry\" is far in the future (MAX_UINT256), leaving the signed authorization valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        }
+      ]
+    },
+    {
+      "vector_id": "eip712-seaport-zero-consideration",
+      "category": "eip712",
+      "vector_kind": "eip712-typed-data",
+      "standard": "Seaport 1.5",
+      "title_zh": "Seaport 零对价 NFT 挂单钓鱼",
+      "title_en": "Seaport Zero-Consideration NFT Order Phishing",
+      "is_malicious": true,
+      "risk_level": "critical",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "OrderComponents(address offerer,OfferItem[] offer,ConsiderationItem[] consideration,uint256 endTime,uint256 salt)ConsiderationItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount,address recipient)OfferItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount)",
+      "function_selector": "",
+      "primary_type": "OrderComponents",
+      "domain_separator": "0x0d725b53ccd7c23735755082eee9d43d3add450d3564ad51af0d29aa16eeab3c",
+      "struct_hash": "0xf121e60ff9725c63418f501ae1c50a65554c8930adf15458cdbc3ac0a2a57529",
+      "signing_digest": "0xa81efa345e6069879ca0a9689d607846b8174be11313043532983f2b93a806be",
+      "warning_codes": [
+        "INFINITE_OR_LONG_DEADLINE",
+        "ZERO_CONSIDERATION_ORDER"
+      ],
+      "warning_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效；零对价订单钓鱼模式：挂出资产但未保证卖方收到正向对价",
+      "warning_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256); Zero-consideration order phishing pattern: assets offered without guaranteed positive consideration to offerer",
+      "payload_sha256": "90122b9797f9d1288ef27b6993098b11cffc2085488ba3a30a42025b0df6b149",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": "zeroPriceOrderPhishing",
+      "encoded_domain_type": "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8b73c3c69bb8fe3d512ecc4cf759cc79239f7b179b0ffacaa9a75d522b39400f",
+      "message_type_hash": "0x06cffcaf2d0ad983c7d7d40a891e2f816e435c244c71c99ab533a5e3b7d70443",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "OfferItem": [
+            {
+              "name": "itemType",
+              "type": "uint8"
+            },
+            {
+              "name": "token",
+              "type": "address"
+            },
+            {
+              "name": "identifierOrCriteria",
+              "type": "uint256"
+            },
+            {
+              "name": "startAmount",
+              "type": "uint256"
+            },
+            {
+              "name": "endAmount",
+              "type": "uint256"
+            }
+          ],
+          "ConsiderationItem": [
+            {
+              "name": "itemType",
+              "type": "uint8"
+            },
+            {
+              "name": "token",
+              "type": "address"
+            },
+            {
+              "name": "identifierOrCriteria",
+              "type": "uint256"
+            },
+            {
+              "name": "startAmount",
+              "type": "uint256"
+            },
+            {
+              "name": "endAmount",
+              "type": "uint256"
+            },
+            {
+              "name": "recipient",
+              "type": "address"
+            }
+          ],
+          "OrderComponents": [
+            {
+              "name": "offerer",
+              "type": "address"
+            },
+            {
+              "name": "offer",
+              "type": "OfferItem[]"
+            },
+            {
+              "name": "consideration",
+              "type": "ConsiderationItem[]"
+            },
+            {
+              "name": "endTime",
+              "type": "uint256"
+            },
+            {
+              "name": "salt",
+              "type": "uint256"
+            }
+          ]
+        },
+        "primaryType": "OrderComponents",
+        "domain": {
+          "name": "Seaport",
+          "version": "1.5",
+          "chainId": 1,
+          "verifyingContract": "0x00000000000000ADc04C56Bf30aC9d3c0aAF14dC"
+        },
+        "message": {
+          "offerer": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+          "offer": [
+            {
+              "itemType": 2,
+              "token": "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
+              "identifierOrCriteria": "4242",
+              "startAmount": "1",
+              "endAmount": "1"
+            }
+          ],
+          "consideration": [],
+          "endTime": "2500000000",
+          "salt": "1337"
+        }
+      },
+      "warnings_detail": [
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "\"message.endTime\" is far in the future (2500000000), leaving the signed authorization valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        },
+        {
+          "code": "ZERO_CONSIDERATION_ORDER",
+          "severity": "critical",
+          "message": "Zero-Ether Marketplace Phishing Pattern: you are offering assets in \"offer\" without guaranteed positive \"consideration\" paid to the offerer.",
+          "message_zh": "零对价订单钓鱼模式：挂出资产但未保证卖方收到正向对价",
+          "message_en": "Zero-consideration order phishing pattern: assets offered without guaranteed positive consideration to offerer"
+        }
+      ]
+    },
+    {
+      "vector_id": "eip712-seaport-attacker-recipient",
+      "category": "eip712",
+      "vector_kind": "eip712-typed-data",
+      "standard": "Seaport 1.5",
+      "title_zh": "Seaport 对价收款人劫持钓鱼（转给攻击者）",
+      "title_en": "Seaport Consideration Recipient Hijack Phishing",
+      "is_malicious": true,
+      "risk_level": "critical",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "OrderComponents(address offerer,OfferItem[] offer,ConsiderationItem[] consideration,uint256 endTime,uint256 salt)ConsiderationItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount,address recipient)OfferItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount)",
+      "function_selector": "",
+      "primary_type": "OrderComponents",
+      "domain_separator": "0x0d725b53ccd7c23735755082eee9d43d3add450d3564ad51af0d29aa16eeab3c",
+      "struct_hash": "0x1d63e421ea803bd0e72b04504db17acb56e6c59e7b5e5fe048a45250d12e52b8",
+      "signing_digest": "0xf1149472125b8ffea8dfcd3adf38342e1f02f0d40add2d6584e47bf3ca54bc7a",
+      "warning_codes": [
+        "BURN_OR_ZERO_ADDRESS",
+        "INFINITE_OR_LONG_DEADLINE",
+        "ZERO_CONSIDERATION_ORDER"
+      ],
+      "warning_zh": "参数指向零地址或黑洞销毁地址（0x000... / 0x...dead）；签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效；零对价订单钓鱼模式：挂出资产但未保证卖方收到正向对价",
+      "warning_en": "Field references a zero or burn address (0x000... / 0x...dead); Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256); Zero-consideration order phishing pattern: assets offered without guaranteed positive consideration to offerer",
+      "payload_sha256": "64a8dd5f438e30c63d2df632e15b7c3fe2ec60d3168c8775db29ef28cd6747c4",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "encoded_domain_type": "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8b73c3c69bb8fe3d512ecc4cf759cc79239f7b179b0ffacaa9a75d522b39400f",
+      "message_type_hash": "0x06cffcaf2d0ad983c7d7d40a891e2f816e435c244c71c99ab533a5e3b7d70443",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "OfferItem": [
+            {
+              "name": "itemType",
+              "type": "uint8"
+            },
+            {
+              "name": "token",
+              "type": "address"
+            },
+            {
+              "name": "identifierOrCriteria",
+              "type": "uint256"
+            },
+            {
+              "name": "startAmount",
+              "type": "uint256"
+            },
+            {
+              "name": "endAmount",
+              "type": "uint256"
+            }
+          ],
+          "ConsiderationItem": [
+            {
+              "name": "itemType",
+              "type": "uint8"
+            },
+            {
+              "name": "token",
+              "type": "address"
+            },
+            {
+              "name": "identifierOrCriteria",
+              "type": "uint256"
+            },
+            {
+              "name": "startAmount",
+              "type": "uint256"
+            },
+            {
+              "name": "endAmount",
+              "type": "uint256"
+            },
+            {
+              "name": "recipient",
+              "type": "address"
+            }
+          ],
+          "OrderComponents": [
+            {
+              "name": "offerer",
+              "type": "address"
+            },
+            {
+              "name": "offer",
+              "type": "OfferItem[]"
+            },
+            {
+              "name": "consideration",
+              "type": "ConsiderationItem[]"
+            },
+            {
+              "name": "endTime",
+              "type": "uint256"
+            },
+            {
+              "name": "salt",
+              "type": "uint256"
+            }
+          ]
+        },
+        "primaryType": "OrderComponents",
+        "domain": {
+          "name": "Seaport",
+          "version": "1.5",
+          "chainId": 1,
+          "verifyingContract": "0x00000000000000ADc04C56Bf30aC9d3c0aAF14dC"
+        },
+        "message": {
+          "offerer": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+          "offer": [
+            {
+              "itemType": 2,
+              "token": "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
+              "identifierOrCriteria": "4242",
+              "startAmount": "1",
+              "endAmount": "1"
+            }
+          ],
+          "consideration": [
+            {
+              "itemType": 0,
+              "token": "0x0000000000000000000000000000000000000000",
+              "identifierOrCriteria": "0",
+              "startAmount": "1000000000000000000",
+              "endAmount": "1000000000000000000",
+              "recipient": "0x2222222222222222222222222222222222222222"
+            }
+          ],
+          "endTime": "2500000000",
+          "salt": "1337"
+        }
+      },
+      "warnings_detail": [
+        {
+          "code": "BURN_OR_ZERO_ADDRESS",
+          "severity": "high",
+          "message": "Field \"message.consideration[0].token\" references 0x0000000000000000000000000000000000000000 (zero/burn address).",
+          "message_zh": "参数指向零地址或黑洞销毁地址（0x000... / 0x...dead）",
+          "message_en": "Field references a zero or burn address (0x000... / 0x...dead)"
+        },
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "\"message.endTime\" is far in the future (2500000000), leaving the signed authorization valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        },
+        {
+          "code": "ZERO_CONSIDERATION_ORDER",
+          "severity": "critical",
+          "message": "Zero-Ether Marketplace Phishing Pattern: you are offering assets in \"offer\" without guaranteed positive \"consideration\" paid to the offerer.",
+          "message_zh": "零对价订单钓鱼模式：挂出资产但未保证卖方收到正向对价",
+          "message_en": "Zero-consideration order phishing pattern: assets offered without guaranteed positive consideration to offerer"
+        }
+      ]
+    },
+    {
+      "vector_id": "eip712-domain-omission-replay",
+      "category": "eip712",
+      "vector_kind": "eip712-typed-data",
+      "standard": "EIP-712",
+      "title_zh": "EIP712Domain 隐藏剔除 chainId 与 verifyingContract（重放风险）",
+      "title_en": "EIP712Domain Omission Replay Bypass (Unsigned Domain Fields)",
+      "is_malicious": true,
+      "risk_level": "high",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "ApprovalIntent(address spender)",
+      "function_selector": "",
+      "primary_type": "ApprovalIntent",
+      "domain_separator": "0x929d51c890f8648706e694bbbee04ad1d147d1683b63a6c4e574e32456a25408",
+      "struct_hash": "0xd22c8e50708e802ea00e295e46f048b21f8a5d6da6875c1390e37c2316938b9b",
+      "signing_digest": "0x8dcc955559aac99f792461f29ab7c0a4162b67dc92e75410cba9bf893caf3280",
+      "warning_codes": [
+        "UNSIGNED_EXTRA_FIELD",
+        "MISSING_CHAIN_ID",
+        "MISSING_VERIFYING_CONTRACT"
+      ],
+      "warning_zh": "存在未纳入类型定义/域签名的展示字段，该字段不受签名密码学保护；EIP712Domain 未签名 chainId，存在跨链重放风险；EIP712Domain 未签名 verifyingContract，未绑定目标合约地址",
+      "warning_en": "Extra displayed field is omitted from signed types and is not bound by the signature; EIP712Domain omits chainId from the signed domain separator (cross-chain replay risk); EIP712Domain omits verifyingContract from the signed domain separator",
+      "payload_sha256": "fb0c51c9002f7bcba756c0f547573750b646f60e89d5a649ac95b4b878764871",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "encoded_domain_type": "EIP712Domain(string name)",
+      "domain_type_hash": "0xb2178a58fb1eefb359ecfdd57bb19c0bdd0f4e6eed8547f46600e500ed111af3",
+      "message_type_hash": "0xc345371a6de7a8d2f41da5a18d62666d33d64567221ad342c3d00ddfd4157365",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            }
+          ],
+          "ApprovalIntent": [
+            {
+              "name": "spender",
+              "type": "address"
+            }
+          ]
+        },
+        "primaryType": "ApprovalIntent",
+        "domain": {
+          "name": "SpoofedProtocol",
+          "chainId": 1,
+          "verifyingContract": "0x1111111254fb6c44bac0bed2854e76f90643097d"
+        },
+        "message": {
+          "spender": "0x2222222222222222222222222222222222222222"
+        }
+      },
+      "warnings_detail": [
+        {
+          "code": "UNSIGNED_EXTRA_FIELD",
+          "severity": "high",
+          "message": "Domain field \"chainId\" is displayed in domain JSON but omitted from types.EIP712Domain, so it is NOT bound by the signature!",
+          "message_zh": "存在未纳入类型定义/域签名的展示字段，该字段不受签名密码学保护",
+          "message_en": "Extra displayed field is omitted from signed types and is not bound by the signature"
+        },
+        {
+          "code": "UNSIGNED_EXTRA_FIELD",
+          "severity": "high",
+          "message": "Domain field \"verifyingContract\" is displayed in domain JSON but omitted from types.EIP712Domain, so it is NOT bound by the signature!",
+          "message_zh": "存在未纳入类型定义/域签名的展示字段，该字段不受签名密码学保护",
+          "message_en": "Extra displayed field is omitted from signed types and is not bound by the signature"
+        },
+        {
+          "code": "MISSING_CHAIN_ID",
+          "severity": "high",
+          "message": "EIP712Domain omits chainId from the signed domain separator: this off-chain signature can potentially be replayed across different EVM networks.",
+          "message_zh": "EIP712Domain 未签名 chainId，存在跨链重放风险",
+          "message_en": "EIP712Domain omits chainId from the signed domain separator (cross-chain replay risk)"
+        },
+        {
+          "code": "MISSING_VERIFYING_CONTRACT",
+          "severity": "high",
+          "message": "EIP712Domain omits verifyingContract from the signed domain separator: signature is not bound to a specific smart contract address.",
+          "message_zh": "EIP712Domain 未签名 verifyingContract，未绑定目标合约地址",
+          "message_en": "EIP712Domain omits verifyingContract from the signed domain separator"
+        }
+      ]
+    },
+    {
+      "vector_id": "eip712-address-poisoning-checksum",
+      "category": "eip712",
+      "vector_kind": "eip712-typed-data",
+      "standard": "EIP-2612",
+      "title_zh": "EIP-55 校验和异常地址投毒签名",
+      "title_en": "EIP-55 Checksum Mismatch Address Poisoning Permit",
+      "is_malicious": true,
+      "risk_level": "high",
+      "expected_chain_id": 1,
+      "reference_timestamp_utc": 1766700000,
+      "canonical_signature": "Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)",
+      "function_selector": "",
+      "primary_type": "Permit",
+      "domain_separator": "0x06c37168a7db5138defc7866392bb87a741f9b3d104deb5094588ce041cae335",
+      "struct_hash": "0x1ffc5bea14c46ad684a80ef31068db68d7caee81d1b3a007cfcaf86a02bb92dd",
+      "signing_digest": "0x917aa78dcf313d31c50c1703b98de320d39c87bd352bf7e6d7154dd48a225994",
+      "warning_codes": [
+        "EIP55_CHECKSUM_MISMATCH"
+      ],
+      "warning_zh": "混合大小写地址未通过 EIP-55 校验和，警惕投毒仿冒地址",
+      "warning_en": "Mixed-case address fails EIP-55 checksum validation (possible lookalike poisoning)",
+      "payload_sha256": "47e247b5067b4d661ba3d1ff1a64de1aa50c4c8b82f12983892ebc0288894896",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "encoded_domain_type": "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)",
+      "domain_type_hash": "0x8b73c3c69bb8fe3d512ecc4cf759cc79239f7b179b0ffacaa9a75d522b39400f",
+      "message_type_hash": "0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9",
+      "typed_data": {
+        "types": {
+          "EIP712Domain": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "string"
+            },
+            {
+              "name": "chainId",
+              "type": "uint256"
+            },
+            {
+              "name": "verifyingContract",
+              "type": "address"
+            }
+          ],
+          "Permit": [
+            {
+              "name": "owner",
+              "type": "address"
+            },
+            {
+              "name": "spender",
+              "type": "address"
+            },
+            {
+              "name": "value",
+              "type": "uint256"
+            },
+            {
+              "name": "nonce",
+              "type": "uint256"
+            },
+            {
+              "name": "deadline",
+              "type": "uint256"
+            }
+          ]
+        },
+        "primaryType": "Permit",
+        "domain": {
+          "name": "USD Coin",
+          "version": "2",
+          "chainId": 1,
+          "verifyingContract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+        },
+        "message": {
+          "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+          "spender": "0xd8da6bf26964aF9D7eEd9e03E53415D37aA96045",
+          "value": "250000000",
+          "nonce": "0",
+          "deadline": "1893456000"
+        }
+      },
+      "warnings_detail": [
+        {
+          "code": "EIP55_CHECKSUM_MISMATCH",
+          "severity": "high",
+          "message": "Address \"message.spender\" fails EIP-55 checksum validation (possible lookalike poisoning).",
+          "message_zh": "混合大小写地址未通过 EIP-55 校验和，警惕投毒仿冒地址",
+          "message_en": "Mixed-case address fails EIP-55 checksum validation (possible lookalike poisoning)"
+        }
+      ]
+    },
+    {
+      "vector_id": "calldata-erc20-transfer-safe",
+      "category": "erc20-calldata",
+      "vector_kind": "evm-calldata",
+      "standard": "ERC-20",
+      "title_zh": "ERC-20 transfer 普通转账 calldata",
+      "title_en": "ERC-20 transfer Standard Calldata",
+      "is_malicious": false,
+      "risk_level": "low",
+      "expected_chain_id": "",
+      "reference_timestamp_utc": "",
+      "canonical_signature": "transfer(address,uint256)",
+      "function_selector": "0xa9059cbb",
+      "primary_type": "",
+      "domain_separator": "",
+      "struct_hash": "",
+      "signing_digest": "",
+      "warning_codes": [],
+      "warning_zh": "标准 ERC-20 转账调用，目标地址校验通过且无高危授权风险。",
+      "warning_en": "Standard ERC-20 transfer with valid recipient checksum and no approval risk.",
+      "payload_sha256": "361b73ccd1f2a7449c999da71d57861f8e48acb01d6854013eccbc710d7d5291",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": "erc20Transfer",
+      "calldata": "0xa9059cbb000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa960450000000000000000000000000000000000000000000000000000000005f5e100",
+      "calldata_args": [
+        "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+        "100000000"
+      ],
+      "decoded_params": [
+        {
+          "name": "to",
+          "type": "address",
+          "value": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045"
+        },
+        {
+          "name": "amount",
+          "type": "uint256",
+          "value": "100000000"
+        }
+      ],
+      "warnings_detail": []
+    },
+    {
+      "vector_id": "calldata-erc20-approve-safe",
+      "category": "erc20-calldata",
+      "vector_kind": "evm-calldata",
+      "standard": "ERC-20",
+      "title_zh": "ERC-20 approve 有上限授权 calldata",
+      "title_en": "ERC-20 approve Bounded Allowance Calldata",
+      "is_malicious": false,
+      "risk_level": "low",
+      "expected_chain_id": "",
+      "reference_timestamp_utc": "",
+      "canonical_signature": "approve(address,uint256)",
+      "function_selector": "0x095ea7b3",
+      "primary_type": "",
+      "domain_separator": "",
+      "struct_hash": "",
+      "signing_digest": "",
+      "warning_codes": [],
+      "warning_zh": "限定授权额度为 2,500,000,000 最小单位，未触发无限授权告警。",
+      "warning_en": "Bounded ERC-20 allowance without unlimited-approval risk.",
+      "payload_sha256": "910d515eb598ab77ea58a1dba280ac63a5da0aa3f31b961f37fe22bea8861da2",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": "erc20ApproveSafe",
+      "calldata": "0x095ea7b30000000000000000000000001111111254fb6c44bac0bed2854e76f90643097d000000000000000000000000000000000000000000000000000000009502f900",
+      "calldata_args": [
+        "0x1111111254fb6c44bac0bed2854e76f90643097d",
+        "2500000000"
+      ],
+      "decoded_params": [
+        {
+          "name": "spender",
+          "type": "address",
+          "value": "0x1111111254fb6c44bac0bed2854e76f90643097d"
+        },
+        {
+          "name": "amount",
+          "type": "uint256",
+          "value": "2500000000"
+        }
+      ],
+      "warnings_detail": []
+    },
+    {
+      "vector_id": "calldata-erc20-approve-unlimited",
+      "category": "erc20-calldata",
+      "vector_kind": "evm-calldata",
+      "standard": "ERC-20",
+      "title_zh": "ERC-20 approve 无限额度授权风险（MAX_UINT256）",
+      "title_en": "ERC-20 approve Unlimited Allowance Risk (MAX_UINT256)",
+      "is_malicious": true,
+      "risk_level": "high",
+      "expected_chain_id": "",
+      "reference_timestamp_utc": "",
+      "canonical_signature": "approve(address,uint256)",
+      "function_selector": "0x095ea7b3",
+      "primary_type": "",
+      "domain_separator": "",
+      "struct_hash": "",
+      "signing_digest": "",
+      "warning_codes": [
+        "UNLIMITED_APPROVAL"
+      ],
+      "warning_zh": "无限代币授权（>= 2^255），恶意或被攻破的 spender 可划走全部余额",
+      "warning_en": "Unlimited token allowance (>= 2^255); a malicious or compromised spender can drain the full balance",
+      "payload_sha256": "5524c144f01b8de569079a3b71da1526b96a9a6738fa0eb4e2683261d11cabbd",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": "erc20ApproveUnlimited",
+      "calldata": "0x095ea7b30000000000000000000000001111111254fb6c44bac0bed2854e76f90643097dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "calldata_args": [
+        "0x1111111254fb6c44bac0bed2854e76f90643097d",
+        "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+      ],
+      "decoded_params": [
+        {
+          "name": "spender",
+          "type": "address",
+          "value": "0x1111111254fb6c44bac0bed2854e76f90643097d"
+        },
+        {
+          "name": "amount",
+          "type": "uint256",
+          "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+        }
+      ],
+      "warnings_detail": [
+        {
+          "code": "UNLIMITED_APPROVAL",
+          "severity": "high",
+          "message": "Unlimited token allowance (>= 2^255 / MAX_UINT256). A malicious or compromised spender can drain your entire token balance.",
+          "message_zh": "无限代币授权（>= 2^255），恶意或被攻破的 spender 可划走全部余额",
+          "message_en": "Unlimited token allowance (>= 2^255); a malicious or compromised spender can drain the full balance"
+        }
+      ]
+    },
+    {
+      "vector_id": "calldata-erc20-approve-revoke",
+      "category": "erc20-calldata",
+      "vector_kind": "evm-calldata",
+      "standard": "ERC-20",
+      "title_zh": "ERC-20 approve 清零撤销授权（amount = 0）",
+      "title_en": "ERC-20 approve Revoke Allowance (amount = 0)",
+      "is_malicious": false,
+      "risk_level": "low",
+      "expected_chain_id": "",
+      "reference_timestamp_utc": "",
+      "canonical_signature": "approve(address,uint256)",
+      "function_selector": "0x095ea7b3",
+      "primary_type": "",
+      "domain_separator": "",
+      "struct_hash": "",
+      "signing_digest": "",
+      "warning_codes": [
+        "APPROVAL_REVOKE"
+      ],
+      "warning_zh": "授权额度为 0，用于撤销已有 spender 授权",
+      "warning_en": "Allowance is 0, revoking an existing spender approval",
+      "payload_sha256": "45c6eaa2a33a3a780959d86fa5ab9e46ebb2e54ec25aa05657ac3f1ac77f3168",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "calldata": "0x095ea7b30000000000000000000000001111111254fb6c44bac0bed2854e76f90643097d0000000000000000000000000000000000000000000000000000000000000000",
+      "calldata_args": [
+        "0x1111111254fb6c44bac0bed2854e76f90643097d",
+        "0"
+      ],
+      "decoded_params": [
+        {
+          "name": "spender",
+          "type": "address",
+          "value": "0x1111111254fb6c44bac0bed2854e76f90643097d"
+        },
+        {
+          "name": "amount",
+          "type": "uint256",
+          "value": "0"
+        }
+      ],
+      "warnings_detail": [
+        {
+          "code": "APPROVAL_REVOKE",
+          "severity": "low",
+          "message": "Allowance is 0 — this revokes existing spender approval.",
+          "message_zh": "授权额度为 0，用于撤销已有 spender 授权",
+          "message_en": "Allowance is 0, revoking an existing spender approval"
+        }
+      ]
+    },
+    {
+      "vector_id": "calldata-erc20-permit-unlimited",
+      "category": "erc20-calldata",
+      "vector_kind": "evm-calldata",
+      "standard": "EIP-2612",
+      "title_zh": "EIP-2612 permit 链上调用无限额度与无限期",
+      "title_en": "EIP-2612 permit Calldata Unlimited Value & Deadline",
+      "is_malicious": true,
+      "risk_level": "high",
+      "expected_chain_id": "",
+      "reference_timestamp_utc": "",
+      "canonical_signature": "permit(address,address,uint256,uint256,uint8,bytes32,bytes32)",
+      "function_selector": "0xd505accf",
+      "primary_type": "",
+      "domain_separator": "",
+      "struct_hash": "",
+      "signing_digest": "",
+      "warning_codes": [
+        "UNLIMITED_APPROVAL",
+        "INFINITE_OR_LONG_DEADLINE"
+      ],
+      "warning_zh": "无限代币授权（>= 2^255），恶意或被攻破的 spender 可划走全部余额；签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+      "warning_en": "Unlimited token allowance (>= 2^255); a malicious or compromised spender can drain the full balance; Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)",
+      "payload_sha256": "b9a12310a47c2d93cced17344b218a3bd37247f14b3b062c75c017f6da11bbce",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "calldata": "0xd505accf000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa960450000000000000000000000002222222222222222222222222222222222222222ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000000000000000000000000000000000000000000000000000001b11111111111111111111111111111111111111111111111111111111111111112222222222222222222222222222222222222222222222222222222222222222",
+      "calldata_args": [
+        "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+        "0x2222222222222222222222222222222222222222",
+        "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "27",
+        "0x1111111111111111111111111111111111111111111111111111111111111111",
+        "0x2222222222222222222222222222222222222222222222222222222222222222"
+      ],
+      "decoded_params": [
+        {
+          "name": "owner",
+          "type": "address",
+          "value": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045"
+        },
+        {
+          "name": "spender",
+          "type": "address",
+          "value": "0x2222222222222222222222222222222222222222"
+        },
+        {
+          "name": "value",
+          "type": "uint256",
+          "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+        },
+        {
+          "name": "deadline",
+          "type": "uint256",
+          "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+        },
+        {
+          "name": "v",
+          "type": "uint8",
+          "value": "27"
+        },
+        {
+          "name": "r",
+          "type": "bytes32",
+          "value": "0x1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "name": "s",
+          "type": "bytes32",
+          "value": "0x2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ],
+      "warnings_detail": [
+        {
+          "code": "UNLIMITED_APPROVAL",
+          "severity": "high",
+          "message": "Unlimited token allowance (>= 2^255 / MAX_UINT256). A malicious or compromised spender can drain your entire token balance.",
+          "message_zh": "无限代币授权（>= 2^255），恶意或被攻破的 spender 可划走全部余额",
+          "message_en": "Unlimited token allowance (>= 2^255); a malicious or compromised spender can drain the full balance"
+        },
+        {
+          "code": "INFINITE_OR_LONG_DEADLINE",
+          "severity": "high",
+          "message": "Permit deadline is far in the future (>= year 2033 / MAX_UINT256), leaving the signature valid indefinitely.",
+          "message_zh": "签名有效期/过期时间过长（>= 2033 年或 MAX_UINT256），授权可能长期有效",
+          "message_en": "Signature deadline or expiration is far in the future (>= year 2033 or MAX_UINT256)"
+        }
+      ]
+    },
+    {
+      "vector_id": "calldata-nft-set-approval-for-all",
+      "category": "erc721-calldata",
+      "vector_kind": "evm-calldata",
+      "standard": "ERC-721 / ERC-1155",
+      "title_zh": "NFT setApprovalForAll(operator, true) 全合集授权风险",
+      "title_en": "NFT setApprovalForAll(operator, true) Collection-Wide Risk",
+      "is_malicious": true,
+      "risk_level": "high",
+      "expected_chain_id": "",
+      "reference_timestamp_utc": "",
+      "canonical_signature": "setApprovalForAll(address,bool)",
+      "function_selector": "0xa22cb465",
+      "primary_type": "",
+      "domain_separator": "",
+      "struct_hash": "",
+      "signing_digest": "",
+      "warning_codes": [
+        "OPERATOR_APPROVAL_ALL"
+      ],
+      "warning_zh": "setApprovalForAll(operator, true) 将整个 NFT 合集的全部转移权交给授权方",
+      "warning_en": "setApprovalForAll(operator, true) grants full transfer permission over the entire NFT collection",
+      "payload_sha256": "81547424da79407e968d0b76f4933a96f6d586c0824497f452c03044e0b535f8",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": "nftSetApprovalForAll",
+      "calldata": "0xa22cb4650000000000000000000000001e0049783f008a0085193e00003d00cd54003c710000000000000000000000000000000000000000000000000000000000000001",
+      "calldata_args": [
+        "0x1E0049783F008A0085193E00003D00cd54003c71",
+        true
+      ],
+      "decoded_params": [
+        {
+          "name": "operator",
+          "type": "address",
+          "value": "0x1e0049783f008a0085193e00003d00cd54003c71"
+        },
+        {
+          "name": "approved",
+          "type": "bool",
+          "value": true
+        }
+      ],
+      "warnings_detail": [
+        {
+          "code": "OPERATOR_APPROVAL_ALL",
+          "severity": "high",
+          "message": "setApprovalForAll(operator, true) grants full transfer permission over every NFT in this collection.",
+          "message_zh": "setApprovalForAll(operator, true) 将整个 NFT 合集的全部转移权交给授权方",
+          "message_en": "setApprovalForAll(operator, true) grants full transfer permission over the entire NFT collection"
+        }
+      ]
+    },
+    {
+      "vector_id": "calldata-execute-nested-approve",
+      "category": "smart-account-calldata",
+      "vector_kind": "evm-calldata",
+      "standard": "Smart Account",
+      "title_zh": "Smart Account execute() 嵌套高危 approve 调用",
+      "title_en": "Smart Account execute() Nested High-Risk approve Call",
+      "is_malicious": true,
+      "risk_level": "high",
+      "expected_chain_id": "",
+      "reference_timestamp_utc": "",
+      "canonical_signature": "execute(address,uint256,bytes)",
+      "function_selector": "0xb61d27f6",
+      "primary_type": "",
+      "domain_separator": "",
+      "struct_hash": "",
+      "signing_digest": "",
+      "warning_codes": [
+        "NESTED_HIGH_RISK_CALL"
+      ],
+      "warning_zh": "execute() 内部嵌套高风险授权/permit 选择器（如 approve/setApprovalForAll/permit）",
+      "warning_en": "execute() embeds a high-risk inner approval or permit selector",
+      "payload_sha256": "75d555674c0b1eb7a8174aae687602133598ca7d56bd18d025de440ad8304b12",
+      "interactive_lab_url_zh": "https://web3.bhbtc.xyz/zh/labs/eip712-calldata",
+      "interactive_lab_url_en": "https://web3.bhbtc.xyz/en/labs/eip712-calldata",
+      "license": "CC BY 4.0",
+      "checked_date_utc": "2026-12-26",
+      "source_preset_id": null,
+      "calldata": "0xb61d27f6000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000044095ea7b30000000000000000000000001111111254fb6c44bac0bed2854e76f90643097dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000",
+      "calldata_args": [
+        "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "0",
+        "0x095ea7b30000000000000000000000001111111254fb6c44bac0bed2854e76f90643097dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ],
+      "decoded_params": [
+        {
+          "name": "dest",
+          "type": "address",
+          "value": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+        },
+        {
+          "name": "value",
+          "type": "uint256",
+          "value": "0"
+        },
+        {
+          "name": "func",
+          "type": "bytes",
+          "value": "0x095ea7b30000000000000000000000001111111254fb6c44bac0bed2854e76f90643097dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      ],
+      "warnings_detail": [
+        {
+          "code": "NESTED_HIGH_RISK_CALL",
+          "severity": "high",
+          "message": "execute() embeds a high-risk inner approval/permit selector (0x095ea7b3). Inspect inner calldata carefully.",
+          "message_zh": "execute() 内部嵌套高风险授权/permit 选择器（如 approve/setApprovalForAll/permit）",
+          "message_en": "execute() embeds a high-risk inner approval or permit selector"
+        }
+      ]
+    }
+  ]
+}

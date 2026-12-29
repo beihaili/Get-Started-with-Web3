@@ -1,0 +1,395 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "profile": "data-package",
+  "name": "get-started-with-web3-geo-datasets",
+  "id": "https://web3.bhbtc.xyz/data/datapackage.json",
+  "title": "Get Started with Web3 — Bilingual Curriculum & EIP-712 Security Datasets",
+  "description": "Deterministic Frictionless Data Package indexing the Get Started with Web3 bilingual curriculum (11 modules, 62 lessons) and zero-private-key EIP-712 / Permit2 / ERC-20 calldata security vectors with exact SHA-256 checksums, byte lengths, and row counts. Licensed CC-BY-4.0.",
+  "version": "1.0.0",
+  "created": "2026-12-26T00:00:00Z",
+  "checked_date_utc": "2026-12-26",
+  "homepage": "https://web3.bhbtc.xyz/",
+  "sourceUrl": "https://github.com/beihaili/Get-Started-with-Web3",
+  "generated_by": "scripts/build-geo-datasets.mjs",
+  "license": "CC-BY-4.0",
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "title": "Creative Commons Attribution 4.0 International",
+      "path": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  "keywords": [
+    "web3",
+    "bitcoin",
+    "ethereum",
+    "eip-712",
+    "permit2",
+    "calldata",
+    "smart-contract-security",
+    "curriculum",
+    "bilingual",
+    "open-data",
+    "frictionless"
+  ],
+  "contributors": [
+    {
+      "title": "beihaili (@bhbtc1337)",
+      "path": "https://web3.bhbtc.xyz/",
+      "roles": [
+        "maintainer",
+        "curator"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "Get Started with Web3 — Course Curriculum Config (src/config/courseData.js)",
+      "path": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/src/config/courseData.js"
+    },
+    {
+      "title": "EVM Calldata & EIP-712 Pure-JS Engine (src/utils/evmCalldataEip712.js)",
+      "path": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/src/utils/evmCalldataEip712.js"
+    }
+  ],
+  "resources": [
+    {
+      "profile": "data-resource",
+      "name": "web3-curriculum-index-json",
+      "path": "web3-curriculum-index.json",
+      "url": "https://web3.bhbtc.xyz/data/web3-curriculum-index.json",
+      "title": "Bilingual Web3 Curriculum Index (ZH/EN, JSON)",
+      "description": "Machine-readable index of all 11 modules and 62 bilingual lessons with canonical routes, interactive lab URLs, and raw-file SHA-256 fingerprints.",
+      "format": "json",
+      "mediatype": "application/json",
+      "encoding": "utf-8",
+      "bytes": 76613,
+      "hash": "sha256:85fe7843e0cd3bdeca9db78480a1fe796be83e72386c6bb1e7e764e138ece898",
+      "row_count": 62,
+      "license": "CC-BY-4.0",
+      "licenses": [
+        {
+          "name": "CC-BY-4.0",
+          "title": "Creative Commons Attribution 4.0 International",
+          "path": "https://creativecommons.org/licenses/by/4.0/"
+        }
+      ],
+      "checked_date_utc": "2026-12-26",
+      "sources": [
+        {
+          "title": "Get Started with Web3 — Course Curriculum Config (src/config/courseData.js)",
+          "path": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/src/config/courseData.js"
+        }
+      ]
+    },
+    {
+      "profile": "tabular-data-resource",
+      "name": "web3-curriculum-index-csv",
+      "path": "web3-curriculum-index.csv",
+      "url": "https://web3.bhbtc.xyz/data/web3-curriculum-index.csv",
+      "title": "Bilingual Web3 Curriculum Index (ZH/EN, CSV)",
+      "description": "Strict RFC 4180 CRLF, CWE-1236 formula-safe CSV export maintaining 1:1 row and column parity with web3-curriculum-index.json.",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "bytes": 38115,
+      "hash": "sha256:dc6a5c2f5829a8a0a2a2c78ebb188904ad1cff04e6ced98dd1436291c0272f4a",
+      "row_count": 62,
+      "license": "CC-BY-4.0",
+      "licenses": [
+        {
+          "name": "CC-BY-4.0",
+          "title": "Creative Commons Attribution 4.0 International",
+          "path": "https://creativecommons.org/licenses/by/4.0/"
+        }
+      ],
+      "checked_date_utc": "2026-12-26",
+      "sources": [
+        {
+          "title": "Get Started with Web3 — Course Curriculum Config (src/config/courseData.js)",
+          "path": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/src/config/courseData.js"
+        }
+      ],
+      "dialect": {
+        "delimiter": ",",
+        "lineTerminator": "\r\n",
+        "quoteChar": "\"",
+        "doubleQuote": true,
+        "header": true
+      },
+      "schema": {
+        "fields": [
+          {
+            "name": "row_id",
+            "type": "string"
+          },
+          {
+            "name": "module_id",
+            "type": "string"
+          },
+          {
+            "name": "module_title_zh",
+            "type": "string"
+          },
+          {
+            "name": "module_title_en",
+            "type": "string"
+          },
+          {
+            "name": "lesson_id",
+            "type": "string"
+          },
+          {
+            "name": "title_zh",
+            "type": "string"
+          },
+          {
+            "name": "title_en",
+            "type": "string"
+          },
+          {
+            "name": "lesson_path",
+            "type": "string"
+          },
+          {
+            "name": "route_zh",
+            "type": "string"
+          },
+          {
+            "name": "route_en",
+            "type": "string"
+          },
+          {
+            "name": "canonical_url_zh",
+            "type": "string"
+          },
+          {
+            "name": "canonical_url_en",
+            "type": "string"
+          },
+          {
+            "name": "source_file_zh",
+            "type": "string"
+          },
+          {
+            "name": "source_file_en",
+            "type": "string"
+          },
+          {
+            "name": "sha256_zh",
+            "type": "string"
+          },
+          {
+            "name": "sha256_en",
+            "type": "string"
+          },
+          {
+            "name": "bytes_zh",
+            "type": "integer"
+          },
+          {
+            "name": "bytes_en",
+            "type": "integer"
+          },
+          {
+            "name": "has_zh",
+            "type": "boolean"
+          },
+          {
+            "name": "has_en",
+            "type": "boolean"
+          },
+          {
+            "name": "lab_kind",
+            "type": "string"
+          },
+          {
+            "name": "lab_path",
+            "type": "string"
+          },
+          {
+            "name": "lab_url_zh",
+            "type": "string"
+          },
+          {
+            "name": "lab_url_en",
+            "type": "string"
+          },
+          {
+            "name": "license",
+            "type": "string"
+          },
+          {
+            "name": "checked_date_utc",
+            "type": "date"
+          }
+        ]
+      }
+    },
+    {
+      "profile": "data-resource",
+      "name": "eip712-phishing-vectors-json",
+      "path": "eip712-phishing-vectors.json",
+      "url": "https://web3.bhbtc.xyz/data/eip712-phishing-vectors.json",
+      "title": "Bilingual EIP-712, Permit2 & ERC-20 Calldata Security Vectors (ZH/EN, JSON)",
+      "description": "Deterministic, zero-private-key EIP-712, Permit2 (uint160), DAI Permit, Seaport 1.5, and ERC-20/ERC-721 calldata vectors computed live via src/utils/evmCalldataEip712.js.",
+      "format": "json",
+      "mediatype": "application/json",
+      "encoding": "utf-8",
+      "bytes": 75101,
+      "hash": "sha256:079e747a0461b3e71c069281ceb720522ef6e6f02330c4fe4021c14b9b46473e",
+      "row_count": 18,
+      "license": "CC-BY-4.0",
+      "licenses": [
+        {
+          "name": "CC-BY-4.0",
+          "title": "Creative Commons Attribution 4.0 International",
+          "path": "https://creativecommons.org/licenses/by/4.0/"
+        }
+      ],
+      "checked_date_utc": "2026-12-26",
+      "sources": [
+        {
+          "title": "EVM Calldata & EIP-712 Pure-JS Engine (src/utils/evmCalldataEip712.js)",
+          "path": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/src/utils/evmCalldataEip712.js"
+        }
+      ]
+    },
+    {
+      "profile": "tabular-data-resource",
+      "name": "eip712-phishing-vectors-csv",
+      "path": "eip712-phishing-vectors.csv",
+      "url": "https://web3.bhbtc.xyz/data/eip712-phishing-vectors.csv",
+      "title": "Bilingual EIP-712, Permit2 & ERC-20 Calldata Security Vectors (ZH/EN, CSV)",
+      "description": "Strict RFC 4180 CRLF, CWE-1236 formula-safe CSV export maintaining 1:1 row parity with eip712-phishing-vectors.json.",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "bytes": 16981,
+      "hash": "sha256:497b57a47ce9a13cdff9c5265151ebdd9d181ca4bc498723589e316a6c50cbf5",
+      "row_count": 18,
+      "license": "CC-BY-4.0",
+      "licenses": [
+        {
+          "name": "CC-BY-4.0",
+          "title": "Creative Commons Attribution 4.0 International",
+          "path": "https://creativecommons.org/licenses/by/4.0/"
+        }
+      ],
+      "checked_date_utc": "2026-12-26",
+      "sources": [
+        {
+          "title": "EVM Calldata & EIP-712 Pure-JS Engine (src/utils/evmCalldataEip712.js)",
+          "path": "https://github.com/beihaili/Get-Started-with-Web3/blob/main/src/utils/evmCalldataEip712.js"
+        }
+      ],
+      "dialect": {
+        "delimiter": ",",
+        "lineTerminator": "\r\n",
+        "quoteChar": "\"",
+        "doubleQuote": true,
+        "header": true
+      },
+      "schema": {
+        "fields": [
+          {
+            "name": "vector_id",
+            "type": "string"
+          },
+          {
+            "name": "category",
+            "type": "string"
+          },
+          {
+            "name": "vector_kind",
+            "type": "string"
+          },
+          {
+            "name": "standard",
+            "type": "string"
+          },
+          {
+            "name": "title_zh",
+            "type": "string"
+          },
+          {
+            "name": "title_en",
+            "type": "string"
+          },
+          {
+            "name": "is_malicious",
+            "type": "boolean"
+          },
+          {
+            "name": "risk_level",
+            "type": "string"
+          },
+          {
+            "name": "expected_chain_id",
+            "type": "string"
+          },
+          {
+            "name": "reference_timestamp_utc",
+            "type": "string"
+          },
+          {
+            "name": "canonical_signature",
+            "type": "string"
+          },
+          {
+            "name": "function_selector",
+            "type": "string"
+          },
+          {
+            "name": "primary_type",
+            "type": "string"
+          },
+          {
+            "name": "domain_separator",
+            "type": "string"
+          },
+          {
+            "name": "struct_hash",
+            "type": "string"
+          },
+          {
+            "name": "signing_digest",
+            "type": "string"
+          },
+          {
+            "name": "warning_codes",
+            "type": "string"
+          },
+          {
+            "name": "warning_zh",
+            "type": "string"
+          },
+          {
+            "name": "warning_en",
+            "type": "string"
+          },
+          {
+            "name": "payload_sha256",
+            "type": "string"
+          },
+          {
+            "name": "interactive_lab_url_zh",
+            "type": "string"
+          },
+          {
+            "name": "interactive_lab_url_en",
+            "type": "string"
+          },
+          {
+            "name": "license",
+            "type": "string"
+          },
+          {
+            "name": "checked_date_utc",
+            "type": "date"
+          }
+        ]
+      }
+    }
+  ]
+}

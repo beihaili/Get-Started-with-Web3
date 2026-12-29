@@ -11,6 +11,11 @@
       "public/llms.txt",
       "public/ai/manifest.json",
       "public/ai/content-index.json",
+      "public/data/datapackage.json",
+      "public/data/web3-curriculum-index.json",
+      "public/data/web3-curriculum-index.csv",
+      "public/data/eip712-phishing-vectors.json",
+      "public/data/eip712-phishing-vectors.csv",
       "web3://manifest",
       "web3://content-index"
     ],
@@ -32,12 +37,12 @@
       "preferredFirstPath": "manual sponsorship or GitHub Sponsors-supported access before x402 or Stripe"
     }
   },
-  "generatedAt": "2026-12-25T03:09:48.519Z",
+  "generatedAt": "2026-12-29T14:47:37.100Z",
   "repository": {
     "name": "Get-Started-with-Web3",
     "owner": "beihaili",
     "branch": "main",
-    "homepage": "https://bhbtc.xyz/",
+    "homepage": "https://web3.bhbtc.xyz/",
     "sourceUrl": "https://github.com/beihaili/Get-Started-with-Web3"
   },
   "languages": [
@@ -56,10 +61,46 @@
     "contentIndex": "ai/content-index.json",
     "llmsTxt": "ai/llms.txt",
     "public": {
-      "llmsTxt": "https://bhbtc.xyz/llms.txt",
-      "manifest": "https://bhbtc.xyz/ai/manifest.json",
-      "contentIndex": "https://bhbtc.xyz/ai/content-index.json"
+      "llmsTxt": "https://web3.bhbtc.xyz/llms.txt",
+      "manifest": "https://web3.bhbtc.xyz/ai/manifest.json",
+      "contentIndex": "https://web3.bhbtc.xyz/ai/content-index.json"
     }
+  },
+  "datasets": {
+    "license": "CC BY 4.0",
+    "licenseSpdx": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "checkedDateUtc": "2026-12-26",
+    "datapackagePath": "public/data/datapackage.json",
+    "datapackageUrl": "https://web3.bhbtc.xyz/data/datapackage.json",
+    "entries": [
+      {
+        "id": "web3-curriculum-index",
+        "title": "Bilingual Web3 Curriculum Index (ZH/EN)",
+        "description": "All modules, bilingual lesson titles, canonical routes, interactive lab URLs, and raw-file SHA-256 content fingerprints.",
+        "license": "CC BY 4.0",
+        "checkedDateUtc": "2026-12-26",
+        "jsonPath": "public/data/web3-curriculum-index.json",
+        "csvPath": "public/data/web3-curriculum-index.csv",
+        "htmlPath": "public/data/web3-curriculum-index.html",
+        "jsonUrl": "https://web3.bhbtc.xyz/data/web3-curriculum-index.json",
+        "csvUrl": "https://web3.bhbtc.xyz/data/web3-curriculum-index.csv",
+        "htmlUrl": "https://web3.bhbtc.xyz/data/web3-curriculum-index.html"
+      },
+      {
+        "id": "eip712-phishing-vectors",
+        "title": "Bilingual EIP-712, Permit2 & ERC-20 Calldata Security Vectors (ZH/EN)",
+        "description": "Deterministic zero-private-key EIP-712, Permit2 (uint160), DAI Permit, Seaport 1.5, and ERC-20/ERC-721 calldata vectors with canonical selectors, domain separators, struct hashes, signing digests, and bilingual warnings.",
+        "license": "CC BY 4.0",
+        "checkedDateUtc": "2026-12-26",
+        "jsonPath": "public/data/eip712-phishing-vectors.json",
+        "csvPath": "public/data/eip712-phishing-vectors.csv",
+        "htmlPath": "public/data/eip712-phishing-vectors.html",
+        "jsonUrl": "https://web3.bhbtc.xyz/data/eip712-phishing-vectors.json",
+        "csvUrl": "https://web3.bhbtc.xyz/data/eip712-phishing-vectors.csv",
+        "htmlUrl": "https://web3.bhbtc.xyz/data/eip712-phishing-vectors.html"
+      }
+    ]
   },
   "mcp": {
     "command": "npm run mcp:web3",

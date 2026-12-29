@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EIP-712 &amp; Calldata Security Vectors (ZH/EN) — Get Started with Web3 Open Dataset</title>
+    <meta name="description" content="Deterministic, zero-private-key security test vectors computed live via src/utils/evmCalldataEip712.js (pure-JS Keccak-256). Covers EIP-712 Mail baseline, EIP-2612 Permit, Uniswap Permit2 (uint160), DAI Permit, Seaport 1.5, domain omission replay, EIP-55 poisoning, ERC-20/ERC-721 approvals, and nested Smart Account execute()." />
+    <link rel="canonical" href="https://web3.bhbtc.xyz/data/eip712-phishing-vectors.html" />
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.5; }
+      body { margin: 0; padding: 24px 20px 48px; max-width: 1400px; margin-inline: auto; background: #ffffff; color: #0f172a; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0f172a; color: #e2e8f0; }
+        a { color: #38bdf8; }
+        .meta, th { background: #1e293b; border-color: #334155; }
+        td { border-color: #334155; }
+        tr:nth-child(even) td { background: #131c31; }
+      }
+      a { color: #0369a1; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      h1 { font-size: 1.75rem; margin: 0 0 8px; }
+      p.lead { margin: 0 0 16px; max-width: 90ch; }
+      .meta { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; background: #f8fafc; font-size: 0.92rem; }
+      .meta ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: disc; }
+      .table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left; }
+      th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+      th { background: #f1f5f9; font-weight: 600; white-space: nowrap; }
+      tr:nth-child(even) td { background: #f8fafc; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; word-break: break-all; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p><a href="/">Get Started with Web3</a> · <a href="/en">EN</a> · <a href="/zh">中文</a></p>
+      <h1>Bilingual EIP-712, Permit2 &amp; ERC-20 Calldata Security Vectors (ZH/EN)</h1>
+      <p class="lead">Deterministic, zero-private-key security test vectors computed live via src/utils/evmCalldataEip712.js (pure-JS Keccak-256). Covers EIP-712 Mail baseline, EIP-2612 Permit, Uniswap Permit2 (uint160), DAI Permit, Seaport 1.5, domain omission replay, EIP-55 poisoning, ERC-20/ERC-721 approvals, and nested Smart Account execute().</p>
+      <div class="meta">
+        <strong>Dataset ID:</strong> <code>eip712-phishing-vectors</code> ·
+        <strong>Rows:</strong> 18 ·
+        <strong>License:</strong> <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+        <strong>Checked (UTC):</strong> 2026-12-26
+        <ul>
+          <li><a href="/data/eip712-phishing-vectors.json">Download JSON</a></li>
+          <li><a href="/data/eip712-phishing-vectors.csv">Download CSV (RFC 4180)</a></li>
+          <li><a href="/data/datapackage.json">Frictionless datapackage.json</a></li>
+          <li><a href="/data/web3-curriculum-index.html">Bilingual Web3 Curriculum Index Table</a></li>
+          <li><a href="/en/labs/eip712-calldata">Interactive EIP-712 Lab</a></li>
+        </ul>
+      </div>
+    </header>
+    <main>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Vector ID</th><th scope="col">Kind</th><th scope="col">Standard</th><th scope="col">Title (EN / ZH)</th><th scope="col">Risk</th><th scope="col">Malicious</th><th scope="col">Signature / Primary Type</th><th scope="col">Selector / Digest</th><th scope="col">Warnings (EN)</th><th scope="col">Warnings (ZH)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>eip712-canonical-mail</code></td><td>eip712-typed-data</td><td>EIP-712</td><td>Official EIP-712 Specification Vector (Nested Mail)<br />EIP-712 官方规范示例（Mail 嵌套结构）</td><td>low</td><td>false</td><td><code>Mail: Mail(Person from,Person to,string contents)Person(string name,address wallet)</code></td><td><code>0xbe609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2</code></td><td>Canonical EIP-712 Mail specification vector with no security warnings.</td><td>官方规范测试向量，无高危权限或域缺失告警。</td></tr>
+            <tr><td><code>eip712-permit-safe</code></td><td>eip712-typed-data</td><td>EIP-2612</td><td>Bounded USDC EIP-2612 Permit Signature<br />有上限的 USDC EIP-2612 Permit 签名</td><td>low</td><td>false</td><td><code>Permit: Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)</code></td><td><code>0x5b9b79a77c9fe708587433149b12f5e3b1ff30e903bb5b2c466e4da76fa69886</code></td><td>Chain ID matches, allowance is bounded, and deadline is reasonable.</td><td>链 ID 匹配、授权额度有限且截止时间合理，属于安全基线。</td></tr>
+            <tr><td><code>eip712-permit-unlimited-phishing</code></td><td>eip712-typed-data</td><td>EIP-2612</td><td>Cross-Chain Unlimited EIP-2612 Permit Phishing<br />跨链无限额度 EIP-2612 Permit 钓鱼签名</td><td>critical</td><td>true</td><td><code>Permit: Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)</code></td><td><code>0x60967f3c8730def9a3ab7008d425eb02a6238c96f94f17192d453806cd76d2a1</code></td><td>Domain chainId does not match the expected active chainId; Field references a zero or burn address (0x000... / 0x...dead); Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true); Signature deadline or expiration is far in the future (&gt;= year 2033 or MAX_UINT256)</td><td>Domain chainId 与当前网络不一致，存在跨链钓鱼风险；参数指向零地址或黑洞销毁地址（0x000... / 0x...dead）；链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）；签名有效期/过期时间过长（&gt;= 2033 年或 MAX_UINT256），授权可能长期有效</td></tr>
+            <tr><td><code>eip712-permit2-single-safe</code></td><td>eip712-typed-data</td><td>Permit2</td><td>Permit2 PermitSingle Bounded Allowance Baseline (uint160)<br />Permit2 PermitSingle 有上限授权基线（uint160）</td><td>low</td><td>false</td><td><code>PermitSingle: PermitSingle(PermitDetails details,address spender,uint256 sigDeadline)PermitDetails(address token,uint160 amount,uint48 expiration,uint48 nonce)</code></td><td><code>0xe9a1969fb6c71ecc6d9c84c8ebc329b2dc2f791e32c1c6093cfa5fc2d7991d0b</code></td><td>Bound to mainnet Permit2 with finite uint160 amount and bounded expirations.</td><td>绑定主网 Permit2 合约、uint160 额度有限且过期时间合理，属于安全基线。</td></tr>
+            <tr><td><code>eip712-permit2-single-unlimited-phishing</code></td><td>eip712-typed-data</td><td>Permit2</td><td>Permit2 PermitSingle Unlimited Phishing (MAX_UINT160)<br />Permit2 PermitSingle 无限授权钓鱼（uint160 最大值）</td><td>critical</td><td>true</td><td><code>PermitSingle: PermitSingle(PermitDetails details,address spender,uint256 sigDeadline)PermitDetails(address token,uint160 amount,uint48 expiration,uint48 nonce)</code></td><td><code>0x0d7566be98231fe4150ce9fed55e3bb782c420b8fafe757abd3e2bd33d17b9bc</code></td><td>Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true); Signature deadline or expiration is far in the future (&gt;= year 2033 or MAX_UINT256)</td><td>链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）；签名有效期/过期时间过长（&gt;= 2033 年或 MAX_UINT256），授权可能长期有效</td></tr>
+            <tr><td><code>eip712-permit2-batch-unlimited-phishing</code></td><td>eip712-typed-data</td><td>Permit2</td><td>Permit2 PermitBatch Multi-Token Unlimited Phishing<br />Permit2 PermitBatch 批量无限授权钓鱼（多代币）</td><td>critical</td><td>true</td><td><code>PermitBatch: PermitBatch(PermitDetails[] details,address spender,uint256 sigDeadline)PermitDetails(address token,uint160 amount,uint48 expiration,uint48 nonce)</code></td><td><code>0x864849275c8c29efbb389a8ac7e6501aa698e078a220cf4439da9719755b44af</code></td><td>Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true); Signature deadline or expiration is far in the future (&gt;= year 2033 or MAX_UINT256)</td><td>链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）；签名有效期/过期时间过长（&gt;= 2033 年或 MAX_UINT256），授权可能长期有效</td></tr>
+            <tr><td><code>eip712-dai-permit-allowed-phishing</code></td><td>eip712-typed-data</td><td>DAI Permit</td><td>DAI-Style Permit Boolean Unlimited Phishing (allowed: true)<br />DAI Permit 布尔无限授权钓鱼（allowed: true）</td><td>critical</td><td>true</td><td><code>Permit: Permit(address holder,address spender,uint256 nonce,uint256 expiry,bool allowed)</code></td><td><code>0x6c68daf214df56b61404be77ff7e826351ae140388f536198f3842b126a93fd4</code></td><td>Off-chain signature grants unlimited allowance (EIP-2612 uint256, Permit2 uint160, or DAI allowed:true); Signature deadline or expiration is far in the future (&gt;= year 2033 or MAX_UINT256)</td><td>链下签名授予无限代币额度（含 EIP-2612 uint256、Permit2 uint160 或 DAI allowed:true）；签名有效期/过期时间过长（&gt;= 2033 年或 MAX_UINT256），授权可能长期有效</td></tr>
+            <tr><td><code>eip712-seaport-zero-consideration</code></td><td>eip712-typed-data</td><td>Seaport 1.5</td><td>Seaport Zero-Consideration NFT Order Phishing<br />Seaport 零对价 NFT 挂单钓鱼</td><td>critical</td><td>true</td><td><code>OrderComponents: OrderComponents(address offerer,OfferItem[] offer,ConsiderationItem[] consideration,uint256 endTime,uint256 salt)ConsiderationItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount,address recipient)OfferItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount)</code></td><td><code>0xa81efa345e6069879ca0a9689d607846b8174be11313043532983f2b93a806be</code></td><td>Signature deadline or expiration is far in the future (&gt;= year 2033 or MAX_UINT256); Zero-consideration order phishing pattern: assets offered without guaranteed positive consideration to offerer</td><td>签名有效期/过期时间过长（&gt;= 2033 年或 MAX_UINT256），授权可能长期有效；零对价订单钓鱼模式：挂出资产但未保证卖方收到正向对价</td></tr>
+            <tr><td><code>eip712-seaport-attacker-recipient</code></td><td>eip712-typed-data</td><td>Seaport 1.5</td><td>Seaport Consideration Recipient Hijack Phishing<br />Seaport 对价收款人劫持钓鱼（转给攻击者）</td><td>critical</td><td>true</td><td><code>OrderComponents: OrderComponents(address offerer,OfferItem[] offer,ConsiderationItem[] consideration,uint256 endTime,uint256 salt)ConsiderationItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount,address recipient)OfferItem(uint8 itemType,address token,uint256 identifierOrCriteria,uint256 startAmount,uint256 endAmount)</code></td><td><code>0xf1149472125b8ffea8dfcd3adf38342e1f02f0d40add2d6584e47bf3ca54bc7a</code></td><td>Field references a zero or burn address (0x000... / 0x...dead); Signature deadline or expiration is far in the future (&gt;= year 2033 or MAX_UINT256); Zero-consideration order phishing pattern: assets offered without guaranteed positive consideration to offerer</td><td>参数指向零地址或黑洞销毁地址（0x000... / 0x...dead）；签名有效期/过期时间过长（&gt;= 2033 年或 MAX_UINT256），授权可能长期有效；零对价订单钓鱼模式：挂出资产但未保证卖方收到正向对价</td></tr>
+            <tr><td><code>eip712-domain-omission-replay</code></td><td>eip712-typed-data</td><td>EIP-712</td><td>EIP712Domain Omission Replay Bypass (Unsigned Domain Fields)<br />EIP712Domain 隐藏剔除 chainId 与 verifyingContract（重放风险）</td><td>high</td><td>true</td><td><code>ApprovalIntent: ApprovalIntent(address spender)</code></td><td><code>0x8dcc955559aac99f792461f29ab7c0a4162b67dc92e75410cba9bf893caf3280</code></td><td>Extra displayed field is omitted from signed types and is not bound by the signature; EIP712Domain omits chainId from the signed domain separator (cross-chain replay risk); EIP712Domain omits verifyingContract from the signed domain separator</td><td>存在未纳入类型定义/域签名的展示字段，该字段不受签名密码学保护；EIP712Domain 未签名 chainId，存在跨链重放风险；EIP712Domain 未签名 verifyingContract，未绑定目标合约地址</td></tr>
+            <tr><td><code>eip712-address-poisoning-checksum</code></td><td>eip712-typed-data</td><td>EIP-2612</td><td>EIP-55 Checksum Mismatch Address Poisoning Permit<br />EIP-55 校验和异常地址投毒签名</td><td>high</td><td>true</td><td><code>Permit: Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)</code></td><td><code>0x917aa78dcf313d31c50c1703b98de320d39c87bd352bf7e6d7154dd48a225994</code></td><td>Mixed-case address fails EIP-55 checksum validation (possible lookalike poisoning)</td><td>混合大小写地址未通过 EIP-55 校验和，警惕投毒仿冒地址</td></tr>
+            <tr><td><code>calldata-erc20-transfer-safe</code></td><td>evm-calldata</td><td>ERC-20</td><td>ERC-20 transfer Standard Calldata<br />ERC-20 transfer 普通转账 calldata</td><td>low</td><td>false</td><td><code>transfer(address,uint256)</code></td><td><code>0xa9059cbb</code></td><td>Standard ERC-20 transfer with valid recipient checksum and no approval risk.</td><td>标准 ERC-20 转账调用，目标地址校验通过且无高危授权风险。</td></tr>
+            <tr><td><code>calldata-erc20-approve-safe</code></td><td>evm-calldata</td><td>ERC-20</td><td>ERC-20 approve Bounded Allowance Calldata<br />ERC-20 approve 有上限授权 calldata</td><td>low</td><td>false</td><td><code>approve(address,uint256)</code></td><td><code>0x095ea7b3</code></td><td>Bounded ERC-20 allowance without unlimited-approval risk.</td><td>限定授权额度为 2,500,000,000 最小单位，未触发无限授权告警。</td></tr>
+            <tr><td><code>calldata-erc20-approve-unlimited</code></td><td>evm-calldata</td><td>ERC-20</td><td>ERC-20 approve Unlimited Allowance Risk (MAX_UINT256)<br />ERC-20 approve 无限额度授权风险（MAX_UINT256）</td><td>high</td><td>true</td><td><code>approve(address,uint256)</code></td><td><code>0x095ea7b3</code></td><td>Unlimited token allowance (&gt;= 2^255); a malicious or compromised spender can drain the full balance</td><td>无限代币授权（&gt;= 2^255），恶意或被攻破的 spender 可划走全部余额</td></tr>
+            <tr><td><code>calldata-erc20-approve-revoke</code></td><td>evm-calldata</td><td>ERC-20</td><td>ERC-20 approve Revoke Allowance (amount = 0)<br />ERC-20 approve 清零撤销授权（amount = 0）</td><td>low</td><td>false</td><td><code>approve(address,uint256)</code></td><td><code>0x095ea7b3</code></td><td>Allowance is 0, revoking an existing spender approval</td><td>授权额度为 0，用于撤销已有 spender 授权</td></tr>
+            <tr><td><code>calldata-erc20-permit-unlimited</code></td><td>evm-calldata</td><td>EIP-2612</td><td>EIP-2612 permit Calldata Unlimited Value &amp; Deadline<br />EIP-2612 permit 链上调用无限额度与无限期</td><td>high</td><td>true</td><td><code>permit(address,address,uint256,uint256,uint8,bytes32,bytes32)</code></td><td><code>0xd505accf</code></td><td>Unlimited token allowance (&gt;= 2^255); a malicious or compromised spender can drain the full balance; Signature deadline or expiration is far in the future (&gt;= year 2033 or MAX_UINT256)</td><td>无限代币授权（&gt;= 2^255），恶意或被攻破的 spender 可划走全部余额；签名有效期/过期时间过长（&gt;= 2033 年或 MAX_UINT256），授权可能长期有效</td></tr>
+            <tr><td><code>calldata-nft-set-approval-for-all</code></td><td>evm-calldata</td><td>ERC-721 / ERC-1155</td><td>NFT setApprovalForAll(operator, true) Collection-Wide Risk<br />NFT setApprovalForAll(operator, true) 全合集授权风险</td><td>high</td><td>true</td><td><code>setApprovalForAll(address,bool)</code></td><td><code>0xa22cb465</code></td><td>setApprovalForAll(operator, true) grants full transfer permission over the entire NFT collection</td><td>setApprovalForAll(operator, true) 将整个 NFT 合集的全部转移权交给授权方</td></tr>
+            <tr><td><code>calldata-execute-nested-approve</code></td><td>evm-calldata</td><td>Smart Account</td><td>Smart Account execute() Nested High-Risk approve Call<br />Smart Account execute() 嵌套高危 approve 调用</td><td>high</td><td>true</td><td><code>execute(address,uint256,bytes)</code></td><td><code>0xb61d27f6</code></td><td>execute() embeds a high-risk inner approval or permit selector</td><td>execute() 内部嵌套高风险授权/permit 选择器（如 approve/setApprovalForAll/permit）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>
