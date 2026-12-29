@@ -134,7 +134,7 @@ A position can be safe at opening and unsafe later because:
 
 ### Health Factor
 
-The health factor summarizes position safety:
+The health factor summarizes position safety (see [Aave's protocol risks](https://aave.com/docs/resources/risks)):
 
 ```text
 Health Factor = weighted collateral liquidation value / borrowed value
@@ -208,7 +208,7 @@ Repays 2,500 USDC
 Receives ETH worth 2,500 USDC plus a liquidation bonus
 ```
 
-Liquidators are economically motivated. They keep the system healthy because profitable liquidations pay them.
+Liquidators are economically motivated. They keep the system healthy because profitable liquidations pay them (see [Aave's protocol risks](https://aave.com/docs/resources/risks)).
 
 This creates an ecosystem:
 
@@ -222,7 +222,7 @@ For borrowers, liquidation is not a bug. It is the cost of taking leverage in a 
 
 ## Interest Rate Models
 
-DeFi lending rates are usually calculated from utilization.
+DeFi lending rates are usually calculated from utilization (see the [Compound III documentation](https://docs.compound.xyz/)).
 
 ```text
 Utilization = total borrowed / total supplied
@@ -391,10 +391,10 @@ Key takeaways:
 
 ## Further Reading
 
-- [Aave Documentation](https://docs.aave.com/developers/)
-- [Aave Risk Parameters](https://docs.aave.com/risk/)
-- [Compound Whitepaper](https://compound.finance/documents/Compound.Whitepaper.pdf)
+- [Aave Documentation](https://aave.com/docs)
+- [Aave Protocol Risks](https://aave.com/docs/resources/risks)
+- [Compound III Documentation](https://docs.compound.xyz/)
 - [DeFi Saver](https://defisaver.com/)
-- [Aave Flash Loans](https://docs.aave.com/developers/guides/flash-loans)
-- [Paradigm - A Primer on Liquidations](https://www.paradigm.xyz/2020/04/a-primer-on-liquidations)
+- [Aave Flash Loans](https://aave.com/docs/aave-v3/guides/flash-loans)
+- [Ethereum.org - Lending](https://ethereum.org/lending/)
 
