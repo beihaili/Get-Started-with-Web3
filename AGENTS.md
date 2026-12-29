@@ -27,7 +27,7 @@ npm run mcp:web3         # 启动只读 stdio MCP server
 
 - **CI 与依赖门禁**：`.github/workflows/deploy.yml` 仅在合并 `main` 后部署 GitHub Pages；fork PR 跳过评论不应导致构建失败。`.github/dependabot.yml` 暂忽略 `@commitlint/*` v21 与 `lint-staged` v17（需 Node 22，CI 仍为 Node 20），勿单独升级只支持 Node 22 的工具链。
 - **静态构建零密钥**：严禁向 Vite 静态构建注入 `VITE_GEMINI_API_KEY` 等密钥环境变量；AI Tutor 必须保持纯客户端 BYOK 模式。
-- **官网域名、路由与统计**：生产官网 `https://bhbtc.xyz`（`public/CNAME`、`VITE_BASE_PATH=/`；仓库子路径预览设 `VITE_BASE_PATH=/Get-Started-with-Web3/`）。`src/config/routeManifest.js`（零 React/DOM 依赖）为路由、按需 i18n、Sitemap 和预渲染唯一事实源，禁止在脚本中用正则解析 `courseData.js`。GA4 自动 pageview 已关闭，`trackAnalyticsEvent()` 严禁上报搜索原词、钱包地址、金额、邮箱等敏感信息。
+- **官网域名、路由与统计**：生产官网 `https://web3.bhbtc.xyz`（`public/CNAME`、`VITE_BASE_PATH=/`；仓库子路径预览设 `VITE_BASE_PATH=/Get-Started-with-Web3/`）。`src/config/routeManifest.js`（零 React/DOM 依赖）为路由、按需 i18n、Sitemap 和预渲染唯一事实源，禁止在脚本中用正则解析 `courseData.js`。GA4 自动 pageview 已关闭，`trackAnalyticsEvent()` 严禁上报搜索原词、钱包地址、金额、邮箱等敏感信息。
 - **Tailwind v4 样式入口**：`src/index.css` 必须保留 `@import 'tailwindcss';`、`@config '../tailwind.config.js';` 与 `@custom-variant dark (&:where(.dark, .dark *));`，切勿改回 v3 `@tailwind` 指令；改动后需用浏览器验证浅/暗色模式渲染。
 - **架构与复用**：单向分层（`config -> utils/hooks/i18n -> store -> components/features -> pages -> routes`）与零孤立模块由 `eslint.config.js` 和 `src/__tests__/architecture.contract.test.js` 守护（详见 `docs/architecture/`）。新页面优先复用 `<PageHeader />`、`<SeoHead />` 与 `useInjectedWallet` / `WalletSessionPanel.jsx`。
 - **i18n 与课程/术语同步**：保持 `t('section.key')` 单 namespace 写法与 `console.warn` 加载告警；新增路由须同步 `src/i18n/locales/{en,zh}/` 与 `routeManifest.js`。增改 `courseData.js` / `glossaryData.js` 后必须执行 `npm run ai:index && npm run ai:publish && npm run ai:verify` 并提交 `ai/` 与 `public/` 产物。英文课程未单独配图时由 `sync-content.mjs` 从 `zh/` 补齐，已存在英文图不覆盖。

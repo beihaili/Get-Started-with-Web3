@@ -466,11 +466,11 @@ describe('build-geo-datasets', () => {
     );
 
     const expectedUrls = [
-      'https://bhbtc.xyz/data/datapackage.json',
-      'https://bhbtc.xyz/data/web3-curriculum-index.json',
-      'https://bhbtc.xyz/data/web3-curriculum-index.csv',
-      'https://bhbtc.xyz/data/eip712-phishing-vectors.json',
-      'https://bhbtc.xyz/data/eip712-phishing-vectors.csv',
+      'https://web3.bhbtc.xyz/data/datapackage.json',
+      'https://web3.bhbtc.xyz/data/web3-curriculum-index.json',
+      'https://web3.bhbtc.xyz/data/web3-curriculum-index.csv',
+      'https://web3.bhbtc.xyz/data/eip712-phishing-vectors.json',
+      'https://web3.bhbtc.xyz/data/eip712-phishing-vectors.csv',
     ];
 
     for (const url of expectedUrls) {
@@ -485,7 +485,9 @@ describe('build-geo-datasets', () => {
     expect(publicManifest.datasets.licenseSpdx).toBe('CC-BY-4.0');
     expect(publicManifest.datasets.checkedDateUtc).toBe('2026-12-26');
     expect(publicManifest.datasets.datapackagePath).toBe('public/data/datapackage.json');
-    expect(publicManifest.datasets.datapackageUrl).toBe('https://bhbtc.xyz/data/datapackage.json');
+    expect(publicManifest.datasets.datapackageUrl).toBe(
+      'https://web3.bhbtc.xyz/data/datapackage.json'
+    );
     const manifestUrls = [
       publicManifest.datasets.datapackageUrl,
       ...publicManifest.datasets.entries.flatMap((e) => [e.jsonUrl, e.csvUrl]),
@@ -601,7 +603,7 @@ describe('build-geo-datasets', () => {
       expect(res.mediatype).toBe(expected.mediatype);
       expect(res.license).toBe('CC-BY-4.0');
       expect(res.checked_date_utc).toBe('2026-12-26');
-      expect(res.url).toBe(`https://bhbtc.xyz/data/${expected.path}`);
+      expect(res.url).toBe(`https://web3.bhbtc.xyz/data/${expected.path}`);
       if (expected.schemaFields) {
         expect(res.profile).toBe('tabular-data-resource');
         expect(res.dialect.lineTerminator).toBe('\r\n');
@@ -630,8 +632,8 @@ describe('build-geo-datasets', () => {
       await readFile(path.join(PROJECT_ROOT, DATASET_FILES.datapackageJson), 'utf8')
     );
 
-    expect(dp.id).toBe('https://bhbtc.xyz/data/datapackage.json');
-    expect(dp.homepage).toBe('https://bhbtc.xyz/');
+    expect(dp.id).toBe('https://web3.bhbtc.xyz/data/datapackage.json');
+    expect(dp.homepage).toBe('https://web3.bhbtc.xyz/');
     expect(dp.licenses).toEqual([
       {
         name: 'CC-BY-4.0',
@@ -644,7 +646,7 @@ describe('build-geo-datasets', () => {
       expect(src.path).toMatch(/^https:\/\/github\.com\//);
     }
     for (const resource of dp.resources) {
-      expect(resource.url).toMatch(/^https:\/\/bhbtc\.xyz\/data\//);
+      expect(resource.url).toMatch(/^https:\/\/web3\.bhbtc\.xyz\/data\//);
       expect(resource.encoding).toBe('utf-8');
       expect(resource.licenses).toEqual(dp.licenses);
     }

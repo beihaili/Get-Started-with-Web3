@@ -134,7 +134,7 @@ await provider.request({
 
 ```text
 Get Started with Web3 Wallet Lab
-Domain: bhbtc.xyz
+Domain: web3.bhbtc.xyz
 Purpose: Learn wallet message signing. No transaction, payment, or login session is created.
 Issued At: ...
 ```

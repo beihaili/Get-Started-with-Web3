@@ -37,12 +37,12 @@
       "preferredFirstPath": "manual sponsorship or GitHub Sponsors-supported access before x402 or Stripe"
     }
   },
-  "generatedAt": "2026-12-26T05:03:39.310Z",
+  "generatedAt": "2026-12-29T14:38:33.690Z",
   "repository": {
     "name": "Get-Started-with-Web3",
     "owner": "beihaili",
     "branch": "main",
-    "homepage": "https://bhbtc.xyz/",
+    "homepage": "https://web3.bhbtc.xyz/",
     "sourceUrl": "https://github.com/beihaili/Get-Started-with-Web3"
   },
   "languages": [
@@ -61,9 +61,9 @@
     "contentIndex": "ai/content-index.json",
     "llmsTxt": "ai/llms.txt",
     "public": {
-      "llmsTxt": "https://bhbtc.xyz/llms.txt",
-      "manifest": "https://bhbtc.xyz/ai/manifest.json",
-      "contentIndex": "https://bhbtc.xyz/ai/content-index.json"
+      "llmsTxt": "https://web3.bhbtc.xyz/llms.txt",
+      "manifest": "https://web3.bhbtc.xyz/ai/manifest.json",
+      "contentIndex": "https://web3.bhbtc.xyz/ai/content-index.json"
     }
   },
   "datasets": {
@@ -72,7 +72,7 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
     "checkedDateUtc": "2026-12-26",
     "datapackagePath": "public/data/datapackage.json",
-    "datapackageUrl": "https://bhbtc.xyz/data/datapackage.json",
+    "datapackageUrl": "https://web3.bhbtc.xyz/data/datapackage.json",
     "entries": [
       {
         "id": "web3-curriculum-index",
@@ -83,9 +83,9 @@
         "jsonPath": "public/data/web3-curriculum-index.json",
         "csvPath": "public/data/web3-curriculum-index.csv",
         "htmlPath": "public/data/web3-curriculum-index.html",
-        "jsonUrl": "https://bhbtc.xyz/data/web3-curriculum-index.json",
-        "csvUrl": "https://bhbtc.xyz/data/web3-curriculum-index.csv",
-        "htmlUrl": "https://bhbtc.xyz/data/web3-curriculum-index.html"
+        "jsonUrl": "https://web3.bhbtc.xyz/data/web3-curriculum-index.json",
+        "csvUrl": "https://web3.bhbtc.xyz/data/web3-curriculum-index.csv",
+        "htmlUrl": "https://web3.bhbtc.xyz/data/web3-curriculum-index.html"
       },
       {
         "id": "eip712-phishing-vectors",
@@ -96,9 +96,9 @@
         "jsonPath": "public/data/eip712-phishing-vectors.json",
         "csvPath": "public/data/eip712-phishing-vectors.csv",
         "htmlPath": "public/data/eip712-phishing-vectors.html",
-        "jsonUrl": "https://bhbtc.xyz/data/eip712-phishing-vectors.json",
-        "csvUrl": "https://bhbtc.xyz/data/eip712-phishing-vectors.csv",
-        "htmlUrl": "https://bhbtc.xyz/data/eip712-phishing-vectors.html"
+        "jsonUrl": "https://web3.bhbtc.xyz/data/eip712-phishing-vectors.json",
+        "csvUrl": "https://web3.bhbtc.xyz/data/eip712-phishing-vectors.csv",
+        "htmlUrl": "https://web3.bhbtc.xyz/data/eip712-phishing-vectors.html"
       }
     ]
   },

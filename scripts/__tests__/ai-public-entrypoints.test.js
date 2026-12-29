@@ -10,7 +10,7 @@ import { writeAiArtifacts } from '../generate-ai-index.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '../..');
-const siteBaseUrl = 'https://bhbtc.xyz';
+const siteBaseUrl = 'https://web3.bhbtc.xyz';
 
 let tempRoot;
 

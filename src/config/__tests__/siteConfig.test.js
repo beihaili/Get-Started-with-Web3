@@ -45,11 +45,11 @@ describe('siteConfig', () => {
     expect(stripBasePath('/Get-Started-with-Web3/zh/labs/siwe', '/')).toBe('/zh/labs/siwe');
   });
 
-  it('defaults production URLs and paths to the bhbtc.xyz custom domain', () => {
-    expect(normalizeSiteBaseUrl()).toBe('https://bhbtc.xyz');
+  it('defaults production URLs and paths to the web3.bhbtc.xyz custom domain', () => {
+    expect(normalizeSiteBaseUrl()).toBe('https://web3.bhbtc.xyz');
     expect(normalizeBasePath()).toBe('/');
-    expect(SITE_DISPLAY_HOST).toBe('bhbtc.xyz');
-    expect(buildSiteUrl('/ai/manifest.json')).toBe('https://bhbtc.xyz/ai/manifest.json');
+    expect(SITE_DISPLAY_HOST).toBe('web3.bhbtc.xyz');
+    expect(buildSiteUrl('/ai/manifest.json')).toBe('https://web3.bhbtc.xyz/ai/manifest.json');
   });
 
   it('normalizes language codes, HTML/OG locales, and localized SEO URLs consistently', () => {

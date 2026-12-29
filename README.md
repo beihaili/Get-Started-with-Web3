@@ -18,10 +18,10 @@
 <br/>
 
 <div align="center">
-  <a href="https://bhbtc.xyz/">Live Site</a> &nbsp;|&nbsp;
-  <a href="https://bhbtc.xyz/en/articles">All Articles</a> &nbsp;|&nbsp;
+  <a href="https://web3.bhbtc.xyz/">Live Site</a> &nbsp;|&nbsp;
+  <a href="https://web3.bhbtc.xyz/en/articles">All Articles</a> &nbsp;|&nbsp;
   <a href="docs/api.md">API</a> &nbsp;|&nbsp;
-  <a href="https://bhbtc.xyz/llms.txt">llms.txt</a> &nbsp;|&nbsp;
+  <a href="https://web3.bhbtc.xyz/llms.txt">llms.txt</a> &nbsp;|&nbsp;
   <a href="README.zh.md">中文说明</a> &nbsp;|&nbsp;
   <a href="https://twitter.com/bhbtc1337">Twitter</a>
 </div>
@@ -67,16 +67,16 @@ This project is not investment advice, token promotion, exchange onboarding, or 
 
 Use the hosted learning platform:
 
-**https://bhbtc.xyz/**
+**https://web3.bhbtc.xyz/**
 
 Public AI entrypoints:
 
 - [REST API documentation](docs/api.md)
 - [Production REST API](https://get-started-with-web3.vercel.app/api/v1)
 - [Production OpenAPI 3.1 document](https://get-started-with-web3.vercel.app/api/v1/openapi.json)
-- [llms.txt](https://bhbtc.xyz/llms.txt)
-- [AI manifest](https://bhbtc.xyz/ai/manifest.json)
-- [AI content index](https://bhbtc.xyz/ai/content-index.json)
+- [llms.txt](https://web3.bhbtc.xyz/llms.txt)
+- [AI manifest](https://web3.bhbtc.xyz/ai/manifest.json)
+- [AI content index](https://web3.bhbtc.xyz/ai/content-index.json)
 
 ## Course Map
 
@@ -157,7 +157,7 @@ Then connect an MCP client and use:
 
 Local MCP tools are read-only. They do not enforce payment, sign transactions, or perform chain operations. x402 fields are reserved metadata for future hosted paid tools.
 
-The REST API exposes the same generated content index over versioned, cacheable JSON endpoints with no authentication. It is live on a dedicated Vercel Functions host; `bhbtc.xyz` remains the website host and is not the API base URL. See the [API documentation](docs/api.md) or the [production OpenAPI document](https://get-started-with-web3.vercel.app/api/v1/openapi.json).
+The REST API exposes the same generated content index over versioned, cacheable JSON endpoints with no authentication. It is live on a dedicated Vercel Functions host; `web3.bhbtc.xyz` remains the website host and is not the API base URL. See the [API documentation](docs/api.md) or the [production OpenAPI document](https://get-started-with-web3.vercel.app/api/v1/openapi.json).
 
 AI artifacts are maintained as a stable v1 public surface through `artifactContract.version`; see [AI-native v1 stability and monetization decision](docs/strategy/2026-06-26-ai-native-v1-stability-and-monetization.md).
 

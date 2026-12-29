@@ -18,9 +18,9 @@
 <br/>
 
 <div align="center">
-  <a href="https://bhbtc.xyz/">在线学习</a> &nbsp;|&nbsp;
-  <a href="https://bhbtc.xyz/zh/articles">全部文章</a> &nbsp;|&nbsp;
-  <a href="https://bhbtc.xyz/llms.txt">llms.txt</a> &nbsp;|&nbsp;
+  <a href="https://web3.bhbtc.xyz/">在线学习</a> &nbsp;|&nbsp;
+  <a href="https://web3.bhbtc.xyz/zh/articles">全部文章</a> &nbsp;|&nbsp;
+  <a href="https://web3.bhbtc.xyz/llms.txt">llms.txt</a> &nbsp;|&nbsp;
   <a href="README.md">English</a> &nbsp;|&nbsp;
   <a href="https://twitter.com/bhbtc1337">Twitter</a>
 </div>
@@ -66,13 +66,13 @@ Web3 的学习资料长期分散在钱包教程、协议文档、安全提醒、
 
 在线学习平台：
 
-**https://bhbtc.xyz/**
+**https://web3.bhbtc.xyz/**
 
 公开 AI 入口：
 
-- [llms.txt](https://bhbtc.xyz/llms.txt)
-- [AI manifest](https://bhbtc.xyz/ai/manifest.json)
-- [AI content index](https://bhbtc.xyz/ai/content-index.json)
+- [llms.txt](https://web3.bhbtc.xyz/llms.txt)
+- [AI manifest](https://web3.bhbtc.xyz/ai/manifest.json)
+- [AI content index](https://web3.bhbtc.xyz/ai/content-index.json)
 
 ## 课程地图
 

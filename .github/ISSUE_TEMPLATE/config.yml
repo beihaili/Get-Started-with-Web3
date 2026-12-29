@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Live learning site
-    url: https://bhbtc.xyz/
+    url: https://web3.bhbtc.xyz/
     about: Read the public curriculum before opening a content issue.
   - name: Contributor guide
     url: https://github.com/beihaili/Get-Started-with-Web3/blob/main/CONTRIBUTING.en.md

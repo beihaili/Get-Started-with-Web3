@@ -19,4 +19,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://bhbtc.xyz/sitemap.xml
+Sitemap: https://web3.bhbtc.xyz/sitemap.xml

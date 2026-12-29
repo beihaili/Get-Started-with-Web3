@@ -82,7 +82,7 @@ export function formatSignaturePreview(signature) {
   return `${trimmed.slice(0, 12)}...${trimmed.slice(-10)}`;
 }
 
-export function buildWalletLabMessage({ domain = 'bhbtc.xyz', issuedAt } = {}) {
+export function buildWalletLabMessage({ domain = 'web3.bhbtc.xyz', issuedAt } = {}) {
   const timestamp = issuedAt || new Date().toISOString();
 
   return [

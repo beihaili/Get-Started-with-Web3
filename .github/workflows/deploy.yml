@@ -56,8 +56,8 @@ jobs:
       - name: Build Application 🔨
         run: npm run build
         env:
-          VITE_SITE_BASE_URL: https://bhbtc.xyz
-          SITE_BASE_URL: https://bhbtc.xyz
+          VITE_SITE_BASE_URL: https://web3.bhbtc.xyz
+          SITE_BASE_URL: https://web3.bhbtc.xyz
           VITE_BASE_PATH: /
           VITE_GITHUB_USERNAME: ${{ vars.GITHUB_USERNAME || 'beihaili' }}
           VITE_GITHUB_REPO: ${{ vars.GITHUB_REPO || 'Get-Started-with-Web3' }}
@@ -69,7 +69,7 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
-          cname: bhbtc.xyz
+          cname: web3.bhbtc.xyz
 
       - name: Upload PR build artifact 📦
         if: github.event_name == 'pull_request'
@@ -127,5 +127,5 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           echo "🚀 部署完成！"
-          echo "📍 网站地址: https://bhbtc.xyz/"
+          echo "📍 网站地址: https://web3.bhbtc.xyz/"
           echo "⏰ 部署时间: $(date '+%Y-%m-%d %H:%M:%S')"

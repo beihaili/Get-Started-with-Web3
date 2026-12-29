@@ -3,8 +3,8 @@
 This repository exposes bilingual Web3 learning content for AI agents.
 
 Source: https://github.com/beihaili/Get-Started-with-Web3
-Homepage: https://bhbtc.xyz/
-Generated: 2026-12-26T05:03:39.310Z
+Homepage: https://web3.bhbtc.xyz/
+Generated: 2026-12-29T14:38:33.690Z
 
 ## Artifacts
 - Artifact contract: v1.0.0 (stable)
@@ -47,17 +47,17 @@ Generated: 2026-12-26T05:03:39.310Z
 
 ## Open Datasets (CC BY 4.0)
 License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | Checked: 2026-12-26
-- Data Package (Frictionless JSON, CC-BY-4.0, SHA-256 + byte lengths + row counts): https://bhbtc.xyz/data/datapackage.json
+- Data Package (Frictionless JSON, CC-BY-4.0, SHA-256 + byte lengths + row counts): https://web3.bhbtc.xyz/data/datapackage.json
 - web3-curriculum-index: All modules, bilingual lesson titles, canonical routes, interactive lab URLs, and raw-file SHA-256 content fingerprints.
-  - JSON: https://bhbtc.xyz/data/web3-curriculum-index.json
-  - CSV: https://bhbtc.xyz/data/web3-curriculum-index.csv
-  - HTML table: https://bhbtc.xyz/data/web3-curriculum-index.html
+  - JSON: https://web3.bhbtc.xyz/data/web3-curriculum-index.json
+  - CSV: https://web3.bhbtc.xyz/data/web3-curriculum-index.csv
+  - HTML table: https://web3.bhbtc.xyz/data/web3-curriculum-index.html
 - eip712-phishing-vectors: Deterministic zero-private-key EIP-712, Permit2 (uint160), DAI Permit, Seaport 1.5, and ERC-20/ERC-721 calldata vectors with canonical selectors, domain separators, struct hashes, signing digests, and bilingual warnings.
-  - JSON: https://bhbtc.xyz/data/eip712-phishing-vectors.json
-  - CSV: https://bhbtc.xyz/data/eip712-phishing-vectors.csv
-  - HTML table: https://bhbtc.xyz/data/eip712-phishing-vectors.html
+  - JSON: https://web3.bhbtc.xyz/data/eip712-phishing-vectors.json
+  - CSV: https://web3.bhbtc.xyz/data/eip712-phishing-vectors.csv
+  - HTML table: https://web3.bhbtc.xyz/data/eip712-phishing-vectors.html
 
 ## Public URLs
-- llms.txt: https://bhbtc.xyz/llms.txt
-- Manifest: https://bhbtc.xyz/ai/manifest.json
-- Content index: https://bhbtc.xyz/ai/content-index.json
+- llms.txt: https://web3.bhbtc.xyz/llms.txt
+- Manifest: https://web3.bhbtc.xyz/ai/manifest.json
+- Content index: https://web3.bhbtc.xyz/ai/content-index.json

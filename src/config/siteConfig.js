@@ -1,4 +1,4 @@
-export const DEFAULT_SITE_BASE_URL = 'https://bhbtc.xyz';
+export const DEFAULT_SITE_BASE_URL = 'https://web3.bhbtc.xyz';
 export const DEFAULT_BASE_PATH = '/';
 
 export const SUPPORTED_LANGUAGES = ['zh', 'en'];

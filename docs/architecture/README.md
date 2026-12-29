@@ -73,7 +73,7 @@ flowchart BT
 
 | 领域概念 | 唯一权威来源 | 禁止的平行写法 |
 | --- | --- | --- |
-| 官网域名、Base Path、GitHub 仓库坐标、支持语言 | `src/config/siteConfig.js` | 禁止在组件/脚本中硬编码 `https://bhbtc.xyz`、`beihaili.github.io`、`raw.githubusercontent.com/beihaili/...` 或手写 `lang === 'en' ? 'zh' : 'en'` |
+| 官网域名、Base Path、GitHub 仓库坐标、支持语言 | `src/config/siteConfig.js` | 禁止在组件/脚本中硬编码 `https://web3.bhbtc.xyz`、`beihaili.github.io`、`raw.githubusercontent.com/beihaili/...` 或手写 `lang === 'en' ? 'zh' : 'en'` |
 | 应用路由表、Legacy 重定向、路由级 i18n 命名空间、SEO 静态路由 | `src/config/routeManifest.js` | 禁止在 `routes/index.jsx`、`namespaceLoaders.js`、`generate-sitemap.mjs`、`prerender.mjs` 中各自维护独立路径数组 |
 | 课程模块、课时元数据、模块查询辅助函数 | `src/config/courseData.js` | 禁止用正则扫描 `courseData.js` 文本提取模块/课时；禁止散落拼接 `${moduleId}-${lessonId}` |
 | Web3 术语表与允许分类 | `src/config/glossaryData.js` | 禁止在其他模块硬编码独立术语分类集合 |

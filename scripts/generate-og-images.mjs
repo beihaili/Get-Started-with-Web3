@@ -3,7 +3,7 @@
  * 直接复用 COURSE_DATA 为每个课程页面生成 1200x630 的 OG 图片
  */
 
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import satori from 'satori';
@@ -18,15 +18,39 @@ const OG_DIR = join(DIST_DIR, 'og');
 const WIDTH = 1200;
 const HEIGHT = 630;
 
+const FONT_URLS = [
+  'https://cdn.jsdelivr.net/npm/@fontsource/inter@5.2.5/files/inter-latin-400-normal.woff',
+  'https://cdn.jsdelivr.net/npm/@fontsource/inter/files/inter-latin-400-normal.woff',
+];
+
+const LOCAL_FONT_FALLBACKS = [
+  '/System/Library/Fonts/Supplemental/Arial.ttf',
+  '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+  '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
+];
+
 async function loadFont() {
-  const fontUrl =
-    'https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.woff';
-  console.log('[og] Fetching font from CDN...');
-  const response = await fetch(fontUrl);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch font: ${response.status} ${response.statusText}`);
+  const errors = [];
+  for (const fontUrl of FONT_URLS) {
+    try {
+      console.log(`[og] Fetching font from CDN (${fontUrl})...`);
+      const response = await fetch(fontUrl);
+      if (response.ok) {
+        return await response.arrayBuffer();
+      }
+      errors.push(`${fontUrl} -> ${response.status} ${response.statusText}`);
+    } catch (err) {
+      errors.push(`${fontUrl} -> ${err.message}`);
+    }
   }
-  return await response.arrayBuffer();
+  for (const localPath of LOCAL_FONT_FALLBACKS) {
+    if (existsSync(localPath)) {
+      console.log(`[og] Falling back to local system font: ${localPath}`);
+      const buf = readFileSync(localPath);
+      return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    }
+  }
+  throw new Error(`Failed to load OG font: ${errors.join('; ')}`);
 }
 
 export function createOgTemplate(title, subtitle) {

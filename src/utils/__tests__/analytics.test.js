@@ -119,8 +119,8 @@ describe('analytics utilities', () => {
         event_category: 'conversion',
         cta_id: 'support_page',
         page_path: '/en/support',
-        page_location: 'https://bhbtc.xyz/en/support',
-        page_hostname: 'bhbtc.xyz',
+        page_location: 'https://web3.bhbtc.xyz/en/support',
+        page_hostname: 'web3.bhbtc.xyz',
       })
     );
   });
