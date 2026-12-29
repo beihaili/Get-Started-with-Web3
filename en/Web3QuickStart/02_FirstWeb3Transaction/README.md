@@ -128,6 +128,15 @@ For obtaining tokens through an exchange, we'll use OKX as an example. Open OKX,
 
 P.S. You can register an OKX account through this referral link for a trading fee discount: [OKX Registration](https://cnouyi.studio/join/7133496)
 
+## Safety checks before you confirm
+
+Before you confirm any transaction, pause and check:
+
+- **Network and recipient:** you are on the intended network (testnet or mainnet), and the recipient address matches the one you copied. Compare the first and last few characters, as malware and look-alike addresses can change it.
+- **Amount and gas:** the amount, token, and estimated gas fee are what you expect. If the gas fee looks unusually high, wait or check the network status before confirming.
+- **Small test first on mainnet:** for a new address or a larger amount, send a small test amount first and confirm it arrives before sending the rest. Mainnet transactions cannot be reversed.
+- **Never share your seed phrase:** no faucet, exchange, or support agent needs it. Anyone asking for your seed phrase or private key is trying to steal your funds — stop and close the page or chat.
+
 ## FAQ
 
 #### ❓ Why do I need to pay gas fees?
