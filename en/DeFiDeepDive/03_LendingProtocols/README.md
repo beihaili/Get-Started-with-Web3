@@ -386,7 +386,7 @@ Key takeaways:
 3. Health factor is the main borrower safety metric.
 4. Liquidations protect lenders and create incentives for monitoring bots.
 5. Interest rates are driven by utilization.
-6. Flash loans are possible because transactions are atomic.
+6. Flash loans are possible because transactions are atomic (see [Aave's flash-loan guide](https://aave.com/docs/aave-v3/guides/flash-loans)).
 7. Lending protocols are powerful, but leverage can liquidate users quickly.
 
 ## Further Reading
