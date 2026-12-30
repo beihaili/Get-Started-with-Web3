@@ -5,6 +5,8 @@
 [![License: MIT](https://img.shields.io/github/license/beihaili/Get-Started-with-Web3)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Deploy](https://github.com/beihaili/Get-Started-with-Web3/actions/workflows/deploy.yml/badge.svg)](https://github.com/beihaili/Get-Started-with-Web3/actions/workflows/deploy.yml)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-beihaili-get-started-with-web3-585e147d/badge.svg)](https://www.tensorblock.co/mcp/servers/github-beihaili-get-started-with-web3-585e147d)
+
 
 <div align="center">
   <img src="./public/logo.png" alt="Get Started with Web3 Logo" width="900" />
